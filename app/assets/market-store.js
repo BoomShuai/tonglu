@@ -3,9 +3,11 @@
   'use strict';
   const KEYS = { skus: 'tonglu-sync-market-skus-v1', demands: 'tonglu-student-demands-v1', orders: 'tonglu-mentor-orders-v1', auth: 'tonglu-mentor-auth-v1', accounts: 'tonglu-mentor-accounts-v1', registrationDraft: 'tonglu-mentor-registration-draft-v1', profileIdentity: 'tonglu-mentor-profile-identity-v1', workbench: 'tonglu-mentor-workbench-v1', peerFavorites: 'tonglu-mentor-peer-favorites-v1', messages: 'tonglu-message-center-v1' };
   const categories = [
-    { id: 'resume', label: '简历润色' }, { id: 'interview', label: '面试模拟' },
-    { id: 'guidance', label: '保研规划辅导' }, { id: 'research_ext', label: '科研竞赛规划（保研延伸）' }
+    { id: 'resume', label: '简历润色', kind: 'goods' }, { id: 'interview', label: '面试模拟', kind: 'goods' },
+    { id: 'guidance', label: '保研规划辅导', kind: 'provider' }, { id: 'research_ext', label: '科研竞赛规划（保研延伸）', kind: 'provider' }
   ];
+  const goodsCategoryIds = categories.filter(c => c.kind === 'goods').map(c => c.id);
+  const providerCategoryIds = categories.filter(c => c.kind === 'provider').map(c => c.id);
   const disciplines = ['经管类', '计算机类', '工科/机械', '数理统计', '人文社科', '通用学科'];
   const complianceNote = '围绕真实经历提供保研申请准备与规划支持，不承诺竞赛或录取结果。';
   const now = () => new Date().toISOString();
@@ -165,5 +167,83 @@
     if (row.sourceType === 'demand' && d?.acceptedBy?.mentorId === a.mentorId) { d.acceptStatus = 'completed'; d.updatedAt = now(); }
     commitDemands(items, allOrders);
   }
-  window.TongluMarket = { KEYS, categories, disciplines, complianceNote, auth, requireMentor, profile, saveProfile, registrationProfile, registerProfile, signIn, signOut, skus, upsertSku, demands, orders, studentOrders, acceptDemand, completeOrder, workbench, setAccepting, providerAccepting, addSlot, removeSlot, workbenchSummary, peerFavorites, togglePeerFavorite };
+  function inferDiscipline(p, skuList) {
+    if (p?.discipline && disciplines.includes(p.discipline)) return p.discipline;
+    const skuDisc = skuList.map(s => s.discipline).find(d => disciplines.includes(d));
+    if (skuDisc) return skuDisc;
+    const text = [p?.major, p?.destination, p?.services, p?.specialty].filter(Boolean).join(' ');
+    if (/计算机|软件|人工智能|信息|通信|电子|网安|自动化/.test(text)) return '计算机类';
+    if (/金融|经济|会计|管理|商科|国贸|财政|工商/.test(text)) return '经管类';
+    if (/机械|力学|土木|材料|能源|电气|工程/.test(text)) return '工科/机械';
+    if (/数学|统计|应用统计|物理|运筹/.test(text)) return '数理统计';
+    if (/新闻|传播|法学|文学|历史|社会|哲|心理|教育|外语|语言/.test(text)) return '人文社科';
+    return '通用学科';
+  }
+  function inferProviderCategories(p, planningSkus) {
+    const set = new Set();
+    planningSkus.forEach(s => { if (providerCategoryIds.includes(s.category)) set.add(s.category); });
+    const caps = Array.isArray(p?.capabilities) ? p.capabilities : [];
+    const capText = caps.join(' ');
+    if (caps.includes('保研规划辅导') || /保研规划|院校定位|夏令营申请|预推免申请|全流程规划/.test(capText)) set.add('guidance');
+    if (caps.includes('科研竞赛规划（保研延伸）') || /科研竞赛|项目经历梳理|文献阅读复盘|大创经历|竞赛经历/.test(capText)) set.add('research_ext');
+    if (!set.size && p?.services) {
+      if (/保研规划|申请规划|院校定位|全流程|规划辅导/.test(p.services)) set.add('guidance');
+      if (/科研|竞赛|建模/.test(p.services)) set.add('research_ext');
+    }
+    return [...set];
+  }
+  function providers() {
+    const allSkus = skus().filter(x => !x.example && x.status === 'on_shelf');
+    const accountMap = new Map();
+    list(KEYS.accounts).forEach(row => {
+      if (row && row.mentorId && row.profile?.registered) accountMap.set(row.mentorId, row.profile);
+    });
+    const skuGroups = new Map();
+    allSkus.forEach(item => {
+      if (!skuGroups.has(item.providerId)) skuGroups.set(item.providerId, []);
+      skuGroups.get(item.providerId).push(item);
+    });
+    const ids = new Set([...accountMap.keys(), ...skuGroups.keys()]);
+    const result = [];
+    ids.forEach(providerId => {
+      const p = accountMap.get(providerId) || {};
+      const ownSkus = skuGroups.get(providerId) || [];
+      const planningSkus = ownSkus.filter(x => providerCategoryIds.includes(x.category));
+      const matchedCats = inferProviderCategories(p, planningSkus);
+      if (!matchedCats.length) return;
+      const first = planningSkus[0] || ownSkus[0];
+      const discSet = new Set();
+      if (p.discipline && disciplines.includes(p.discipline)) discSet.add(p.discipline);
+      planningSkus.forEach(s => { if (disciplines.includes(s.discipline)) discSet.add(s.discipline); });
+      ownSkus.forEach(s => { if (disciplines.includes(s.discipline)) discSet.add(s.discipline); });
+      const primaryDiscipline = inferDiscipline(p, planningSkus.length ? planningSkus : ownSkus);
+      discSet.add(primaryDiscipline);
+      const brief = [p.school, p.major, p.destination].filter(Boolean).join(' · ') || first?.providerBrief || '本人申报 · 待核验';
+      result.push({
+        id: providerId,
+        name: p.name || first?.providerName || '服务者',
+        providerType: first?.providerType || '经验分享者',
+        school: p.school || '',
+        major: p.major || '',
+        destination: p.destination || '',
+        brief,
+        bio: p.bio || first?.subtitle || '',
+        services: p.services || '',
+        specialty: p.specialty || '',
+        teachingYears: p.teachingYears || '',
+        conditions: p.conditions || '',
+        capabilities: Array.isArray(p.capabilities) ? p.capabilities : [],
+        categories: matchedCats,
+        categoryLabels: matchedCats.map(cid => categories.find(c => c.id === cid)?.label).filter(Boolean),
+        discipline: primaryDiscipline,
+        disciplines: [...discSet],
+        accepting: providerAccepting(providerId),
+        skus: planningSkus,
+        allSkus: ownSkus,
+        minPrice: planningSkus.length ? Math.min(...planningSkus.map(s => s.price)) : null
+      });
+    });
+    return result;
+  }
+  window.TongluMarket = { KEYS, categories, goodsCategoryIds, providerCategoryIds, disciplines, complianceNote, auth, requireMentor, profile, saveProfile, registrationProfile, registerProfile, signIn, signOut, skus, providers, upsertSku, demands, orders, studentOrders, acceptDemand, completeOrder, workbench, setAccepting, providerAccepting, addSlot, removeSlot, workbenchSummary, peerFavorites, togglePeerFavorite };
 })();

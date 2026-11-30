@@ -190,7 +190,7 @@
       ${messages.length&&!studentBG.confirmed?profileConfirmInline():''}
       ${homeQuickList()}
       <form class="tl-v3-form" onsubmit="sendTongluChat(event)">
-        <textarea id="tl-v2-chat-input" maxlength="800" rows="2" aria-label="输入你的问题" placeholder="${isGuest?'了解保研流程…':isMentor?'询问服务规划…':'输入你的背景、目标或保研问题…'}" required></textarea>
+        <textarea id="tl-v2-chat-input" maxlength="800" rows="2" aria-label="输入你的问题" placeholder="${isGuest?'了解保研流程…':isMentor?'询问服务规划…':''}" required></textarea>
         <div class="tl-v3-form-bar">
           <div class="tl-v3-form-tools">${isStudent?`<button type="button" class="tl-v3-tool-btn" onclick="go('${ready?'#/profile/basic':'#/profile'}')">＋ ${ready?'修改资料':'上传简历'}</button><button type="button" class="tl-v3-tool-btn" onclick="openStudentDemand()">发布需求</button>`:''}</div>
           <button type="submit" class="tl-v3-send-btn" aria-label="发送">↑</button>
@@ -617,7 +617,7 @@
     const tab=document.getElementById('tabbar');
     if(role && key!=='choose'){
       const tabs=role==='mentor'?mentorTabs:role==='guest'?guestTabs:studentTabs;
-      const activeKey=(key==='sku'||key==='provider'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
+      const activeKey=(key==='sku'||key==='providerDetail'||key==='provider'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
         (key==='noticeDetail'?'school':((key==='messages'||key==='conversation')?(role==='mentor'?'mentorMe':'messages'):(['workbench','admin','mentorProfile','mentorDemands'].includes(key)?'mentorMe':(['diagnosis','quota','nocandidate'].includes(key)?'me':key))));
       tab.innerHTML=tabs.map(([title,path,icon])=>`<button class="tab ${path===activeKey?'active':''}" onclick="go('#/${path}')">${icon}<span>${title}</span></button>`).join('');
       tab.className=role==='student'?'tabbar tl-student-tabbar-5':'tabbar';
@@ -647,7 +647,7 @@
   };
   back=function(){
     const key=(location.hash.replace(/^#\/?/,'')||'choose').split('/')[0];
-    const backTo={sku:'providers',provider:'providers',noticeDetail:'school',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
+    const backTo={sku:'providers',providerDetail:'providers',provider:'providers',noticeDetail:'school',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
     const home=role==='mentor'?'messages':'home';
     go('#/'+(backTo[key]||home));
   };

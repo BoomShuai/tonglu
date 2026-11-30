@@ -132,7 +132,7 @@
     };
   }
   const CFG={
-    student:[['name','姓名'],['school','本科院校'],['major','本科专业'],['grade','当前年级'],['rank','成绩 / 排名'],['research','科研经历'],['contest','获奖经历'],['goals','目标与诉求'],['targetSchool','学校偏好 / 目标院校'],['targetMajor','目标专业'],['direction','研究方向'],['degree','学位类型'],['cross','跨专业意向']],
+    student:[['name','姓名/昵称'],['school','本科院校'],['major','本科专业'],['grade','当前年级'],['rank','成绩 / 排名'],['research','科研经历'],['contest','获奖经历'],['goals','目标与诉求'],['targetSchool','学校偏好 / 目标院校'],['targetMajor','目标专业'],['direction','研究方向'],['degree','学位类型'],['cross','跨专业意向']],
     mentor:[['name','展示姓名或称呼'],['school','本科院校'],['major','本科专业'],['destination','升学去向'],['achievements','科研 / 竞赛成果'],['services','可提供的服务'],['served','历史辅导人数（个人申报）'],['results','历史辅导结果（个人申报）'],['experience','个人辅导经验'],['cases','典型服务案例（需脱敏）']]
   };
   const large=new Set(['research','contest','goals','achievements','services','results','experience','cases']);
@@ -147,7 +147,7 @@
   state.student.fields={...prior,...state.student.fields};
 
   const STUDENT_CARDS=[
-    {id:'basic',title:'基本信息',hint:'姓名、年级与申请诉求',fields:['name','grade','goals']},
+    {id:'basic',title:'基本信息',hint:'姓名/昵称、年级与申请诉求',fields:['name','grade','goals']},
     {id:'school',title:'院校信息',hint:'本科院校、专业与学校偏好',fields:['school','major','rank','targetSchool','targetMajor','degree','cross']},
     {id:'contest',title:'获奖经历',hint:'竞赛、奖项与个人荣誉',fields:['contest']},
     {id:'research',title:'科研经历',hint:'研究方向、项目与个人贡献',fields:['direction','research']}
@@ -161,7 +161,7 @@
     const label=CFG.student.find(x=>x[0]===id)[1], value=state.student.fields[id]||'';
     const attrs=' id="v5-student-'+id+'" name="'+id+'" oninput="v5KeepField(\''+id+'\',this.value)"';
     const choices={grade:['','大一','大二','大三','大四','大五'],degree:['未定','学硕','专硕'],cross:['考虑中','否','是']};
-    const placeholders={name:'你的姓名或称呼',school:'本科就读院校',major:'本科专业',rank:'例如：8/120 或 GPA 3.8/4.0',goals:'例如：保研申请、科研提升',targetSchool:'例如：东南大学，或城市、院校偏好',targetMajor:'希望申请的专业',direction:'感兴趣的研究方向',contest:'奖项名称、级别、时间与个人角色',research:'项目内容、个人贡献与成果'};
+    const placeholders={name:'你的姓名或昵称',school:'本科就读院校',major:'本科专业',rank:'例如：8/120 或 GPA 3.8/4.0',goals:'例如：保研申请、科研提升',targetSchool:'例如：东南大学，或城市、院校偏好',targetMajor:'希望申请的专业',direction:'感兴趣的研究方向',contest:'奖项名称、级别、时间与个人角色',research:'项目内容、个人贡献与成果'};
     let control;
     if(choices[id]){
       const options=choices[id].includes(value)?choices[id]:['',value,...choices[id].filter(Boolean)];
@@ -204,7 +204,6 @@
       '<form id="v5-student-form" onsubmit="v5SubmitStudent(event)"><section class="v5-step-fields tl-reg-fields" id="v5-student-manual-fields" aria-label="'+card.title+'">'+card.fields.map(studentField).join('')+'</section>'+
       '<div class="v5-wizard-actions tl-reg-actions">'+'<button type="button" class="v5-btn v5-wizard-back tl-reg-secondary" onclick="'+(index>0?'v5GoStep('+(index-1)+')':"go(\'#/profile\')")+'">上一步</button>'+
       '<button type="submit" class="v5-btn v5-primary v5-student-continue tl-reg-primary"'+(busy?' disabled':'')+'>'+(index===3?'保存并进入同路':'下一步')+' <span aria-hidden="true">→</span></button></div></form>'+
-      '<button type="button" class="v5-student-skip" onclick="go(\'#/home\')">稍后填写</button>'+
       (index===0?'<p class="v5-student-privacy">填写内容自动保存为草稿。</p>':'')+'</section></div>';
   }
   window.v5OpenResumeAssist=function(){go('#/profile');};

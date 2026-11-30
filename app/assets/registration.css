@@ -13,7 +13,8 @@ html body[data-role] #app > .tl-registration {
 .tl-registration .tl-reg-upload-box input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .tl-registration .tl-reg-upload-box:focus-within { outline:3px solid var(--brand-2); outline-offset:3px; }
 .tl-registration .tl-reg-upload-box.is-busy { opacity:.65; cursor:progress; }
-.tl-registration .tl-reg-manual { display:block; width:100%; min-height:44px; padding:12px 8px; color:var(--brand); font-size:13px; text-align:center; }
+.tl-registration .tl-reg-manual { display:block; width:100%; min-height:44px; margin-top:8px; padding:12px 8px; color:var(--brand); font-size:13px; text-align:center; }
+.tl-registration .tl-reg-skip { display:block; width:100%; min-height:44px; padding:10px 8px; color:var(--ink-2); font-size:13px; text-align:center; }
 .tl-registration .tl-reg-uploaded { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
 .tl-registration .tl-reg-uploaded > div { flex:1; min-width:0; }
 .tl-registration .tl-reg-uploaded b,.tl-registration .tl-reg-uploaded small { display:block; overflow-wrap:anywhere; }

@@ -4,7 +4,7 @@
   const params=new URLSearchParams(location.search);
   if(params.get('empty')==='1'||params.get('preview')==='0')return;
   if(window.TongluPreview)return;
-  const prefix='tonglu-sample-v2:',local=window.localStorage,session=window.sessionStorage;
+  const prefix='tonglu-sample-v3:',local=window.localStorage,session=window.sessionStorage;
   const descriptors={local:Object.getOwnPropertyDescriptor(window,'localStorage'),session:Object.getOwnPropertyDescriptor(window,'sessionStorage')};
   function scoped(native){
     const keys=()=>Array.from({length:native.length},(_,i)=>native.key(i)).filter(k=>k?.startsWith(prefix));
@@ -31,15 +31,15 @@
   const put=(key,value)=>sandboxLocal.setItem(key,JSON.stringify(value));
   function seed(){
     const people=[
-      ['lin','林予安','计算机科学与技术','计算机类','项目经历表达与简历结构'],
-      ['zhou','周知夏','金融学','经管类','申请规划与面试复盘'],
-      ['chen','陈景行','机械工程','工科/机械','工程项目与科研竞赛梳理'],
-      ['xu','许安然','应用统计','数理统计','建模经历与研究计划'],
-      ['shen','沈屿川','新闻传播学','人文社科','个人陈述与跨方向申请'],
-      ['tang','唐沐晴','外国语言文学','通用学科','英语表达与面试练习']
-    ].map(([id,name,major,discipline,focus])=>({id:'preview-mentor-'+id,name,major,discipline,focus}));
+      ['lin','林予安','计算机科学与技术','计算机类','项目经历表达与简历结构',['简历润色','面试模拟','科研竞赛规划（保研延伸）'],'1–2 年'],
+      ['zhou','周知夏','金融学','经管类','申请规划与面试复盘',['面试模拟','保研规划辅导'],'2–3 年'],
+      ['chen','陈景行','机械工程','工科/机械','工程项目与科研竞赛梳理',['简历润色','科研竞赛规划（保研延伸）'],'1–2 年'],
+      ['xu','许安然','应用统计','数理统计','建模经历与研究计划',['保研规划辅导','科研竞赛规划（保研延伸）'],'2–3 年'],
+      ['shen','沈屿川','新闻传播学','人文社科','个人陈述与跨方向申请',['简历润色','保研规划辅导'],'1–2 年'],
+      ['tang','唐沐晴','外国语言文学','通用学科','英语表达与面试练习',['面试模拟'],'1 年以内']
+    ].map(([id,name,major,discipline,focus,capabilities,teachingYears])=>({id:'preview-mentor-'+id,name,major,discipline,focus,capabilities,teachingYears}));
     const primary=people[0];
-    const accounts=people.map(p=>({mentorId:p.id,account:p.id,authType:'profile',profile:{name:p.name,sample:true,school:'江城大学',major:p.major,destination:p.major+'方向研究生',services:p.focus,capabilities:['简历润色','面试模拟','保研规划辅导'],bio:'围绕项目经历、申请材料和面试表达提供具体建议，帮助学生建立可执行的准备计划。',educationProof:{name:'学历材料.txt',size:0},certFiles:[],registered:true}}));
+    const accounts=people.map(p=>({mentorId:p.id,account:p.id,authType:'profile',profile:{name:p.name,sample:true,school:'江城大学',major:p.major,discipline:p.discipline,destination:p.major+'方向研究生',teachingYears:p.teachingYears,specialty:p.focus,services:p.focus,capabilities:p.capabilities,bio:'围绕项目经历、申请材料和面试表达提供具体建议，帮助学生建立可执行的准备计划。',educationProof:{name:'学历材料.txt',size:0},certFiles:[],registered:true}}));
     const categories=[['resume','简历润色'],['interview','面试模拟'],['guidance','保研规划辅导'],['research_ext','科研竞赛规划（保研延伸）']];
     const specs=[
       [0,0,'计算机简历结构与项目贡献梳理','围绕一页简历逐段批注，梳理课程项目、个人分工与可核验成果，交付修改建议清单。',199,3],
