@@ -3,6 +3,7 @@
   'use strict';
   const store=window.TongluMarket, E=value=>escapeTL(String(value??''));
   const filter={mode:'goods',category:'all',discipline:'全部',q:''};
+  const checkoutState={channel:'wechat',note:'',busy:false};
   const goodsCats=store.categories.filter(c=>c.kind==='goods');
   const providerCats=store.categories.filter(c=>c.kind==='provider');
   let peerView="saved";
@@ -10,7 +11,7 @@
   const pathId=()=>decodeURIComponent(location.hash.split('/')[2]||'');
   const money=value=>'¥'+Number(value).toFixed(2).replace(/\.00$/,'');
   const empty=(text,action='',handler='')=>`<div class="v9-empty"><b>${E(text)}</b>${action?`<p><button type="button" onclick="${handler}">${E(action)}</button></p>`:''}</div>`;
-  const page=(title,desc,body)=>`<div class="page v9-page tl-market-page"><h1>${E(title)}</h1><p class="v9-market-lead">${E(desc)}</p>${body}</div>`;
+  const page=(title,desc,body)=>`<div class="page v9-page tl-market-page"><h1>${E(title)}</h1>${desc?`<p class="v9-market-lead">${E(desc)}</p>`:''}${body}</div>`;
   function buttons(key,values){
     return `<div class="v9-multiselect" role="group" aria-label="${key==='category'?'服务分类':'学科分类'}">${values.map(v=>`<button type="button" aria-pressed="${filter[key]===v.id}" class="${filter[key]===v.id?'active':''}" onclick="tlMarketFilter('${key}','${v.id}')">${E(v.label)}</button>`).join('')}</div>`;
   }
@@ -58,10 +59,10 @@
       <button type="button" role="tab" aria-selected="${isProviderMode}" class="${isProviderMode?'active':''}" onclick="tlMarketMode('providers')"><b>规划服务者</b><small>保研规划 · 科研竞赛</small></button>
     </nav>`;
     if(isProviderMode){
-      const people=store.providers().filter(p=>(!saved||isMentorSaved(p.id))&&(filter.category==='all'||p.categories.includes(filter.category))&&(filter.discipline==='全部'||p.disciplines.includes(filter.discipline))&&(!q||[p.name,p.brief,p.bio,p.services,p.specialty,p.discipline,...p.categoryLabels,...p.capabilities].join(' ').toLowerCase().includes(q)));
-      return page('同路集市','按规划方向与学科挑选服务者，查看履历后发起一对一咨询。',`
+      const people=store.providers({includeIds:saved?(window.TL?.savedMentors||[]):[]}).filter(p=>(!saved||isMentorSaved(p.id))&&(filter.category==='all'||p.categories.includes(filter.category))&&(filter.discipline==='全部'||p.disciplines.includes(filter.discipline))&&(!q||[p.name,p.brief,p.bio,p.services,p.specialty,p.discipline,...p.categoryLabels,...p.capabilities].join(' ').toLowerCase().includes(q)));
+      return page('同路集市','',`
         ${modeSwitcher}
-        <div class="v9-multiselect" aria-label="服务者展示范围"><button class="${saved?'':'active'}" onclick="setProviderView('all')">全部服务者</button><button class="${saved?'active':''}" onclick="setProviderView('saved')">已收藏的服务者</button></div>
+        <div class="v9-multiselect tl-market-scope" aria-label="服务者展示范围"><button class="${saved?'':'active'}" onclick="setProviderView('all')">全部服务者</button><button class="${saved?'active':''}" onclick="setProviderView('saved')">已收藏的服务者</button></div>
         <form class="v9-search" onsubmit="tlMarketSearch(event)"><input name="q" aria-label="搜索服务者" placeholder="搜索服务者、院校专业或规划方向" value="${E(filter.q)}"><button type="submit">搜索</button></form>
         <section class="tl-market-filters"><b>服务分类</b>${buttons('category',[{id:'all',label:'全部方向'},...providerCats.map(c=>({id:c.id,label:c.label}))])}
         <b>学科分类</b>${buttons('discipline',[{id:'全部',label:'全部'},...store.disciplines.map(x=>({id:x,label:x}))])}</section>
@@ -71,9 +72,9 @@
         <p class="v9-market-footnote">${E(store.complianceNote)}</p>`);
     }
     const items=store.skus().filter(x=>!x.example&&x.status==='on_shelf'&&store.goodsCategoryIds.includes(x.category)&&(!saved||isMentorSaved(x.providerId))&&(filter.category==='all'||x.category===filter.category)&&(filter.discipline==='全部'||x.discipline===filter.discipline)&&(!q||[x.title,x.subtitle,x.providerName,x.discipline,x.providerBrief].join(' ').toLowerCase().includes(q)));
-    return page('同路集市','选择标准化专项服务，查看详情与交付安排。',`
+    return page('同路集市','',`
       ${modeSwitcher}
-      <div class="v9-multiselect" aria-label="商品展示范围"><button class="${saved?'':'active'}" onclick="setProviderView('all')">全部商品</button><button class="${saved?'active':''}" onclick="setProviderView('saved')">已收藏服务者的商品</button></div>
+      <div class="v9-multiselect tl-market-scope" aria-label="商品展示范围"><button class="${saved?'':'active'}" onclick="setProviderView('all')">全部商品</button><button class="${saved?'active':''}" onclick="setProviderView('saved')">已收藏服务者的商品</button></div>
       <form class="v9-search" onsubmit="tlMarketSearch(event)"><input name="q" aria-label="搜索商品" placeholder="搜索简历润色、面试模拟或服务者" value="${E(filter.q)}"><button type="submit">搜索</button></form>
       <section class="tl-market-filters"><b>服务分类</b>${buttons('category',[{id:'all',label:'全部商品'},...goodsCats.map(c=>({id:c.id,label:c.label}))])}
       <b>学科分类</b>${buttons('discipline',[{id:'全部',label:'全部'},...store.disciplines.map(x=>({id:x,label:x}))])}</section>
@@ -85,7 +86,7 @@
   PAGES.providers=function(){return window.__TL?.role==='mentor'?PAGES.mentorMarket():student();};
   PAGES.providerDetail=function(){
     if(window.__TL?.role!=='student')return page('服务者主页','请使用学生身份查看服务者详情。',`<button class="v9-primary" onclick="go('#/choose')">选择身份</button>`);
-    const pid=pathId(),p=store.providers().find(x=>x.id===pid);
+    const pid=pathId(),p=store.providers({includeIds:[pid]}).find(x=>x.id===pid);
     if(!p)return page('服务者主页','暂时找不到这位服务者，可能已调整接单状态。',`<button class="v9-primary" onclick="go('#/providers')">返回同路集市</button>`);
     const saved=isMentorSaved(p.id);
     return page('服务者主页',p.categoryLabels.join(' · '),`
@@ -131,7 +132,104 @@
     const favorite=own?'':`<button class="v9-fav-btn" aria-pressed="${saved}" onclick="${mentor?'tlTogglePeerFavorite':'toggleMentorFavorite'}('${E(item.providerId)}')">${saved?'♥ 已收藏':'♡ 收藏'+(mentor?'同行':'服务者')}</button>`;
     return page('服务详情',item.categoryLabel,`${card(item,false).replace(/<div class="v9-provider-actions">[\s\S]*?<\/div>/,'')}
       <section class="v9-provider"><h2>服务者信息</h2><b>${E(item.providerName)}</b><p>${E(item.providerBrief)}</p><small>服务者自填资料，认证状态以实际审核结果为准。</small>${favorite}</section>
-      <p class="v9-market-footnote">${E(item.complianceNote)}</p>${mentor?`<button class="v9-primary tl-market-wide" onclick="go('#/${own?'mentorMarket':'mentorPeers'}')">${own?'返回我的服务':'返回同行收藏'}</button>`:`<button type="button" class="v9-primary tl-market-wide" ${available?'':'disabled'} onclick="tlConsultSku('${E(item.id)}')">${available?'咨询此服务':store.providerAccepting(item.providerId)?'当前名额已满':'服务者已暂停接单'}</button>`}`);
+      <p class="v9-market-footnote">${E(item.complianceNote)}</p>${mentor?`<button class="v9-primary tl-market-wide" onclick="go('#/${own?'mentorMarket':'mentorPeers'}')">${own?'返回我的服务':'返回同行收藏'}</button>`:available?`<div class="tl-sku-buy-bar"><button type="button" class="tl-sku-chat-btn" onclick="tlConsultSku('${E(item.id)}')">咨询此服务</button><button type="button" class="v9-primary tl-sku-buy-btn" onclick="tlOpenOrderPay('${E(item.id)}')">立即购买 · ${money(item.price)}</button></div>`:`<button type="button" class="v9-primary tl-market-wide" disabled>${store.providerAccepting(item.providerId)?'当前名额已满':'服务者已暂停接单'}</button>`}`);
+  };
+  const payIcons={
+    wechat:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.6 4.5C5.6 4.5 2.5 7.2 2.5 10.6c0 1.9 1 3.6 2.6 4.7l-.7 2.2 2.4-1.2c.9.2 1.8.4 2.8.4.3 0 .6 0 .9-.1-.2-.6-.3-1.2-.3-1.8 0-3.2 3-5.8 6.7-5.8.3 0 .6 0 .9.1C17 6.4 13.7 4.5 9.6 4.5Zm-2.5 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm4.9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/><path d="M16.9 10.1c-3.2 0-5.8 2.2-5.8 4.9s2.6 4.9 5.8 4.9c.8 0 1.5-.1 2.2-.4l2 1-.6-1.9c1.3-.9 2.2-2.2 2.2-3.6 0-2.7-2.6-4.9-5.8-4.9Zm-2 4a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Zm4 0a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z"/></svg>',
+    alipay:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.8 14.9c-2-.7-4.1-1.5-5.5-2.1.8-1.4 1.4-3 1.7-4.7h-3.6V6.6h4.5V5.3h-4.5V3.2h-2v2.1H6.1v1.3h4.3v1.5H6.8v1.2h6.8c-.3 1.1-.7 2.1-1.3 3-1.5-.5-3.1-.8-4.5-.8-2.3 0-3.9 1.2-3.9 3 0 1.9 1.6 3.1 4 3.1 2.1 0 3.9-.9 5.3-2.5 1.8.8 4.4 2 6.6 2.8v-3Zm-11.7 1.3c-1.5 0-2.4-.7-2.4-1.7s.9-1.6 2.4-1.6c1.2 0 2.5.4 3.7.9-1.1 1.5-2.4 2.4-3.7 2.4Z"/></svg>'
+  };
+  PAGES.orderPay=function(){
+    if(window.__TL?.role!=='student')return page('确认订单','请以学生身份下单购买服务。',`<button class="v9-primary" onclick="go('#/choose')">选择身份</button>`);
+    const skuId=pathId(),item=store.skus().find(x=>!x.example&&x.id===skuId&&x.status==='on_shelf');
+    if(!item)return page('确认订单','该服务商品已下架或不存在。',`<button class="v9-primary" onclick="go('#/providers')">返回同路集市</button>`);
+    const available=item.capacityLeft>0&&store.providerAccepting(item.providerId);
+    const channels=window.TongluAdapters?.payment?.channels||[{id:'wechat',label:'微信支付',desc:'推荐 · 微信支付 JSAPI / H5 / 电商收付通'},{id:'alipay',label:'支付宝',desc:'支付宝手机网站 / 直付通担保'}];
+    const isLive=!!window.TongluAdapters?.payment?.isLive?.();
+    return `<div class="page v9-page tl-market-page tl-order-pay-page">
+      <h1>确认订单</h1>
+      <article class="v9-provider tl-checkout-goods">
+        <div class="tl-checkout-seller">
+          <span class="tl-provider-avatar tl-checkout-ava" aria-hidden="true">${E((item.providerName||'服').slice(0,1))}</span>
+          <div><b>${E(item.providerName)}</b><small>${E(item.providerType)} · 剩余 ${item.capacityLeft} 个名额</small></div>
+          <span class="tl-provider-status ${available?'is-open':'is-paused'}">${available?'可拍下':'暂不可下单'}</span>
+        </div>
+        <div class="tl-checkout-item">
+          <div class="tl-checkout-item-head"><span>${E(item.categoryLabel)}</span><small>${E(item.discipline)}</small></div>
+          <h2>${E(item.title)}</h2>
+          <p>${E(item.deliveryCycle)} · ${E(item.serviceMode)}</p>
+          <div class="tl-checkout-item-price"><b>${money(item.price)}</b><span>× 1 份</span></div>
+        </div>
+      </article>
+      <section class="v9-provider tl-escrow-card" aria-label="担保交易说明">
+        <div class="tl-escrow-head"><span class="tl-escrow-shield" aria-hidden="true">✓</span><div><b>同路平台担保 · 确认验收后再结算</b><p>仿照闲鱼担保流程：拍下后待服务者交付，你确认验收后才进入结算环节。</p></div></div>
+        <div class="tl-escrow-pills"><span>先沟通后确认</span><span>交付留痕可查</span><span>验收前可协商</span></div>
+      </section>
+      <section class="v9-provider tl-checkout-note-card">
+        <label class="tl-checkout-note-label"><span>给服务者留言（选填）</span><textarea rows="3" maxlength="300" placeholder="例如：方便沟通的时段、目标院校方向、最希望修改的部分…" oninput="tlSetCheckoutNote(this.value)">${E(checkoutState.note)}</textarea></label>
+      </section>
+      <section class="v9-provider tl-pay-methods" aria-label="选择支付方式">
+        <h2>支付方式</h2>
+        <div class="tl-pay-list" role="radiogroup" aria-label="支付渠道">${channels.map(ch=>{
+          const checked=checkoutState.channel===ch.id;
+          return `<button type="button" role="radio" aria-checked="${checked}" class="tl-pay-option ${checked?'active':''}" data-pay-channel="${E(ch.id)}" onclick="tlSelectPayChannel('${E(ch.id)}')">
+            <span class="tl-pay-brand is-${E(ch.id)}">${payIcons[ch.id]||''}</span>
+            <span class="tl-pay-copy"><b>${E(ch.label)}${ch.id==='wechat'?'<em>推荐</em>':''}</b><small>${E(ch.desc)}</small></span>
+            <span class="tl-pay-radio ${checked?'checked':''}" aria-hidden="true"></span>
+          </button>`;
+        }).join('')}</div>
+        <p class="tl-pay-disclosure">${isLive?'已连接正式支付通道，将跳转官方收银台完成付款。':'当前为前端体验版（未接通企业商户后端），点击下方立即付款仅模拟下单流程，不会产生真实扣款。'}</p>
+      </section>
+      <section class="v9-provider tl-checkout-summary">
+        <div class="tl-provider-kv"><span>服务金额</span><b>${money(item.price)}</b></div>
+        <div class="tl-provider-kv"><span>平台担保服务费</span><b>¥0</b></div>
+        <div class="tl-provider-kv tl-checkout-total"><span>实付款</span><b>${money(item.price)}</b></div>
+      </section>
+    </div>`;
+  };
+  PAGES.orderDetail=function(){
+    const orderId=pathId(),order=store.skuOrders().find(x=>x.id===orderId);
+    const isMentor=window.__TL?.role==='mentor';
+    if(!order)return page('订单详情','没有找到这条订单记录。',`<button class="v9-primary" onclick="go('#/${isMentor?'mentorOrders':'studentOrders'}')">返回订单管理</button>`);
+    const done=order.status==='completed';
+    const created=order.createdAt?new Date(order.createdAt).toLocaleString('zh-CN',{hour12:false}):'';
+    return `<div class="page v9-page tl-market-page tl-order-detail-page">
+      <h1>订单详情</h1>
+      <section class="tl-order-hero ${done?'is-done':''}">
+        <span class="tl-order-hero-badge">${order.demoPayment?'体验单 · 未真实扣款':'担保订单'}</span>
+        <h2>${done?'已完成 · 已确认验收':'已拍下 · 平台担保中'}</h2>
+        <p>${E(order.escrowNote)}</p>
+        <div class="tl-order-steps" aria-label="订单进度">
+          <span class="done"><i>✓</i>已拍下</span>
+          <span class="${done?'done':'now'}"><i>${done?'✓':'2'}</i>服务交付中</span>
+          <span class="${done?'done':''}"><i>${done?'✓':'3'}</i>确认验收</span>
+        </div>
+      </section>
+      <article class="v9-provider tl-checkout-goods">
+        <div class="tl-checkout-seller">
+          <span class="tl-provider-avatar tl-checkout-ava" aria-hidden="true">${E((order.providerName||'服').slice(0,1))}</span>
+          <div><b>${E(order.providerName)}</b><small>${E(order.categoryLabel)} · ${E(order.discipline)}</small></div>
+          <button type="button" class="v9-fav-btn" onclick="go('#/sku/${E(order.skuId)}')">查看商品 ›</button>
+        </div>
+        <div class="tl-checkout-item">
+          <h2>${E(order.title)}</h2>
+          <p>${E(order.deliveryCycle)} · ${E(order.serviceMode)}</p>
+          <div class="tl-checkout-item-price"><b>${money(order.price)}</b><span>× 1 份</span></div>
+        </div>
+      </article>
+      <section class="v9-provider tl-checkout-summary">
+        <div class="tl-provider-kv"><span>订单编号</span><b>${E(order.orderNo)}</b></div>
+        <div class="tl-provider-kv"><span>支付方式</span><b>${E(order.channelLabel)}${order.demoPayment?'（流程体验）':''}</b></div>
+        <div class="tl-provider-kv"><span>实付金额</span><b>${money(order.price)}</b></div>
+        ${created?`<div class="tl-provider-kv"><span>下单时间</span><b>${E(created)}</b></div>`:''}
+        ${order.buyerNote?`<div class="tl-provider-kv"><span>买家留言</span><b>${E(order.buyerNote)}</b></div>`:''}
+      </section>
+      <div class="tl-order-detail-actions">
+        ${isMentor?`<button type="button" class="v9-primary tl-market-wide" onclick="go('#/messages')">前往消息联系学生</button>`:`
+          <button type="button" onclick="tlConsultOrderProvider('${E(order.id)}')">联系服务者</button>
+          ${done?`<button type="button" class="v9-primary" onclick="go('#/studentOrders')">返回我的订单</button>`:`<button type="button" class="v9-primary" onclick="tlConfirmSkuOrder('${E(order.id)}')">确认验收完成</button>`}
+        `}
+      </div>
+    </div>`;
   };
   PAGES.mentorMarket=function(){
     const a=store.requireMentor(true),items=store.skus().filter(x=>!x.example&&x.providerId===a.mentorId);
@@ -162,6 +260,11 @@
       <p class="v9-market-footnote">${E(store.complianceNote)}</p><button class="v9-primary tl-market-wide" type="submit">保存商品</button></form>`);
   };
   window.tlMarketMode=function(mode){filter.mode=mode==='providers'?'providers':'goods';filter.category='all';render();};
+  window.tlOpenSavedProviders=function(){
+    Object.assign(filter,{mode:'providers',category:'all',discipline:'全部',q:''});
+    S.providerView='saved';
+    go('#/providers');
+  };
   window.tlMarketFilter=function(key,value){
     if(key==='category'){
       if(store.goodsCategoryIds.includes(value))filter.mode='goods';
@@ -200,7 +303,78 @@
     if(!store.providerAccepting(providerId)){toast('这位服务者已暂停接单，你可以先收藏，稍后再来咨询');return;}
     return originalStartConsult(providerId);
   };
-  NAV.sku={title:'服务详情'};NAV.providerDetail={title:'服务者主页'};NAV.mentorMarket={title:'同路集市'};NAV.mentorSku={title:'服务商品'};
+  window.tlOpenOrderPay=function(skuId){
+    if(window.__TL?.role!=='student'){toast('请先切换到学生身份下单');return;}
+    checkoutState.note='';checkoutState.busy=false;
+    go('#/orderPay/'+encodeURIComponent(skuId));
+  };
+  window.tlSelectPayChannel=function(channel){
+    if(!['wechat','alipay'].includes(channel))return;
+    checkoutState.channel=channel;render();
+  };
+  window.tlSetCheckoutNote=function(value){checkoutState.note=String(value||'').slice(0,300);};
+  window.tlSubmitOrderPay=async function(skuId){
+    if(window.__TL?.role!=='student'||checkoutState.busy)return;
+    const item=store.skus().find(x=>!x.example&&x.id===skuId&&x.status==='on_shelf');
+    if(!item){toast('该商品已下架或不存在');render();return;}
+    checkoutState.busy=true;render();
+    try{
+      const adapter=window.TongluAdapters?.payment;
+      const payResult=adapter?await adapter.pay(item,checkoutState.channel):{ok:true,mode:'demo',channel:checkoutState.channel,tradeNo:'DEMO-'+Date.now()};
+      if(!payResult?.ok)throw new Error(payResult?.message||'支付未完成');
+      const order=store.createSkuOrder(item.id,{
+        channel:checkoutState.channel,
+        note:checkoutState.note,
+        studentName:window.__TL?.bg?.name||'同路同学',
+        tradeNo:payResult.tradeNo,
+        demoPayment:payResult.mode!=='live'
+      });
+      // 在本机会话写入一条拍下提示，方便学生与服务者后续沟通。
+      let p=M.providers.find(x=>x.id===item.providerId);
+      if(!p){p={id:item.providerId,name:item.providerName,brief:item.providerBrief,tags:[],services:[{name:item.title,desc:item.subtitle,price:item.price}],capacity:{u:item.capacityLeft,l:0,h:0}};M.providers.push(p);}
+      const consults=window.__TL.consults();
+      let chat=consults.find(c=>c.providerId===item.providerId);
+      if(!chat){chat={id:'chat-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),providerId:item.providerId,studentName:order.studentName,entries:[],updatedAt:order.createdAt};consults.unshift(chat);}
+      chat.skuId=item.id;chat.skuSnapshot={...item};chat.orderId=order.id;
+      chat.entries=Array.isArray(chat.entries)?chat.entries:[];
+      chat.entries.push({who:'system',text:`已拍下服务「${item.title}」（${money(item.price)} · ${order.channelLabel}${order.demoPayment?' · 体验单':''}）`,at:order.createdAt});
+      chat.updatedAt=order.createdAt;
+      try{localStorage.setItem('tonglu-v4-local-consultations',JSON.stringify(consults.slice(0,60)));}catch(_){}
+      checkoutState.note='';
+      toast(order.demoPayment?'已模拟下单（未真实扣款）':'付款成功');
+      go('#/orderDetail/'+encodeURIComponent(order.id));
+    }catch(error){
+      toast(error.message||'下单未能完成，请重试');
+    }finally{
+      checkoutState.busy=false;
+    }
+  };
+  window.tlConfirmSkuOrder=function(orderId){
+    try{
+      store.confirmSkuOrder(orderId);
+      toast('已确认验收，订单已完成');
+      render();
+    }catch(error){toast(error.message);}
+  };
+  window.tlConsultOrderProvider=function(orderId){
+    const order=store.skuOrders().find(x=>x.id===orderId);
+    if(!order){toast('没有找到该订单');return;}
+    let p=M.providers.find(x=>x.id===order.providerId);
+    if(!p){p={id:order.providerId,name:order.providerName,brief:order.providerBrief||order.categoryLabel,tags:[],services:[{name:order.title,desc:order.subtitle||'',price:order.price}],capacity:{u:1,l:0,h:0}};M.providers.push(p);}
+    window.startTongluConsult(order.providerId);
+  };
+  const originalActionbarForPay=actionbar;
+  actionbar=function(name){
+    if(name==='orderPay'&&window.__TL?.role==='student'){
+      const item=store.skus().find(x=>!x.example&&x.id===pathId()&&x.status==='on_shelf');
+      if(!item)return '';
+      const available=item.capacityLeft>0&&store.providerAccepting(item.providerId);
+      const isLive=!!window.TongluAdapters?.payment?.isLive?.();
+      return `<div class="tl-checkout-bar"><div class="tl-checkout-bar-price"><small>实付款</small><strong>${money(item.price)}</strong></div><button type="button" class="v9-primary tl-checkout-submit" ${available&&!checkoutState.busy?'':'disabled'} onclick="tlSubmitOrderPay('${E(item.id)}')">${checkoutState.busy?'正在提交…':available?(isLive?'立即付款':'确认付款（体验）'):'暂不可下单'}</button></div>`;
+    }
+    return originalActionbarForPay(name);
+  };
+  NAV.sku={title:'服务详情'};NAV.providerDetail={title:'服务者主页'};NAV.orderPay={title:'确认订单'};NAV.orderDetail={title:'订单详情'};NAV.mentorMarket={title:'同路集市'};NAV.mentorSku={title:'服务商品'};
   // 刷新后恢复自建商品与已注册服务者，保证既有本机会话能找到对应信息。
   try{
     store.skus().forEach(item=>{if(!M.providers.some(p=>p.id===item.providerId))M.providers.push({id:item.providerId,name:item.providerName,brief:item.providerBrief,tags:[],services:[{name:item.title,desc:item.subtitle,price:item.price}],capacity:{u:item.capacityLeft,l:0,h:0}});});

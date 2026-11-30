@@ -39,7 +39,7 @@
     const tabbar=document.getElementById('tabbar');
     if(app.querySelector('.tl-registration')){tabbar?.classList.add('hidden');tabbar?.setAttribute('aria-hidden','true');}
     else tabbar?.removeAttribute('aria-hidden');
-    const studentTab={profile:'me',diagnosis:'me',experience:'me',dataCenter:'me',about:'me',privacy:'me',feedback:'me',reviews:'providers',sku:'providers',providerDetail:'providers',quota:'me',nocandidate:'providers',studentDemand:'home',studentDemandList:'home',studentOrders:'me',messageNotice:'messages'};
+    const studentTab={profile:'me',diagnosis:'me',experience:'me',dataCenter:'me',about:'me',privacy:'me',feedback:'me',reviews:'providers',sku:'providers',orderPay:'providers',providerDetail:'providers',orderDetail:'me',quota:'me',nocandidate:'providers',studentDemand:'home',studentDemandList:'home',studentOrders:'me',messageNotice:'messages'};
     if(window.__TL?.role==='student'&&studentTab[route]){
       tabbar?.querySelectorAll('.tab').forEach(node=>node.classList.toggle('active',node.getAttribute('onclick')?.match(/#\/([^'"\s)]+)/)?.[1]===studentTab[route]));
     }

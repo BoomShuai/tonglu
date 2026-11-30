@@ -59,10 +59,9 @@
   function categoryOptions(selected) {
     return CATEGORIES.map(category => {
       const checked = selected.includes(category.name) ? 'checked' : '';
-      return `<label class="tl-demand-category-option ${checked ? 'is-selected' : ''}">
+      return `<label class="tl-demand-chip ${checked ? 'is-selected' : ''}">
         <input type="checkbox" name="categories" value="${escapeHtml(category.name)}" ${checked}>
-        <span class="tl-demand-check"></span>
-        <span class="tl-demand-category-copy"><b>${escapeHtml(category.name)}</b><small>${escapeHtml(category.desc)}</small></span>
+        <span>${escapeHtml(category.name)}</span>
       </label>`;
     }).join('');
   }
@@ -91,62 +90,35 @@
     return originalHome();
   };
 
+  // 「我的发布需求」已整合至学生个人页的「需求与订单」分组，避免在底部重复拼接独立大卡。
   PAGES.me = function () {
-    const html = originalMe();
-    if (!window.__TL || window.__TL.role !== 'student') return html;
-    const items = readDemands().filter(item => item.status === 'published' && item.acceptStatus !== 'completed');
-    const module = `<section class="tl-demand-me-entry">
-      <div><span class="tl-demand-eyebrow">MY REQUESTS</span><h2>我的发布需求</h2><p>查看、修改或撤回已发布的保研需求。</p></div>
-      <div class="tl-demand-me-actions"><b>${items.length} 条进行中</b><button type="button" class="tl-demand-secondary" onclick="go('#/studentDemandList')">查看全部 ›</button><button type="button" class="tl-demand-primary" onclick="openStudentDemand()">发布新需求</button></div>
-    </section>`;
-    return html.replace(/<\/div>\s*$/, `${module}</div>`);
+    return originalMe();
   };
 
   function studentDemandForm() {
     const bg = currentBg();
-    const goals = Array.isArray(bg.goals) ? bg.goals.join('、') : String(bg.goals || '');
     const existing = editingId ? readDemands().find(item => item.id === editingId) : null;
-    if(existing&&existing.acceptStatus!=='open')return '<div class="page"><p>需求已被承接，无法修改。</p></div>';
-    const value = key => existing && existing[key] != null ? existing[key] : (key === 'grade' ? (bg.grade || '') : '');
+    if(existing&&existing.acceptStatus!=='open')return '<div class="page v9-page tl-market-page"><p class="v9-market-lead">需求已被承接，无法修改。</p><button type="button" class="v9-primary" onclick="go(\'#/studentDemandList\')">返回我的需求</button></div>';
+    const value = key => existing && existing[key] != null ? existing[key] : (bg[key] || '');
     const selected = existing ? (existing.categories || []) : [];
-    return `<div class="page tl-demand-page">
-      <div class="tl-demand-page-head">
-        <span class="tl-demand-eyebrow">STUDENT REQUEST</span>
-        <h1>${existing ? '修改我的需求' : '发布我的保研需求'}</h1>
-        <p>说明你的背景方向和需要的帮助，方便契合的学长学姐看到你。</p>
-      </div>
-      ${bg.raw || bg.grade ? `<div class="tl-demand-bg-hint"><span>✦</span><div><b>已关联个人档案</b><p>${escapeHtml([bg.grade, goals].filter(Boolean).join(' · ') || bg.raw || '可继续补充下方信息')}</p></div><button type="button" onclick="go('#/profile/basic')">修改 ›</button></div>` : ''}
+    return `<div class="page v9-page tl-market-page tl-demand-page tl-demand-simple">
+      <h1>${existing ? '修改我的需求' : '发布我的需求'}</h1>
+      <p class="v9-market-lead">简明写清服务类型、专业方向与具体诉求，方便契合的服务者承接。</p>
       <form class="tl-demand-form" onsubmit="saveStudentDemand(event)">
-        <section class="tl-demand-form-section">
-          <div class="tl-demand-section-title"><span>01</span><div><h2>你需要哪类帮助？</h2><p>可多选，方便服务者了解你的需求方向。</p></div></div>
-          <div class="tl-demand-category-grid">${categoryOptions(selected)}</div>
+        <div class="tl-demand-cat-wrap">
+          <span class="tl-demand-field-label">服务分类（可多选）</span>
+          <div class="tl-demand-category-grid tl-demand-chip-grid">${categoryOptions(selected)}</div>
           <small class="tl-demand-error" id="tl-demand-category-error" aria-live="polite"></small>
-        </section>
-        <section class="tl-demand-form-section">
-          <div class="tl-demand-section-title"><span>02</span><div><h2>你的基本情况</h2><p>选填背景信息可以帮助服务者判断是否适合提供帮助。</p></div></div>
-          <div class="tl-demand-field-grid">
-            <label><span>本科院校</span><input name="school" maxlength="80" value="${escapeHtml(value('school'))}" placeholder="例如：某某大学"></label>
-            <label><span>学科分类</span><select name="discipline">${market.disciplines.map(x=>`<option ${x===(value('discipline')||'通用学科')?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></label>
-            <label><span>本科专业</span><input name="major" maxlength="80" value="${escapeHtml(value('major'))}" placeholder="例如：金融学"></label>
-            <label><span>当前年级</span><select name="grade"><option value="">请选择</option>${['大一','大二','大三','大四','研究生','其他'].map(x=>`<option ${value('grade')===x?'selected':''}>${x}</option>`).join('')}</select></label>
-            <label><span>成绩排名（选填）</span><input name="rank" maxlength="40" value="${escapeHtml(value('rank'))}" placeholder="例如：专业前 10%"></label>
-            <label><span>目标院校（选填）</span><input name="targetSchool" maxlength="100" value="${escapeHtml(value('targetSchool'))}" placeholder="例如：复旦大学"></label>
-            <label><span>目标专业（选填）</span><input name="targetMajor" maxlength="100" value="${escapeHtml(value('targetMajor'))}" placeholder="例如：金融专硕"></label>
-          </div>
-        </section>
-        <section class="tl-demand-form-section">
-          <div class="tl-demand-section-title"><span>03</span><div><h2>具体想获得什么帮助？</h2><p>尽量描述目前的问题、目标和期待。</p></div></div>
-          <label class="tl-demand-textarea-wrap"><textarea name="description" rows="5" maxlength="800" minlength="10" required placeholder="例如：我目前是金融专业大三学生，科研经历比较少，希望找有金融方向保研经验的学长学姐，帮我梳理夏令营申请材料和面试准备。">${escapeHtml(value('description'))}</textarea><small>建议写清楚目前遇到的问题和希望获得的帮助，10—800 字。</small></label>
-        </section>
-        <section class="tl-demand-form-section">
-          <div class="tl-demand-section-title"><span>04</span><div><h2>期望开始时间</h2><p>选填，帮助服务者了解你的时间安排。</p></div></div>
-          <label class="tl-demand-date"><span>期望开始服务的日期</span><input type="date" name="expectedTime" value="${escapeHtml(value('expectedTime'))}"></label>
-        </section>
-        <div class="tl-demand-privacy-note"><span aria-hidden="true">♢</span><p>公开需求会遮蔽常见手机号、证件号与邮箱；请勿在描述中填写姓名、地址或其他隐私信息。简历原件不公开。</p></div>
-        <div class="tl-demand-submit-row">
-          <button type="button" class="tl-demand-secondary" onclick="go('#/studentDemandList')">我的需求</button>
-          <button type="submit" class="tl-demand-primary">${existing ? '保存修改' : '确认发布需求'} <span>→</span></button>
         </div>
+        <div class="tl-demand-field-grid">
+          <label><span>学科分类</span><select name="discipline">${market.disciplines.map(x=>`<option ${x===(value('discipline')||'通用学科')?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></label>
+          <label><span>本科专业（选填）</span><input name="major" maxlength="80" value="${escapeHtml(value('major'))}" placeholder="例如：计算机科学"></label>
+          <label class="tl-demand-span-full"><span>期望开始时间（选填）</span><input type="date" name="expectedTime" value="${escapeHtml(value('expectedTime'))}"></label>
+        </div>
+        <label class="tl-demand-textarea-wrap"><span>具体需求说明</span><textarea name="description" rows="5" maxlength="800" minlength="10" required placeholder="例如：大三计算机专业，想梳理两段课程项目并优化简历结构，10—800 字。">${escapeHtml(value('description'))}</textarea></label>
+        <p class="v9-market-footnote">公开需求会自动隐藏手机号、证件号与邮箱，请勿在描述中填写姓名或其他隐私信息。</p>
+        <button type="submit" class="v9-primary tl-market-wide">${existing ? '保存修改' : '确认发布需求'} →</button>
+        <button type="button" class="tl-demand-sublink" onclick="go('#/studentDemandList')">查看我已发布的需求 ›</button>
       </form>
     </div>`;
   }
@@ -173,7 +145,7 @@
 
   document.addEventListener('change', function (event) {
     if (event.target && event.target.matches('input[name="categories"]')) {
-      const label = event.target.closest('.tl-demand-category-option');
+      const label = event.target.closest('.tl-demand-chip, .tl-demand-category-option');
       if (label) label.classList.toggle('is-selected', event.target.checked);
     }
   });
@@ -208,17 +180,18 @@
     const now = new Date().toISOString();
     const current = editingId ? items.find(item => item.id === editingId) : null;
     if(editingId&&(!current||current.acceptStatus!=='open')){toast('需求已被承接或不存在，无法修改');return;}
+    const bg = currentBg();
     const record = {
       id: current ? current.id : `sd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      school: String(data.get('school') || '').trim().slice(0, 80),
+      school: String(data.get('school') ?? current?.school ?? bg.school ?? '').trim().slice(0, 80),
       major: String(data.get('major') || '').trim().slice(0, 80),
       discipline: market.disciplines.includes(data.get('discipline'))?data.get('discipline'):'通用学科',
       acceptStatus: current?.acceptStatus || 'open',
       acceptedBy: current?.acceptedBy || null,
-      grade: String(data.get('grade') || '').trim(),
-      rank: String(data.get('rank') || '').trim().slice(0, 40),
-      targetSchool: String(data.get('targetSchool') || '').trim().slice(0, 100),
-      targetMajor: String(data.get('targetMajor') || '').trim().slice(0, 100),
+      grade: String(data.get('grade') ?? current?.grade ?? bg.grade ?? '').trim(),
+      rank: String(data.get('rank') ?? current?.rank ?? bg.rank ?? '').trim().slice(0, 40),
+      targetSchool: String(data.get('targetSchool') ?? current?.targetSchool ?? bg.targetSchool ?? '').trim().slice(0, 100),
+      targetMajor: String(data.get('targetMajor') ?? current?.targetMajor ?? bg.targetMajor ?? '').trim().slice(0, 100),
       categories: selected,
       description: description.slice(0, 800),
       expectedTime: String(data.get('expectedTime') || ''),

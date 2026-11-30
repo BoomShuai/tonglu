@@ -155,3 +155,18 @@
   .tl-demand-detail-grid { grid-template-columns: 1fr 1fr; }
   .tl-demand-modal { padding: 19px; }
 }
+
+/* 学生发布需求精简版：与服务者发布商品保持同样的简洁单页表单节奏 */
+.tl-demand-simple .tl-demand-form { gap: 16px; }
+.tl-demand-cat-wrap { display: grid; gap: 8px; }
+.tl-demand-field-label { color: var(--ink-2, #626171); font-size: 12px; font-weight: 600; }
+.tl-demand-chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.tl-demand-chip { position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 7px 14px; border-radius: 9999px; border: 1px solid var(--hig-border, rgba(0, 0, 0, .06)); background: var(--card, #fff); color: var(--ink-2, #626171); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all .25s cubic-bezier(.25, .1, .25, 1); }
+.tl-demand-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tl-demand-chip.is-selected { border-color: transparent; background: var(--hig-brand-15, rgba(113, 83, 193, .15)); color: var(--brand, #7153c1); font-weight: 600; box-shadow: inset 0 0 0 1px var(--hig-brand-20, rgba(113, 83, 193, .2)); }
+.tl-demand-chip:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--hig-brand-20, rgba(113, 83, 193, .2)); }
+.tl-demand-span-full { grid-column: 1 / -1; }
+.tl-demand-sublink { display: block; width: 100%; min-height: 44px; padding: 8px; color: var(--brand, #7153c1); font-size: 13px; font-weight: 500; text-align: center; }
+html[data-theme="dark"] .tl-demand-chip { background: var(--card); color: var(--ink-2); }
+html[data-theme="dark"] .tl-demand-chip.is-selected { background: var(--hig-brand-15); color: var(--ink); }
+html[data-theme="dark"] .tl-demand-sublink { color: var(--ink-2); }

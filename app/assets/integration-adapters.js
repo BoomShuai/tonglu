@@ -52,6 +52,27 @@
     });
   }
   window.TongluAdapters.fileImport={canUseChat:()=>!!nativeHost(),chooseResume,chooseFromQQ:()=>chooseResume({source:'qq'})};
+  /* 支付网关适配层：当前为纯前端演示模式，真实收款需由后端签发微信支付(JSAPI/H5/电商收付通)或支付宝(手机网站/直付通)参数并校验异步回调。 */
+  window.TongluAdapters.payment={
+    channels:[
+      {id:'wechat',label:'微信支付',desc:'推荐 · 接入微信支付 JSAPI / H5 / 电商收付通'},
+      {id:'alipay',label:'支付宝',desc:'接入支付宝手机网站支付 / 直付通担保'}
+    ],
+    isLive:()=>false,
+    async pay(order,channel){
+      const chosen=this.channels.find(c=>c.id===channel);
+      if(!chosen)throw new Error('请选择有效的支付方式');
+      return {
+        ok:true,
+        mode:'demo',
+        channel:chosen.id,
+        channelLabel:chosen.label,
+        tradeNo:'DEMO-'+Date.now().toString(36).toUpperCase(),
+        paidAt:new Date().toISOString(),
+        message:'当前为流程体验，未真实扣款；接入企业商户后端后将拉起'+chosen.label+'。'
+      };
+    }
+  };
   // 可替换为异步远端排序；只返回已传入的需求，页面仍核对最新接单状态。
   window.TongluAdapters.matching={async rankDemands(demands,mentorProfile,options={}){
     const text=[mentorProfile.major,mentorProfile.specialty,mentorProfile.services,...(mentorProfile.capabilities||[])].filter(Boolean).join(' ');

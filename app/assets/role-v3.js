@@ -358,57 +358,42 @@
     const goals=studentBG.goals||[];
     const savedSchools=TL.savedSchools.length+TL.customSchools.length;
     const savedMentors=TL.savedMentors.length;
-    const planCount=ready?makeSuggestedTasks().length+TL.applications.filter(a=>a.deadline).length:0;
-    return `<div class="page tl-v2-page tl-my-page" data-my-role="student">
+    const displayName=String(studentBG.name||'').trim()||'同路学生';
+    const metaLine=[studentBG.school,studentBG.major,studentBG.grade].filter(Boolean).join(' · ')||[studentBG.grade,...goals].filter(Boolean).join(' · ');
+    const demands=(window.TongluMarket?.demands?.()||[]).filter(item=>item.status==='published'&&item.acceptStatus!=='completed').length;
+    const totalOrders=(window.TongluMarket?.studentOrders?.().length||0)+(window.TongluMarket?.skuOrders?.().length||0);
+    return `<div class="page tl-v2-page tl-my-page tl-student-me-clean" data-my-role="student">
       <header class="tl-my-identity">
         <div class="tl-my-identity-main">
-          <div class="tl-my-avatar">同</div>
-          <div class="tl-my-identity-copy"><div class="tl-my-name-line"><h1>同路学生</h1><span class="tl-my-role-tag">学生</span></div><p>${ready?H([studentBG.grade,...goals].filter(Boolean).join(' · ')):'完善个人档案，获取更贴合自身需求的建议'}</p></div>
-          <button class="tl-my-edit" onclick="go('#/profile/basic')">编辑资料 <span>›</span></button>
+          <div class="tl-my-avatar">${H(displayName.slice(0,1))}</div>
+          <div class="tl-my-identity-copy">
+            <div class="tl-my-name-line"><h1>${H(displayName)}</h1><span class="tl-my-role-tag">学生</span></div>
+            <p>${ready?H(metaLine||'个人档案已完善'):'完善个人档案，获取更贴合自身需求的建议'}</p>
+          </div>
+          <button type="button" class="tl-my-edit" onclick="go('${ready?'#/profile/basic':'#/profile'}')">${ready?'编辑档案':'去完善'} <span>›</span></button>
         </div>
-        <div class="tl-my-profile-state"><div><b>个人档案与申请目标</b><span>${ready?'已完善':'待完善'}</span></div><div class="tl-my-progress"><i style="width:${ready?100:0}%"></i></div></div>
+        ${ready?`${goals.length?`<div class="tl-my-tags">${goals.map(g=>`<span>${H(g)}</span>`).join('')}</div>`:''}`:`<div class="tl-my-profile-state"><div><b>个人档案</b><span>待完善</span></div><div class="tl-my-progress"><i style="width:0%"></i></div></div>`}
       </header>
 
-      <section class="tl-my-shortcuts">
-        <div class="tl-my-section-title"><h2>常用功能</h2><span>快捷入口</span></div>
-        <div class="tl-my-shortcut-grid">
-          <button onclick="go('#/messages')"><i class="tl-my-shortcut-icon">${myIcon('message')}</i><b>消息中心</b><small>${consults.length?consults.length+' 个咨询会话':'查看咨询消息'}</small></button>
-          <button onclick="${ready?`document.getElementById('tl-my-roadmap')?.scrollIntoView({behavior:'smooth'})`:`go('#/profile/basic')`}"><i class="tl-my-shortcut-icon">${myIcon('work')}</i><b>行动计划</b><small>${ready?planCount+' 项参考任务':'完善档案后解锁'}</small></button>
-          <button onclick="S.schoolView='saved';go('#/school')"><i class="tl-my-shortcut-icon">${myIcon('school')}</i><b>院校收藏</b><small>已收藏 ${savedSchools} 项</small></button>
-          <button onclick="S.providerView='saved';go('#/providers')"><i class="tl-my-shortcut-icon">${myIcon('heart')}</i><b>服务者收藏</b><small>已收藏 ${savedMentors} 位</small></button>
-        </div>
-      </section>
-
-      ${ready?`<section class="tl-my-feature">
-        <div class="tl-my-feature-head"><div><small>个人档案</small><h2>个人档案与申请目标</h2></div><button onclick="editTongluBG()">编辑 ›</button></div>
-        <div class="tl-my-tags"><span>${H(studentBG.grade)}</span>${goals.map(g=>`<span>${H(g)}</span>`).join('')}</div>
-        <p class="tl-my-bg-preview">${H(studentBG.raw)}</p>
-      </section>`:`<section class="tl-my-feature tl-my-feature-prompt">
-        <div class="tl-my-feature-head"><div><small>个人档案</small><h2>完善个人档案</h2></div><span class="tl-my-pending">待完善</span></div>
-        <p>上传简历或补充院校、年级与申请方向，便于生成专属行动计划和推荐合适的服务者。</p>
-        <button class="tl-my-primary" onclick="go('#/profile')">完善个人档案 <b>›</b></button>
-      </section>`}
-
       <section class="tl-my-group">
-        <div class="tl-my-section-title"><h2>我的保研</h2><span>申请管理</span></div>
-        <button class="tl-my-row" onclick="S.schoolView='records';go('#/school')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
-        <button class="tl-my-row" onclick="S.schoolView='saved';go('#/school')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>整理感兴趣的目标院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
+        <div class="tl-my-section-title"><h2>我的保研</h2><span>申请与收藏</span></div>
+        <button type="button" class="tl-my-row" onclick="go('#/school/records')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/school/saved')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>已收藏的招生通知与关注院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的规划导师与前辈</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/experience')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>保研经验库</b><small>按方向查找准备建议与官方材料指南</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
-        <div class="tl-my-section-title"><h2>我的服务</h2><span>咨询与辅导</span></div>
-        <button class="tl-my-row" onclick="go('#/messages')"><span class="tl-my-row-icon">${myIcon('message')}</span><span class="tl-my-row-copy"><b>消息与咨询</b><small>查看服务者咨询会话与系统消息</small></span><span class="tl-my-row-count">${consults.length}</span><span class="tl-my-row-arrow">›</span></button>
-        <button class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已承接需求的服务进度</small></span><span class="tl-my-row-count">${window.TongluMarket?.studentOrders().length||0}</span><span class="tl-my-row-arrow">›</span></button>
-        <button class="tl-my-row" onclick="S.providerView='saved';go('#/providers')"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>收藏的服务者</b><small>查看已收藏的学长学姐</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
+        <div class="tl-my-section-title"><h2>需求与订单</h2><span>进度管理</span></div>
+        <button type="button" class="tl-my-row" onclick="go('#/studentDemandList')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>我的发布需求</b><small>查看、修改或发布新的保研需求</small></span><span class="tl-my-row-count">${demands}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已购服务商品与需求承接进度</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
-        <div class="tl-my-section-title"><h2>个人资料与设置</h2><span>账户管理</span></div>
-        <button class="tl-my-row" onclick="go('#/profile/basic')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>补充与修改个人资料</b><small>上传个人简历或更新背景与申请目标</small></span><span class="tl-my-row-arrow">›</span></button>
-        <button class="tl-my-row" onclick="go('#/presale')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>了解同路服务流程</b><small>查看咨询、方案确认与交付流程</small></span><span class="tl-my-row-arrow">›</span></button>
+        <div class="tl-my-section-title"><h2>资料与关于</h2><span>偏好设置</span></div>
+        <button type="button" class="tl-my-row" onclick="go('#/dataCenter')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>资料管理与导出</b><small>查看本设备存储范围、导出或清理记录</small></span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/about')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>关于同路</b><small>了解平台定位、服务边界与说明</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
-
-      ${ready?`<div id="tl-my-roadmap" class="tl-my-roadmap-wrap">${timelineView()}</div>`:''}
     </div>`;
   }
   window.filterTongluPlan=function(c){planCategory=c;render();};
@@ -532,7 +517,7 @@
   }
   window.showTongluNext=function(message,label,path){showNext(message,label,()=>go('#/'+path));};
   const baseMentorFav=toggleMentorFavorite;
-  toggleMentorFavorite=function(id){const was=isMentorSaved(id);baseMentorFav(id);showNext(was?'已取消服务者收藏':'已收藏服务者',was?'查看全部':'查看收藏',()=>{S.providerView=was?'all':'saved';S.providerFilter='全部';S.providerSearch='';go('#/providers');});};
+  toggleMentorFavorite=function(id){const was=isMentorSaved(id);baseMentorFav(id);showNext(was?'已取消服务者收藏':'已收藏服务者',was?'查看全部':'查看收藏',()=>{if(!was&&typeof window.tlOpenSavedProviders==='function'){window.tlOpenSavedProviders();return;}S.providerView=was?'all':'saved';S.providerFilter='全部';S.providerSearch='';go('#/providers');});};
   const baseSchoolFav=toggleSchoolFavorite;
   toggleSchoolFavorite=function(id){const was=isSchoolSaved(id);baseSchoolFav(id);showNext(was?'已取消院校收藏':'已收藏院校通知',was?'浏览院校':'查看收藏',()=>{S.schoolView=was?'notices':'saved';go('#/school');});};
   const baseAddCustom=addCustomSchool;
@@ -579,7 +564,7 @@
   };
 
   const allowedGuest=new Set(['choose','guestHome','guestSchools','guestProviders','guestMe','experience','dataCenter']);
-  const allowedMentor=new Set(['choose','mentorAuth','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
+  const allowedMentor=new Set(['choose','mentorAuth','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','orderDetail','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
   const studentForbidden=new Set(['mentorAuth','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','guestHome','guestSchools','guestProviders','guestMe']);
   const mentorTabs=[['首页','mentorHome',ICON.home],['院校资讯','school',ICON.school],['同路集市','providers',ICON.users],['我的','mentorMe',ICON.me]];
   const guestTabs=[['首页','guestHome',ICON.home],['院校资讯','guestSchools',ICON.school],['同路集市','guestProviders',ICON.users],['登录','guestMe',ICON.me]];
@@ -617,8 +602,8 @@
     const tab=document.getElementById('tabbar');
     if(role && key!=='choose'){
       const tabs=role==='mentor'?mentorTabs:role==='guest'?guestTabs:studentTabs;
-      const activeKey=(key==='sku'||key==='providerDetail'||key==='provider'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
-        (key==='noticeDetail'?'school':((key==='messages'||key==='conversation')?(role==='mentor'?'mentorMe':'messages'):(['workbench','admin','mentorProfile','mentorDemands'].includes(key)?'mentorMe':(['diagnosis','quota','nocandidate'].includes(key)?'me':key))));
+      const activeKey=(key==='sku'||key==='orderPay'||key==='providerDetail'||key==='provider'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
+        (key==='noticeDetail'?'school':((key==='messages'||key==='conversation')?(role==='mentor'?'mentorMe':'messages'):(['workbench','admin','mentorProfile','mentorDemands'].includes(key)?'mentorMe':(['diagnosis','quota','nocandidate','orderDetail'].includes(key)?'me':key))));
       tab.innerHTML=tabs.map(([title,path,icon])=>`<button class="tab ${path===activeKey?'active':''}" onclick="go('#/${path}')">${icon}<span>${title}</span></button>`).join('');
       tab.className=role==='student'?'tabbar tl-student-tabbar-5':'tabbar';
     }else{tab.className='tabbar hidden';tab.innerHTML='';}
@@ -647,7 +632,7 @@
   };
   back=function(){
     const key=(location.hash.replace(/^#\/?/,'')||'choose').split('/')[0];
-    const backTo={sku:'providers',providerDetail:'providers',provider:'providers',noticeDetail:'school',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
+    const backTo={sku:'providers',orderPay:'providers',orderDetail:'studentOrders',providerDetail:'providers',provider:'providers',noticeDetail:'school',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
     const home=role==='mentor'?'messages':'home';
     go('#/'+(backTo[key]||home));
   };

@@ -1,7 +1,7 @@
 /* 双端服务数据契约。当前存储限定于同源浏览器；生产环境由鉴权后端实现同一接口。 */
 (function () {
   'use strict';
-  const KEYS = { skus: 'tonglu-sync-market-skus-v1', demands: 'tonglu-student-demands-v1', orders: 'tonglu-mentor-orders-v1', auth: 'tonglu-mentor-auth-v1', accounts: 'tonglu-mentor-accounts-v1', registrationDraft: 'tonglu-mentor-registration-draft-v1', profileIdentity: 'tonglu-mentor-profile-identity-v1', workbench: 'tonglu-mentor-workbench-v1', peerFavorites: 'tonglu-mentor-peer-favorites-v1', messages: 'tonglu-message-center-v1' };
+  const KEYS = { skus: 'tonglu-sync-market-skus-v1', demands: 'tonglu-student-demands-v1', orders: 'tonglu-mentor-orders-v1', skuOrders: 'tonglu-sku-orders-v1', auth: 'tonglu-mentor-auth-v1', accounts: 'tonglu-mentor-accounts-v1', registrationDraft: 'tonglu-mentor-registration-draft-v1', profileIdentity: 'tonglu-mentor-profile-identity-v1', workbench: 'tonglu-mentor-workbench-v1', peerFavorites: 'tonglu-mentor-peer-favorites-v1', messages: 'tonglu-message-center-v1' };
   const categories = [
     { id: 'resume', label: '简历润色', kind: 'goods' }, { id: 'interview', label: '面试模拟', kind: 'goods' },
     { id: 'guidance', label: '保研规划辅导', kind: 'provider' }, { id: 'research_ext', label: '科研竞赛规划（保研延伸）', kind: 'provider' }
@@ -192,7 +192,8 @@
     }
     return [...set];
   }
-  function providers() {
+  function providers(options = {}) {
+    const includeIds = new Set(Array.isArray(options.includeIds) ? options.includeIds : []);
     const allSkus = skus().filter(x => !x.example && x.status === 'on_shelf');
     const accountMap = new Map();
     list(KEYS.accounts).forEach(row => {
@@ -210,7 +211,7 @@
       const ownSkus = skuGroups.get(providerId) || [];
       const planningSkus = ownSkus.filter(x => providerCategoryIds.includes(x.category));
       const matchedCats = inferProviderCategories(p, planningSkus);
-      if (!matchedCats.length) return;
+      if (!matchedCats.length && !includeIds.has(providerId)) return;
       const first = planningSkus[0] || ownSkus[0];
       const discSet = new Set();
       if (p.discipline && disciplines.includes(p.discipline)) discSet.add(p.discipline);
@@ -234,16 +235,85 @@
         conditions: p.conditions || '',
         capabilities: Array.isArray(p.capabilities) ? p.capabilities : [],
         categories: matchedCats,
-        categoryLabels: matchedCats.map(cid => categories.find(c => c.id === cid)?.label).filter(Boolean),
+        categoryLabels: matchedCats.length ? matchedCats.map(cid => categories.find(c => c.id === cid)?.label).filter(Boolean) : [...new Set(ownSkus.map(s => s.categoryLabel).filter(Boolean))],
         discipline: primaryDiscipline,
         disciplines: [...discSet],
         accepting: providerAccepting(providerId),
         skus: planningSkus,
         allSkus: ownSkus,
-        minPrice: planningSkus.length ? Math.min(...planningSkus.map(s => s.price)) : null
+        minPrice: planningSkus.length ? Math.min(...planningSkus.map(s => s.price)) : (ownSkus.length ? Math.min(...ownSkus.map(s => s.price)) : null)
       });
     });
     return result;
   }
-  window.TongluMarket = { KEYS, categories, goodsCategoryIds, providerCategoryIds, disciplines, complianceNote, auth, requireMentor, profile, saveProfile, registrationProfile, registerProfile, signIn, signOut, skus, providers, upsertSku, demands, orders, studentOrders, acceptDemand, completeOrder, workbench, setAccepting, providerAccepting, addSlot, removeSlot, workbenchSummary, peerFavorites, togglePeerFavorite };
+  function skuOrders(mentorId) {
+    const rows = list(KEYS.skuOrders);
+    return mentorId ? rows.filter(x => x.providerId === mentorId) : rows;
+  }
+  function createSkuOrder(skuId, options = {}) {
+    const items = skus(), item = items.find(x => !x.example && x.id === skuId && x.status === 'on_shelf');
+    if (!item) throw new Error('该服务商品已下架或不存在');
+    if (!providerAccepting(item.providerId)) throw new Error('该服务者已暂停接单，暂时无法下单');
+    if (!(item.capacityLeft > 0)) throw new Error('该服务当前名额已满');
+    const channel = options.channel === 'alipay' ? 'alipay' : 'wechat';
+    const channelLabel = channel === 'alipay' ? '支付宝' : '微信支付';
+    const buyerNote = String(options.note || '').trim().slice(0, 300);
+    const createdAt = now();
+    const orderNo = 'TL' + createdAt.replace(/\D/g, '').slice(0, 14) + Math.floor(100 + Math.random() * 900);
+    const row = {
+      id: id('buy'),
+      orderNo,
+      sourceType: 'sku_checkout',
+      skuId: item.id,
+      providerId: item.providerId,
+      providerName: item.providerName,
+      providerBrief: item.providerBrief,
+      studentName: String(options.studentName || '同路同学').trim().slice(0, 40),
+      title: item.title,
+      subtitle: item.subtitle,
+      category: item.category,
+      categoryLabel: item.categoryLabel,
+      discipline: item.discipline,
+      deliveryCycle: item.deliveryCycle,
+      serviceMode: item.serviceMode,
+      price: item.price,
+      channel,
+      channelLabel,
+      tradeNo: String(options.tradeNo || '').slice(0, 80),
+      demoPayment: options.demoPayment !== false,
+      buyerNote,
+      status: 'paid_escrow',
+      escrowNote: options.demoPayment !== false
+        ? '流程体验单（未真实扣款）：模拟平台担保托管，确认验收后标记完成。'
+        : '平台担保托管中，确认服务交付后结算给服务者。',
+      createdAt,
+      updatedAt: createdAt
+    };
+    const all = skuOrders();
+    all.unshift(row);
+    item.capacityLeft = Math.max(0, item.capacityLeft - 1);
+    item.salesCount = (item.salesCount || 0) + 1;
+    item.updatedAt = createdAt;
+    const beforeSkus = localStorage.getItem(KEYS.skus);
+    write(KEYS.skus, items);
+    try {
+      write(KEYS.skuOrders, all);
+    } catch (error) {
+      if (beforeSkus === null) localStorage.removeItem(KEYS.skus); else localStorage.setItem(KEYS.skus, beforeSkus);
+      throw error;
+    }
+    return row;
+  }
+  function confirmSkuOrder(orderId) {
+    const all = skuOrders(), row = all.find(x => x.id === orderId);
+    if (!row || row.status !== 'paid_escrow') throw new Error('订单不存在或已完成验收');
+    row.status = 'completed';
+    row.updatedAt = now();
+    row.escrowNote = row.demoPayment
+      ? '已完成验收（流程体验单，未产生真实资金结算）。'
+      : '已确认验收，订单已完成并进入结算流程。';
+    write(KEYS.skuOrders, all);
+    return row;
+  }
+  window.TongluMarket = { KEYS, categories, goodsCategoryIds, providerCategoryIds, disciplines, complianceNote, auth, requireMentor, profile, saveProfile, registrationProfile, registerProfile, signIn, signOut, skus, providers, upsertSku, demands, orders, studentOrders, skuOrders, createSkuOrder, confirmSkuOrder, acceptDemand, completeOrder, workbench, setAccepting, providerAccepting, addSlot, removeSlot, workbenchSummary, peerFavorites, togglePeerFavorite };
 })();

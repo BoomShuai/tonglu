@@ -58,7 +58,7 @@
     if(!mentorRole())return;
     const key=routeKey(),bar=document.getElementById('tabbar');
     if(['choose','mentorAuth'].includes(key)||!store.auth()||!store.profile().registered){bar.innerHTML='';bar.className='tabbar hidden';return;}
-    const active=['mentorMarket','mentorSku','mentorDemands','providers','sku'].includes(key)?'mentorMarket':['mentorProfile','mentorMe','workbench','mentorOrders','mentorPeers','provider'].includes(key)?'mentorMe':['experience','dataCenter'].includes(key)?'experience':'messages';
+    const active=['mentorMarket','mentorSku','mentorDemands','providers','sku'].includes(key)?'mentorMarket':['mentorProfile','mentorMe','workbench','mentorOrders','mentorPeers','provider','orderDetail'].includes(key)?'mentorMe':['experience','dataCenter'].includes(key)?'experience':'messages';
     bar.innerHTML=tabs.map(([title,path,icon])=>`<button class="tab v12-mentor-tab${active===path?' active':''}" type="button" aria-current="${active===path?'page':'false'}" onclick="go('#/${path}')">${icon}<span>${title}</span></button>`).join('');bar.className='tabbar v12-mentor-tabbar';
   }
   PAGES.experience = function () {
@@ -101,8 +101,10 @@
   window.tlSaveSlot=function(event){event.preventDefault();const f=event.currentTarget.elements;try{store.addSlot({date:f.slotDate.value,start:f.slotStart.value,end:f.slotEnd.value,note:f.slotNote.value});render();toast('排班已保存');}catch(error){toast(error.message);}};
   window.tlRemoveSlot=function(slotId){try{store.removeSlot(slotId);render();toast('排班已删除');}catch(error){toast(error.message);}};
   PAGES.mentorOrders=function(){
-    const items=store.orders();
-    return `<div class="page v9-page"><h1>订单管理</h1><p class="v9-market-lead">查看已承接的需求，记录服务进度与交付状态。</p>${items.length?items.map(x=>`<article class="v9-provider"><small>${E(x.studentLabel)} · ${E(x.discipline)}</small><h2>${E(x.title)}</h2><p>${E(x.categoryLabel)}</p><b>${x.status==='completed'?'已完成':'服务中'} · ${x.price===null?'费用待确认':'¥'+E(x.price)}</b><p class="v9-market-footnote">${E(x.note)}</p>${x.status==='in_progress'?`<button class="v9-primary" onclick="tlCompleteOrder('${E(x.id)}')">标记交付完成</button>`:''}</article>`).join(''):'<div class="v9-empty"><b>还没有服务记录</b><p>前往学生需求，看看你能提供哪些帮助。</p><button class="v9-primary" onclick="go(\'#/mentorDemands\')">浏览学生需求</button></div>'}</div>`;
+    const a=store.requireMentor(false),items=store.orders(),skuItems=store.skuOrders?store.skuOrders(a.mentorId):[];
+    const skuCards=skuItems.length?`<h2 class="tl-orders-subhead">学生已购商品订单 · ${skuItems.length}</h2>${skuItems.map(x=>`<article class="v9-provider" data-sku-order-id="${E(x.id)}"><small>${E(x.studentName)} · ${E(x.channelLabel)}${x.demoPayment?'（体验单）':''}</small><h2>${E(x.title)}</h2><p>${E(x.categoryLabel)} · ${E(x.discipline)}</p><b>${x.status==='completed'?'已完成验收':'已拍下 · 担保服务中'} · ¥${E(x.price)}</b><p class="v9-market-footnote">${E(x.escrowNote)}</p><button type="button" class="v9-fav-btn" onclick="go('#/orderDetail/${E(x.id)}')">查看订单详情 ›</button></article>`).join('')}`:'';
+    const demandCards=items.length?`${skuItems.length?`<h2 class="tl-orders-subhead">已承接的学生需求 · ${items.length}</h2>`:''}${items.map(x=>`<article class="v9-provider"><small>${E(x.studentLabel)} · ${E(x.discipline)}</small><h2>${E(x.title)}</h2><p>${E(x.categoryLabel)}</p><b>${x.status==='completed'?'已完成':'服务中'} · ${x.price===null?'费用待确认':'¥'+E(x.price)}</b><p class="v9-market-footnote">${E(x.note)}</p>${x.status==='in_progress'?`<button class="v9-primary" onclick="tlCompleteOrder('${E(x.id)}')">标记交付完成</button>`:''}</article>`).join('')}`:'';
+    return `<div class="page v9-page"><h1>订单管理</h1><p class="v9-market-lead">查看学生已拍下的商品订单与已承接需求，记录交付状态。</p>${skuCards}${demandCards||(!skuItems.length?'<div class="v9-empty"><b>还没有服务记录</b><p>前往学生需求，看看你能提供哪些帮助。</p><button class="v9-primary" onclick="go(\'#/mentorDemands\')">浏览学生需求</button></div>':'')}</div>`;
   };
   window.tlCompleteOrder=function(orderId){try{store.completeOrder(orderId);render();toast('交付状态已更新');}catch(error){toast(error.message);}};
   PAGES.mentorPeers=window.tlPeerFavoritesPage;
@@ -131,6 +133,7 @@
       if(key==='mentorSku')return go('#/mentorMarket');
       if(key==='provider')return go('#/mentorPeers');
       if(key==='sku')return go('#/mentorMarket');
+      if(key==='orderDetail')return go('#/mentorOrders');
       if(['providers','mentorProfile','workbench','mentorPeers','mentorOrders'].includes(key))return go('#/mentorMe');
       return go('#/messages');
     }

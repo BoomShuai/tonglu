@@ -1,0 +1,911 @@
+/* ============================================================
+   Apple Human Interface Guidelines (iOS / macOS) Visual Layer
+   - 绝对锁定原有紫色色板与明暗基调，不更改任何色相
+   - 仅做材质、圆角、弥散阴影、排版留白、分段控制与微交互升级
+   ============================================================ */
+
+:root,
+html[data-theme="light"] {
+  /* 锁定原有主色与基础色板（仅声明衍生透明与材质变量） */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --serif: var(--font);
+
+  /* 原主色 #7153c1 (rgb 113, 83, 193) 的低透明度层次 */
+  --hig-brand-10: rgba(113, 83, 193, 0.10);
+  --hig-brand-12: rgba(113, 83, 193, 0.12);
+  --hig-brand-15: rgba(113, 83, 193, 0.15);
+  --hig-brand-20: rgba(113, 83, 193, 0.20);
+  --hig-brand-shadow: 0 6px 20px rgba(113, 83, 193, 0.20), 0 1px 3px rgba(113, 83, 193, 0.12);
+
+  /* 极细微半透明描边与分割线 */
+  --hig-border: rgba(0, 0, 0, 0.06);
+  --hig-separator: rgba(0, 0, 0, 0.065);
+  --hig-fill: rgba(37, 35, 51, 0.042);
+  --hig-fill-hover: rgba(37, 35, 51, 0.065);
+  --hig-fill-track: rgba(37, 35, 51, 0.065);
+
+  /* 毛玻璃材质（基于当前浅色背景） */
+  --hig-glass-nav: rgba(255, 255, 255, 0.78);
+  --hig-glass-tab: rgba(255, 255, 255, 0.84);
+  --hig-glass-bar: rgba(245, 246, 250, 0.82);
+  --hig-glass-sheet: rgba(255, 255, 255, 0.90);
+
+  /* 柔和弥散阴影 */
+  --hig-shadow: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --hig-shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.068), 0 2px 6px rgba(0, 0, 0, 0.03);
+  --hig-shadow-seg: 0 2px 8px rgba(0, 0, 0, 0.075), 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
+
+  /* Apple 圆角与动效规范 */
+  --hig-r-card: 18px;
+  --hig-r-lg: 20px;
+  --hig-r-ctl: 12px;
+  --hig-r-pill: 9999px;
+  --hig-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --hig-t: 0.25s var(--hig-ease);
+
+  --ui-radius: var(--hig-r-card);
+  --ui-shadow: var(--hig-shadow);
+}
+
+html[data-theme="dark"] {
+  /* 锁定深色原主色 #6366f1 (rgb 99, 102, 241) 与深空紫底色 #0e1220 / #171c2e */
+  --hig-brand-10: rgba(99, 102, 241, 0.13);
+  --hig-brand-12: rgba(99, 102, 241, 0.16);
+  --hig-brand-15: rgba(99, 102, 241, 0.20);
+  --hig-brand-20: rgba(99, 102, 241, 0.28);
+  --hig-brand-shadow: 0 6px 22px rgba(99, 102, 241, 0.30), 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  --hig-border: rgba(255, 255, 255, 0.08);
+  --hig-separator: rgba(255, 255, 255, 0.085);
+  --hig-fill: rgba(255, 255, 255, 0.055);
+  --hig-fill-hover: rgba(255, 255, 255, 0.09);
+  --hig-fill-track: rgba(255, 255, 255, 0.085);
+
+  --hig-glass-nav: rgba(23, 28, 46, 0.78);
+  --hig-glass-tab: rgba(23, 28, 46, 0.84);
+  --hig-glass-bar: rgba(14, 18, 32, 0.82);
+  --hig-glass-sheet: rgba(23, 28, 46, 0.90);
+
+  --hig-shadow: 0 4px 24px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.16);
+  --hig-shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --hig-shadow-seg: 0 2px 10px rgba(0, 0, 0, 0.32), 0 0.5px 1.5px rgba(0, 0, 0, 0.22);
+
+  --ui-shadow: var(--hig-shadow);
+}
+
+/* ============================================================
+   1. 全局字体排版、抗锯齿与呼吸感
+   ============================================================ */
+html, body {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  line-height: 1.55;
+}
+
+#app {
+  padding: 0 18px 28px;
+}
+
+#app > .page {
+  padding: 20px 0 32px;
+}
+
+/* 统一大标题字重与紧致字距 */
+#app h1,
+.v4-h1,
+.v9-heading h1,
+.v9-university-title h1,
+.tl-market-page h1,
+.tl-demand-page-head h1,
+.tl-my-identity h1,
+.tl-mentor-identity h1,
+.tl-reg-heading h1,
+.tl-reg-upload-heading h1,
+.tl-role-chooser h1,
+.tl-v3-welcome h1,
+.v9-notice-title {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+}
+
+#app h2,
+#app h3,
+.nav-title {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+#app p,
+.v9-market-lead,
+.tl-sku-card p,
+.tl-provider-bio,
+.v4-sub,
+.v5-sub,
+.v6-card p,
+.v6-case p,
+.v9-college > p,
+.tl-demand-page-head > p,
+.tl-reg-intro {
+  line-height: 1.6;
+}
+
+/* 统一 SVG 图标线条粗细 */
+#tabbar svg,
+.tl-mentor-core svg,
+.tl-message-system-icon svg,
+.nav-back svg {
+  stroke-width: 1.75;
+}
+
+/* ============================================================
+   2. 毛玻璃导航栏、底部栏与浮层（Vibrancy）
+   ============================================================ */
+.navbar {
+  background: var(--hig-glass-nav);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--hig-separator);
+  transition: background var(--hig-t), border-color var(--hig-t);
+}
+
+html[data-theme="dark"] .navbar {
+  background: var(--hig-glass-nav);
+  border-bottom-color: var(--hig-separator);
+}
+
+.tl-v2-switch-role {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-pill);
+  background: var(--hig-brand-10);
+  color: var(--brand);
+  font-weight: 500;
+  padding: 5px 12px;
+  transition: all var(--hig-t);
+}
+
+html[data-theme="dark"] .tl-v2-switch-role {
+  color: var(--ink);
+  background: var(--hig-brand-12);
+  border-color: var(--hig-border);
+}
+
+.tl-v2-switch-role:hover {
+  background: var(--hig-brand-15);
+}
+
+/* 底部导航栏：统一双端样式与毛玻璃通透感 */
+html body[data-role] #tabbar.tabbar:not(.hidden),
+html body[data-role] #tabbar.v12-mentor-tabbar {
+  background: var(--hig-glass-tab);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--hig-separator);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.028);
+}
+
+html[data-theme="dark"] body[data-role] #tabbar.tabbar:not(.hidden),
+html[data-theme="dark"] body[data-role] #tabbar.v12-mentor-tabbar {
+  background: var(--hig-glass-tab);
+  border-top-color: var(--hig-separator);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
+}
+
+html body[data-role] #tabbar.tabbar .tab {
+  border-radius: 14px;
+  transition: color var(--hig-t), background var(--hig-t), transform var(--hig-t);
+}
+
+html body[data-role] #tabbar.tabbar .tab.active,
+html body[data-role] #tabbar.v12-mentor-tabbar .v12-mentor-tab.active {
+  background: var(--hig-brand-12);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] body[data-role] #tabbar.tabbar .tab.active,
+html[data-theme="dark"] body[data-role] #tabbar.v12-mentor-tabbar .v12-mentor-tab.active {
+  background: var(--hig-brand-15);
+  color: var(--ink);
+}
+
+/* 底部操作栏与浮层抽屉/弹窗 */
+.actionbar:not(:empty),
+#actionbar:has(.v12-position-button) {
+  background: var(--hig-glass-bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--hig-separator);
+}
+
+.drawer,
+.tl-demand-modal {
+  background: var(--hig-glass-sheet);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-top: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-lg) var(--hig-r-lg) 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.10);
+}
+
+.toast {
+  border-radius: var(--hig-r-pill);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  padding: 10px 18px;
+}
+
+/* ============================================================
+   3. 去边框化卡片、平滑大圆角与柔和弥散阴影
+   ============================================================ */
+.card,
+.v4-card,
+.v6-card,
+.v6-case,
+.v9-provider,
+.v9-news,
+.v9-college,
+.v9-university,
+.tl-demand-card,
+.tl-demand-form-section,
+.tl-demand-provider-section,
+.tl-demand-provider-card,
+.tl-my-identity,
+.tl-my-shortcuts,
+.tl-my-feature,
+.tl-my-group,
+.tl-mentor-personal .tl-mentor-identity,
+.tl-mentor-core > button,
+.tl-work-metrics article,
+.tl-role-card,
+.tl-message-pinned,
+.tl-message-friend-list,
+.tl-message-notice,
+.tl-training-guide,
+.v8-chat-header,
+.v10-original-reader,
+.v11-index-record,
+.tl-v3-card,
+.tl-v3-form,
+.v9-demand-cta,
+.v9-empty,
+.v6-empty,
+.v8-empty,
+.tl-demand-empty {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-card);
+  box-shadow: var(--hig-shadow);
+  transition: box-shadow var(--hig-t), transform var(--hig-t), border-color var(--hig-t), background var(--hig-t);
+}
+
+/* 较大容量的主卡片与面板使用 20px 圆角与宽敞留白 */
+.tl-my-identity,
+.tl-mentor-personal .tl-mentor-identity,
+.tl-v3-home .tl-v3-form,
+.tl-role-card,
+.tl-registration .tl-reg-fields,
+.tl-registration .tl-reg-upload-box,
+.v9-demand-cta {
+  border-radius: var(--hig-r-lg);
+}
+
+.card,
+.v4-card,
+.v6-card,
+.v9-provider,
+.v9-college,
+.tl-demand-card,
+.tl-demand-form-section,
+.tl-my-feature,
+.tl-my-group,
+.tl-message-notice,
+.v9-demand-cta {
+  padding: 20px;
+}
+
+.v9-news-open {
+  padding: 18px 20px;
+}
+
+.v9-university {
+  padding: 18px 20px;
+}
+
+.tl-registration .tl-reg-fields {
+  padding: 20px;
+  border: 1px solid var(--hig-border);
+  box-shadow: var(--hig-shadow);
+}
+
+.tl-registration .tl-reg-upload-box {
+  border: 1.5px dashed var(--hig-brand-20);
+  background: linear-gradient(180deg, var(--card), var(--hig-brand-10));
+  box-shadow: var(--hig-shadow);
+  transition: all var(--hig-t);
+}
+
+html[data-theme="dark"] .tl-registration .tl-reg-upload-box {
+  border-color: var(--hig-brand-20);
+  background: linear-gradient(160deg, var(--card), var(--bg));
+}
+
+.tl-registration .tl-reg-resume-bar {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-ctl);
+  background: var(--hig-brand-10);
+  transition: all var(--hig-t);
+}
+
+.tl-registration .tl-reg-resume-bar:hover {
+  background: var(--hig-brand-15);
+}
+
+.v9-demand-cta {
+  background: linear-gradient(135deg, var(--card) 0%, var(--hig-brand-10) 100%);
+}
+
+html[data-theme="dark"] .v9-demand-cta {
+  background: linear-gradient(135deg, var(--card) 0%, var(--hig-brand-10) 100%);
+}
+
+/* 可交互卡片 Hover 柔和抬升 */
+@media (hover: hover) {
+  .tl-role-card:hover,
+  .tl-mentor-core > button:hover,
+  .v9-news:hover,
+  .v9-university:hover,
+  .tl-sku-card:hover,
+  .tl-provider-card:hover,
+  .tl-demand-card:hover,
+  .v6-case:hover {
+    box-shadow: var(--hig-shadow-hover);
+  }
+}
+
+/* 角色选择页与身份卡呼吸感 */
+.tl-role-card {
+  padding: 18px 20px;
+}
+
+.tl-role-icon {
+  background: var(--hig-brand-12);
+  color: var(--brand);
+  border-radius: 14px;
+}
+
+/* 消息置顶栏保持轻透层次 */
+.tl-message-pinned {
+  background: var(--hig-glass-sheet);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+}
+
+/* ============================================================
+   4. 输入框苹果化：去硬边框 + 柔和微对比底色 + 原主色外发光
+   ============================================================ */
+#app input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+#app textarea,
+#app select {
+  border: 1px solid transparent;
+  border-radius: var(--hig-r-ctl);
+  background: var(--hig-fill);
+  color: var(--ink);
+  transition: background var(--hig-t), border-color var(--hig-t), box-shadow var(--hig-t);
+}
+
+#app input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
+#app textarea:focus,
+#app select:focus {
+  border-color: var(--brand);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--hig-brand-20);
+  outline: none;
+}
+
+/* 注册表单字段统一外观（确保学生/服务者一致） */
+.tl-registration .tl-reg-fields :is(input:not([type="file"]):not([type="checkbox"]), select, textarea) {
+  border: 1px solid transparent;
+  border-radius: var(--hig-r-ctl);
+  background: var(--hig-fill);
+  color: var(--ink);
+  transition: background var(--hig-t), border-color var(--hig-t), box-shadow var(--hig-t);
+}
+
+.tl-registration .tl-reg-fields :is(input:not([type="file"]):not([type="checkbox"]), select, textarea):focus {
+  border-color: var(--brand);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--hig-brand-20);
+}
+
+/* 搜索栏组合容器：去掉内部 input 的二次边框与阴影 */
+.v9-search {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-ctl);
+  background: var(--card);
+  box-shadow: var(--hig-shadow);
+  padding: 5px 5px 5px 14px;
+  transition: border-color var(--hig-t), box-shadow var(--hig-t);
+}
+
+.v9-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--hig-brand-20);
+}
+
+#app .v9-search input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+#app .v9-search input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.v9-search button {
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  padding: 8px 15px;
+  transition: all var(--hig-t);
+}
+
+/* 首页对话输入框容器：由外层承载聚焦光晕 */
+.tl-v3-home .tl-v3-form {
+  border: 1px solid var(--hig-border);
+  background: var(--card);
+  box-shadow: var(--hig-shadow);
+  padding: 14px 14px 12px 16px;
+  transition: border-color var(--hig-t), box-shadow var(--hig-t);
+}
+
+.tl-v3-home .tl-v3-form:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--hig-brand-20), var(--hig-shadow);
+}
+
+#app .tl-v3-home .tl-v3-form textarea,
+#app .tl-v3-home .tl-v3-form textarea:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 会话聊天输入框 */
+.v8-chat-compose textarea {
+  border: 1px solid var(--hig-border);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.v8-chat-compose textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--hig-brand-20);
+}
+
+/* ============================================================
+   5. iOS 风格分段控制器（Segmented Control）与胶囊标签
+   ============================================================ */
+.tl-market-mode-tabs,
+.v9-section-tabs,
+.tl-publication-tabs,
+.tl-switch,
+.tl-school-tabs,
+.tl-v4-message-tabs,
+.v9-market-view-switch {
+  background: var(--hig-fill-track);
+  border: 1px solid var(--hig-border);
+  padding: 4px;
+  gap: 4px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* 单行分段切换器使用胶囊圆角 */
+.v9-section-tabs,
+.tl-publication-tabs,
+.tl-switch,
+.tl-v4-message-tabs,
+.v9-market-view-switch {
+  border-radius: var(--hig-r-pill);
+}
+
+.v9-section-tabs button,
+.tl-publication-tabs button,
+.tl-switch button,
+.tl-v4-message-tabs button,
+.v9-market-view-switch button {
+  border-radius: var(--hig-r-pill);
+  color: var(--ink-2);
+  font-weight: 500;
+  transition: all var(--hig-t);
+}
+
+/* 双行集市栏目分段控制器使用平滑 16px/12px 嵌套圆角 */
+.tl-market-mode-tabs {
+  border-radius: 16px;
+}
+
+.tl-market-mode-tabs button {
+  border-radius: 12px;
+  color: var(--ink-2);
+  transition: all var(--hig-t);
+}
+
+.tl-market-mode-tabs button.active,
+.v9-section-tabs button.active,
+.tl-publication-tabs button.active,
+.tl-switch button.on,
+.tl-school-tabs button.on,
+.tl-v4-message-tabs button.on,
+.v9-market-view-switch button.active {
+  background: var(--card);
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: var(--hig-shadow-seg);
+}
+
+html[data-theme="dark"] :is(.tl-market-mode-tabs button.active, .v9-section-tabs button.active, .tl-publication-tabs button.active, .tl-switch button.on, .tl-v4-message-tabs button.on, .v9-market-view-switch button.active) {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.tl-market-mode-tabs button.active small {
+  color: var(--brand);
+  opacity: 0.82;
+}
+
+html[data-theme="dark"] .tl-market-mode-tabs button.active small {
+  color: var(--ink-2);
+}
+
+/* 筛选芯片、标签、徽章统一胶囊圆角 + 原主色低透明度选中态 */
+.v9-multiselect button,
+.v10-category-filters button,
+.tl-demand-provider-filters button,
+.v6-filters button,
+.tl-v3-filters button,
+.tl-chips button,
+.v8-cap-chip,
+.tl-v3-quick-item,
+.tl-v3-tool-btn,
+.tl-provider-tags span,
+.tl-provider-status,
+.v9-tags span,
+.v6-pill,
+.tl-demand-tag,
+.tl-demand-status,
+.v10-category,
+.badge,
+.tag {
+  border-radius: var(--hig-r-pill);
+  transition: all var(--hig-t);
+}
+
+.v9-multiselect button,
+.v10-category-filters button,
+.tl-demand-provider-filters button,
+.v6-filters button,
+.tl-v3-filters button,
+.v8-cap-chip {
+  border: 1px solid var(--hig-border);
+  background: var(--card);
+  color: var(--ink-2);
+  padding: 7px 14px;
+}
+
+.v9-multiselect button.active,
+.v10-category-filters button.active,
+.tl-demand-provider-filters button.is-active,
+.v6-filters button.active,
+.tl-v3-filters button.on,
+.v8-cap-chip.active {
+  border-color: transparent;
+  background: var(--hig-brand-14, var(--hig-brand-15));
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--hig-brand-20);
+}
+
+html[data-theme="dark"] :is(.v9-multiselect button.active, .v10-category-filters button.active, .tl-demand-provider-filters button.is-active, .v6-filters button.active, .tl-v3-filters button.on, .v8-cap-chip.active) {
+  background: var(--hig-brand-15);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--hig-brand-20);
+}
+
+.tl-provider-tags span,
+.v9-tags span {
+  border: 0;
+  background: var(--hig-fill);
+  color: var(--ink-2);
+  padding: 4px 10px;
+}
+
+.tl-provider-tags span.is-category,
+.tl-provider-status.is-open,
+.tl-sku-meta > span {
+  border: 0;
+  background: var(--hig-brand-12);
+  color: var(--brand);
+  padding: 4px 10px;
+  border-radius: var(--hig-r-pill);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] :is(.tl-provider-tags span.is-category, .tl-provider-status.is-open, .tl-sku-meta > span) {
+  color: var(--ink);
+}
+
+.tl-v3-quick-item {
+  border: 1px solid var(--hig-border);
+  background: var(--card);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  padding: 8px 14px;
+}
+
+.tl-v3-quick-item.is-primary {
+  background: var(--hig-brand-10);
+  border-color: var(--hig-brand-20);
+  color: var(--brand);
+}
+
+html[data-theme="dark"] .tl-v3-quick-item.is-primary {
+  color: var(--ink);
+}
+
+.tl-v3-tool-btn {
+  border: 1px solid var(--hig-border);
+  background: var(--hig-fill);
+  color: var(--ink-2);
+}
+
+/* ============================================================
+   6. Apple Settings 风格分组列表与无竖线表格
+   ============================================================ */
+/* 去除筛选栏竖线与表格竖线 */
+.v9-filter-nav {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-card);
+  background: var(--card);
+  box-shadow: var(--hig-shadow);
+}
+
+.v9-nav-select:not(:last-child) {
+  border-right: 0;
+}
+
+.v9-roster-table {
+  border: 1px solid var(--hig-border);
+  border-radius: var(--hig-r-card);
+  box-shadow: var(--hig-shadow);
+}
+
+.v9-roster-row {
+  border-bottom: 0.5px solid var(--hig-separator);
+}
+
+.v10-article td,
+.v10-article th {
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  border-bottom: 0.5px solid var(--hig-separator);
+}
+
+.v10-article th {
+  background: var(--hig-brand-10);
+}
+
+/* 消息列表、个人中心、排班、专业列表：带缩进的极细分割线 */
+.tl-inbox-page .tl-message-row {
+  position: relative;
+  border-bottom: 0;
+  background: transparent;
+  padding: 15px 18px;
+  transition: background var(--hig-t), transform var(--hig-t);
+}
+
+.tl-inbox-page .tl-message-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 74px;
+  right: 18px;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--hig-separator);
+}
+
+.tl-inbox-page .tl-message-row:hover {
+  background: var(--hig-fill);
+}
+
+.tl-my-row {
+  position: relative;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  transition: background var(--hig-t), transform var(--hig-t);
+}
+
+.tl-my-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 52px;
+  right: 0;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--hig-separator);
+}
+
+.tl-slot-list > article,
+.v9-program-list > button,
+.kv,
+.v4-kv,
+.tl-provider-kv,
+.tl-peer-service,
+.tl-work-pending,
+.v9-news-foot,
+.tl-provider-meta,
+.tl-demand-card-actions {
+  border-color: var(--hig-separator);
+}
+
+.tl-provider-meta,
+.tl-provider-kv,
+.v9-news-foot {
+  border-top-width: 0.5px;
+}
+
+.tl-slot-list > article,
+.kv,
+.v4-kv {
+  border-bottom-width: 0.5px;
+}
+
+/* ============================================================
+   7. 按钮与微交互动效（0.25s 顺滑缓动 + active scale 0.98）
+   ============================================================ */
+button,
+.btn,
+.v9-primary,
+.v5-btn,
+.v4-btn,
+.v6-primary,
+.v6-secondary,
+.v8-btn,
+.tl-demand-primary,
+.tl-demand-secondary,
+.tl-my-primary,
+.v9-fav-btn,
+.v9-provider-actions > button {
+  transition: all var(--hig-t);
+}
+
+.v9-primary,
+.v6-primary,
+.v5-primary,
+.v4-btn:not(.line),
+.v8-btn.primary,
+.tl-my-primary,
+.tl-demand-primary,
+.tl-registration .tl-reg-actions > .tl-reg-primary {
+  border-radius: var(--hig-r-ctl);
+  background: var(--brand);
+  color: #fff;
+  border: 1px solid transparent;
+  box-shadow: var(--hig-brand-shadow);
+  font-weight: 600;
+}
+
+.v9-provider-actions > button:not(.v9-primary),
+.tl-registration .tl-reg-actions > .tl-reg-secondary,
+.tl-demand-secondary,
+.v6-secondary,
+.v8-btn.secondary {
+  border-radius: var(--hig-r-ctl);
+  border: 1px solid var(--hig-border);
+  background: var(--hig-fill);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.v9-fav-btn {
+  border-radius: var(--hig-r-pill);
+  border: 0;
+  background: var(--hig-brand-10);
+  color: var(--brand);
+  font-weight: 500;
+}
+
+.v9-fav-btn.is-saved {
+  background: var(--hig-brand-15);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .v9-fav-btn,
+html[data-theme="dark"] .v9-fav-btn.is-saved {
+  color: var(--ink);
+}
+
+.v12-position-button {
+  background: var(--brand);
+  box-shadow: var(--hig-brand-shadow);
+  transition: all var(--hig-t);
+}
+
+@media (hover: hover) {
+  .v9-primary:hover:not(:disabled),
+  .v6-primary:hover:not(:disabled),
+  .v5-primary:hover:not(:disabled),
+  .tl-demand-primary:hover:not(:disabled),
+  .tl-registration .tl-reg-actions > .tl-reg-primary:hover:not(:disabled),
+  .v12-position-button:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow: 0 8px 24px rgba(113, 83, 193, 0.28);
+  }
+  .v9-provider-actions > button:not(.v9-primary):hover:not(:disabled),
+  .tl-registration .tl-reg-actions > .tl-reg-secondary:hover:not(:disabled) {
+    background: var(--hig-fill-hover);
+  }
+}
+
+/* 统一 Apple 物理按压反馈（覆盖旧 translateY） */
+button:active:not(:disabled):not([aria-disabled="true"]),
+.tl-role-card:active,
+.tl-mentor-core > button:active,
+.v9-news:active,
+.v9-university:active,
+.tl-v3-quick-item:active,
+.tl-my-shortcut-grid > button:active {
+  opacity: 0.92;
+  transform: scale(0.98);
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--hig-brand-20);
+}
+
+/* 窄屏（320px–360px）保持舒适内边距且绝不横向溢出 */
+@media (max-width: 360px) {
+  #app {
+    padding-inline: 12px;
+  }
+  .card,
+  .v4-card,
+  .v6-card,
+  .v9-provider,
+  .v9-college,
+  .tl-demand-card,
+  .tl-demand-form-section,
+  .tl-my-feature,
+  .tl-my-group,
+  .tl-message-notice,
+  .v9-demand-cta,
+  .tl-registration .tl-reg-fields {
+    padding: 16px;
+  }
+  .v9-news-open,
+  .v9-university {
+    padding: 15px 14px;
+  }
+  .tl-inbox-page .tl-message-row {
+    padding-inline: 14px;
+  }
+  .tl-inbox-page .tl-message-row:not(:last-child)::after {
+    left: 66px;
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
