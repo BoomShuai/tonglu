@@ -159,17 +159,17 @@
           <img src="../app/assets/tonglu-logo.svg" alt="同路" />
           <div><b>同路 · 平台管理者端</b><small>独立后台鉴权 · 最小权限与全链路留痕</small></div>
         </div>
-        <h1>选择值守岗位登录</h1>
-        <p class="adm-muted">按 PRD F11 / F12 职责分离设计：学生与服务者公开端（/app/）无法进入后台。原型阶段可选择对应内部岗位体验权限隔离与实时双屏联动。</p>
+        <h1>选择管理岗位进入</h1>
+        <p class="adm-muted">后台采用岗位职责分离与最小权限鉴权机制，与学生端、服务者端完全隔离；请选择当前值守职位进入工作台。</p>
         <div class="adm-login-roles">
           ${A.ROLES.map(r => `<button type="button" class="adm-login-role-btn" onclick="admSignIn('${esc(r.id)}')">
-            <div class="adm-lr-head"><b>${esc(r.name)}</b><span>${esc(r.badge)}</span></div>
-            <small>${esc(r.operatorName)} · ${esc(r.account)}</small>
+            <div class="adm-lr-head"><span class="adm-role-mono is-${esc(r.id)}">${esc(r.monogram || r.name.slice(0, 1))}</span><b>${esc(r.name)}</b><em>${esc(r.badge)}</em></div>
+            <small>${esc(r.summary || r.badge)} · ${esc(r.account)}</small>
             <p>${esc(r.desc)}</p>
           </button>`).join('')}
         </div>
         <div class="adm-login-foot">
-          <span>当前数据模式：${window.TongluPreview?.enabled ? '样例数据（与 /app/ 同源同步）' : '空白实测模式（?empty=1）'}</span>
+          <span>${window.TongluPreview?.enabled ? '已连接同源实时数据（与 /app/ 双屏联动）' : '空白实测模式（?empty=1）'}</span>
           <a href="../app/" target="_blank" rel="noopener">打开学生 / 服务者端 ↗</a>
         </div>
       </section>
@@ -183,12 +183,12 @@
     const authorizedRoles = A.ROLES.filter(r => r.allowedModules.includes(moduleId));
     return `<section class="adm-denied-card">
       <div class="adm-denied-icon">${iconSvg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}</div>
-      <h2>当前值守岗位无权访问「${esc(mod?.label || moduleId)}」</h2>
-      <p>当前登录身份为 <strong>${esc(role.operatorName)}（${esc(role.name)}）</strong>。依据《PRD V1.0》AC37 最小权限原则，该岗位默认不可执行：${esc(role.forbidden.join('、'))}。</p>
+      <h2>当前岗位无权访问「${esc(mod?.label || moduleId)}」</h2>
+      <p>当前值守职位为 <strong>${esc(role.name)}</strong>。依据平台最小权限与职责分离规范，该岗位默认不可执行：${esc(role.forbidden.join('、'))}。</p>
       <div class="adm-denied-switch">
-        <span>原型演示快捷切换至已授权岗位：</span>
+        <span>如需处理该模块事务，可切换至已授权岗位：</span>
         <div class="adm-chip-row">
-          ${authorizedRoles.map(r => `<button type="button" class="adm-btn primary sm" onclick="admSwitchRole('${esc(r.id)}','${esc(moduleId)}')">切为 ${esc(r.name)}（${esc(r.operatorName)}）</button>`).join('')}
+          ${authorizedRoles.map(r => `<button type="button" class="adm-btn primary sm" onclick="admSwitchRole('${esc(r.id)}','${esc(moduleId)}')">切为 ${esc(r.name)}</button>`).join('')}
           <button type="button" class="adm-btn ghost sm" onclick="admGo('overview')">返回工作台总览</button>
         </div>
       </div>
@@ -214,9 +214,9 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">OPERATIONS &amp; RISK CONTROL</span>
+          <span class="adm-kicker">运营与风控驾驶舱</span>
           <h1>工作台总览</h1>
-          <p>当前值守：<strong>${esc(role.operatorName)} · ${esc(role.name)}</strong> · ${esc(config.dutySchedule)}</p>
+          <p>当前值守：<strong>${esc(role.name)}</strong>（${esc(role.badge)}） · ${esc(config.dutySchedule)}</p>
         </div>
         <div class="adm-head-actions">
           <a class="adm-btn ghost" href="../app/" target="_blank" rel="noopener">双屏对照 · 打开 /app/ ↗</a>
@@ -235,7 +235,7 @@
         <button type="button" class="adm-kpi-card ${stats.pendingSafety ? 'is-danger' : ''}" onclick="admGo('safety')">
           <div class="adm-kpi-top"><span>待审交易安全线索</span><em>${stats.highRiskSafety} 条高风险</em></div>
           <strong class="adm-num">${stats.pendingSafety}</strong>
-          <small>含举报、规则命中与申诉复核 · 绝非普通客服</small>
+          <small>含举报、规则命中与申诉复核（非普通客服）</small>
         </button>
         <button type="button" class="adm-kpi-card ${stats.pendingMentors ? 'is-warn' : ''}" onclick="admGo('mentors')">
           <div class="adm-kpi-top"><span>待核验服务者资料</span><em>核验率 ${verifiedPct}%</em></div>
@@ -294,7 +294,7 @@
 
         <section class="adm-card">
           <div class="adm-card-head">
-            <div><h2>近期高敏审计动态</h2><small>严格遵守 AC39：仅记编号与状态变更，不暴露隐私原文</small></div>
+            <div><h2>近期高敏审计动态</h2><small>仅记录对象编号与状态变更，不留存敏感原文</small></div>
             ${A.hasPermission('audit.view') ? `<button type="button" class="adm-link-btn" onclick="admGo('settings','audit')">完整日志 ›</button>` : `<span class="adm-pill">需系统管理员查看全量</span>`}
           </div>
           <div class="adm-audit-mini">
@@ -302,7 +302,7 @@
               <div class="adm-audit-dot"></div>
               <div class="adm-audit-copy">
                 <div class="adm-row-between"><b>${esc(l.action)}</b><time>${esc(fmtTime(l.at))}</time></div>
-                <small>${esc(l.actor)}（${esc(l.roleName)}） · 对象 <code>${esc(l.targetId)}</code></small>
+                <small>${esc(l.roleName)} · 对象 <code>${esc(l.targetId)}</code></small>
                 <p>${esc(l.beforeSummary)} → ${esc(l.afterSummary)}</p>
               </div>
             </article>`).join('') : '<p class="adm-empty-inline">暂无操作审计记录。</p>'}
@@ -312,7 +312,7 @@
 
       <section class="adm-card">
         <div class="adm-card-head">
-          <div><h2>岗位职责与最小权限矩阵（PRD AC37）</h2><small>点击任意岗位可立即切换当前值守视角，直观体验按钮级与路由级权限边界</small></div>
+          <div><h2>岗位职责与最小权限矩阵</h2><small>点击任意岗位可切换当前值守视角，查看对应路由与操作权限边界</small></div>
         </div>
         <div class="adm-role-matrix">
           ${A.ROLES.map(r => `<article class="adm-rm-item ${r.id === role.id ? 'is-current' : ''}">
@@ -354,7 +354,7 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">TRANSACTION SAFETY QUEUE · PRD F11</span>
+          <span class="adm-kicker">交易安全风控</span>
           <h1>交易安全审核中心</h1>
           <p>专职处理外部联系方式、二维码与疑似私下交易线索；<strong>不承担普通咨询客服职责，无权直接执行退款</strong>。</p>
         </div>
@@ -367,7 +367,7 @@
       </div>
 
       ${!canReadContext ? `<div class="adm-notice warn">
-        <b>最小权限提示（PRD §9）</b>：当前岗位为「${esc(A.currentRole().name)}」，仅可查看线索摘要与处理升级限制申请，<strong>不可直接查阅私人聊天上下文原文</strong>。如需审看上下文，请切换至「交易安全审核员」。
+        <b>最小权限隔离提示</b>：当前岗位为「${esc(A.currentRole().name)}」，仅可查看线索摘要与处理升级限制申请，<strong>不可直接查阅私人聊天上下文原文</strong>。如需审看上下文，请切换至「交易安全审核员」。
         <button type="button" class="adm-btn ghost xs" onclick="admSwitchRole('safety_reviewer','safety')">切为交易安全审核员</button>
       </div>` : ''}
 
@@ -404,7 +404,7 @@
             ${active.officialHint ? `<div class="adm-notice ok"><b>防误报辅助提示：</b>${esc(active.officialHint)}</div>` : ''}
 
             ${canReadContext ? (inspected ? `
-              <div class="adm-watermark-bar"><span>🛡 查阅已记入审计日志 · 仅展示线索前后限定上下文（非全库）</span><span>操作员：${esc(A.currentRole().operatorName)}</span></div>
+              <div class="adm-watermark-bar"><span>🛡 查阅已记入审计日志 · 仅展示线索前后限定上下文（非全库）</span><span>当前职位：${esc(A.currentRole().name)}</span></div>
               <div class="adm-chat-replay">
                 ${inspected.context.map(m => `<article class="adm-replay-msg ${m.flagged ? 'is-flagged' : ''} ${m.hiddenByAdmin ? 'is-hidden' : ''}">
                   <div class="adm-row-between"><b>${esc(m.sender)}</b><time>${esc(fmtTime(m.at))}</time></div>
@@ -414,13 +414,13 @@
                 </article>`).join('')}
               </div>
               ${active.attachment ? `<div class="adm-attach-preview">
-                <div class="adm-attach-thumb"><span>二维码特征区</span><small>水印：${esc(A.currentRole().operatorName)} · 仅审核查阅</small></div>
+                <div class="adm-attach-thumb"><span>二维码特征区</span><small>水印：${esc(A.currentRole().name)} · 仅审核查阅</small></div>
                 <div><b>${esc(active.attachment.name)}</b><p>${esc(active.attachment.detected)}</p><small>${esc(active.attachment.type)} · ${esc(active.attachment.size)} · 禁止下载外传</small></div>
               </div>` : ''}
             ` : `
               <div class="adm-context-gate">
                 <b>限定会话上下文未展开</b>
-                <p>按 PRD §9 隐私保护要求，查看会话上下文与图片附件前须显式确认，本次查阅将自动写入审计日志（仅记线索编号，不转储原文）。</p>
+                <p>依据隐私保护规范，查看会话上下文与图片附件前须显式确认，本次查阅将自动写入审计日志（仅记线索编号，不转储原文）。</p>
                 <button type="button" class="adm-btn primary" onclick="admInspectClue('${esc(active.id)}')">查阅线索上下文（留痕审计）</button>
               </div>
             `) : `
@@ -548,7 +548,7 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">PROVIDER VERIFICATION &amp; SUPPLY</span>
+          <span class="adm-kicker">供给与资质核验</span>
           <h1>服务者资质核验与供给管理</h1>
           <p>公开履历与学历原件隔离管理；核验通过后同步更新学生端可信范围（仍明示不构成录取保证）。</p>
         </div>
@@ -563,7 +563,7 @@
 
       <div class="adm-toolbar">
         <input class="adm-input" type="search" placeholder="搜索服务者姓名、本科院校、专业或升学去向…" value="${esc(UI.mentorQuery)}" oninput="admSetInput('mentorQuery',this.value)" />
-        <span class="adm-muted">共 ${filtered.length} 位服务者 · 数据直连 <code>tonglu-mentor-accounts-v1</code></span>
+        <span class="adm-muted">共 ${filtered.length} 位服务者 · 与服务者端实时同步</span>
       </div>
 
       <section class="adm-card adm-table-card">
@@ -602,10 +602,10 @@
                 <b>${m.activeLoad} / ${m.slotsLimit} 人</b>
                 <small class="adm-subline">在售 ${m.onShelfSkuCount}/${m.skuCount} 件 · 完成 ${m.completedCount} 单</small>
               </td>
-              <td>
+              <td class="adm-nowrap">
                 <span class="adm-pill ${m.accepting ? 'ok' : 'danger'}">${m.accepting ? '正常接单' : m.adminSuspended ? '平台限制接单' : '自主暂停接单'}</span>
               </td>
-              <td class="adm-ta-right">
+              <td class="adm-ta-right adm-nowrap">
                 <button type="button" class="adm-btn ${m.verification.status === 'pending' ? 'primary' : 'ghost'} xs" onclick="admOpenDrawer('mentor','${esc(m.mentorId)}')">${m.verification.status === 'pending' ? '核验资料' : '详情治理'}</button>
               </td>
             </tr>`).join('') : `<tr><td colspan="6" class="adm-empty-cell">没有匹配的服务者记录。</td></tr>`}
@@ -624,7 +624,7 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">MARKETPLACE &amp; DEMAND GOVERNANCE</span>
+          <span class="adm-kicker">集市与需求治理</span>
           <h1>集市与需求治理</h1>
           <p>实时治理双端共享 SKU 与匿名需求池；强制下架与二次脱敏立即同步至学生端与服务者端。</p>
         </div>
@@ -672,18 +672,18 @@
               <small class="adm-subline">${esc(s.subtitle.slice(0, 68))}${s.subtitle.length > 68 ? '…' : ''}</small>
               <small class="adm-subline">${esc(s.deliveryCycle)} · ${esc(s.serviceMode)}</small>
             </td>
-            <td>
+            <td class="adm-nowrap">
               <b>${esc(s.providerName)}</b>
               <small class="adm-subline">${s.mentorVerified === 'verified' ? '✓ 已核验' : '待核验'} · ${s.mentorAccepting ? '接单中' : '已暂停'}</small>
             </td>
-            <td><span class="adm-pill">${esc(s.categoryLabel)}</span> <span class="adm-mini-tag">${esc(s.discipline)}</span></td>
-            <td class="adm-num"><b>${fmtYuan(s.price)}</b><small class="adm-subline">剩余 ${s.capacityLeft} 名额 · 售 ${s.salesCount || 0}</small></td>
-            <td>
+            <td class="adm-nowrap"><span class="adm-pill">${esc(s.categoryLabel)}</span> <span class="adm-mini-tag">${esc(s.discipline)}</span></td>
+            <td class="adm-num"><b>${fmtYuan(s.price)}</b><small class="adm-subline">余 ${s.capacityLeft} 名额 · 已售 ${s.salesCount || 0}</small></td>
+            <td class="adm-nowrap">
               <span class="adm-pill ${s.adminOffShelfReason ? 'danger' : s.status === 'on_shelf' ? 'ok' : ''}">${s.adminOffShelfReason ? '平台强制下架' : s.status === 'on_shelf' ? '在售中' : '已下架'}</span>
               ${s.complianceAlert ? `<small class="adm-subline adm-text-danger">⚠ ${esc(s.complianceAlert)}</small>` : ''}
               ${s.adminOffShelfReason ? `<small class="adm-subline adm-text-danger">原因：${esc(s.adminOffShelfReason)}</small>` : ''}
             </td>
-            <td class="adm-ta-right">
+            <td class="adm-ta-right adm-nowrap">
               <div class="adm-btn-group">
                 ${s.status === 'on_shelf'
                   ? `<button type="button" class="adm-btn ghost xs" onclick="admModerateSkuQuick('${esc(s.id)}','toggle_feature')">${s.featured ? '取消精选' : '设为精选'}</button>
@@ -774,7 +774,7 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">ESCROW ORDERS · DISPUTES · FINANCE</span>
+          <span class="adm-kicker">担保订单与资金隔离</span>
           <h1>订单与担保财务管理</h1>
           <p>订单仲裁与财务打款实行<strong>双岗分离</strong>：售后专员核实履约并提交审批，财务结算员独立复核执行放款与退款。</p>
         </div>
@@ -877,7 +877,7 @@
       return `<section class="adm-denied-card">
         <h2>财务对账与资金放款仅对「财务结算员」开放</h2>
         <p>依据职责分离原则，订单处理员与运营人员不可直接执行资金结算或打款退款，防止单人闭环资金操作。</p>
-        <button type="button" class="adm-btn primary sm" onclick="admSwitchRole('finance_officer','orders')">切换为财务结算员（李财务）</button>
+        <button type="button" class="adm-btn primary sm" onclick="admSwitchRole('finance_officer','orders')">切换为财务结算员</button>
       </section>`;
     }
     const pendingSettle = skuOrders.filter(o => o.status === 'completed' && o.settlementStatus !== 'settled');
@@ -920,9 +920,9 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">ADMISSION CONTENT &amp; KNOWLEDGE BASE</span>
+          <span class="adm-kicker">院校资讯与内容库</span>
           <h1>院校资讯与内容库维护</h1>
-          <p>遵循 PRD F08 硬约束：时间精度严格按官网原文呈现（<strong>严禁补齐 23:59</strong>），改期自动递增版本并重排提醒。</p>
+          <p>时间精度严格按官网原文呈现（<strong>严禁补齐 23:59</strong>），改期自动递增版本并重排已收藏学生提醒。</p>
         </div>
         <div class="adm-seg">
           <button type="button" class="${UI.contentTab === 'notices' ? 'active' : ''}" onclick="admSetFilter('contentTab','notices')">招生通知 (${(window.TL_SCHOOL_NEWS?.items?.length || 9689).toLocaleString()})</button>
@@ -1131,9 +1131,9 @@
     return `<div class="adm-page">
       <div class="adm-page-head">
         <div>
-          <span class="adm-kicker">SYSTEM CONFIG · FEEDBACK · AUDIT TRAIL</span>
+          <span class="adm-kicker">系统治理与全链路审计</span>
           <h1>配置、反馈与全链路审计</h1>
-          <p>所有配置修改自动生成版本号并保留前后对比（AC38）；不回溯改写历史订单与方案快照。</p>
+          <p>所有配置修改自动生成版本号并保留前后对比；不回溯改写历史订单与服务方案快照。</p>
         </div>
         <div class="adm-seg">
           ${allTabs.map(([id, label]) => `<button type="button" class="${UI.settingsTab === id ? 'active' : ''}" onclick="admSetFilter('settingsTab','${id}')">${label}</button>`).join('')}
@@ -1240,7 +1240,7 @@
   function renderPrivacySubtab() {
     const list = A.listPrivacyRequests();
     return `<section class="adm-card adm-table-card">
-      <div class="adm-notice" style="margin:14px 16px 6px"><b>PRD F12 合规说明：</b>用户发起的资料更正、授权撤回与删除请求须留痕处理；涉及真实交易的订单凭证按合规保留期执行，不承诺立即物理抹除交易凭证。</div>
+      <div class="adm-notice" style="margin:14px 16px 6px"><b>合规留存说明：</b>用户发起的资料更正、授权撤回与删除请求须留痕处理；涉及真实交易的订单凭证按合规保留期执行，不承诺立即物理抹除交易凭证。</div>
       <table class="adm-table">
         <thead><tr><th>申请编号</th><th>请求类型与用户</th><th>目标对象与说明</th><th>状态</th><th class="adm-ta-right">操作</th></tr></thead>
         <tbody>
@@ -1312,7 +1312,7 @@
       <section class="adm-card">
         <div class="adm-card-head"><div><h2>新增后台授权成员</h2><small>新账号仅授予对应单一岗位权限</small></div></div>
         <form class="adm-form" onsubmit="admAddStaff(event)">
-          <label><span>成员称呼</span><input name="name" required minlength="2" maxlength="24" placeholder="例如：张审核" /></label>
+          <label><span>席位名称 / 成员称呼</span><input name="name" required minlength="2" maxlength="24" placeholder="例如：运营审核席 02" /></label>
           <label><span>内部工作邮箱</span><input name="account" type="email" required placeholder="name@tonglu.internal" /></label>
           <label><span>分配岗位角色</span>
             <select name="roleId">${A.ROLES.map(r => `<option value="${esc(r.id)}">${esc(r.name)}（${esc(r.badge)}）</option>`).join('')}</select>
@@ -1361,7 +1361,7 @@
             ${canProof ? `<button type="button" class="adm-btn soft xs" onclick="admPreviewProof('${esc(m.mentorId)}')">${proofOpen ? '已展开水印预览' : '水印查阅原件'}</button>` : '<span class="adm-pill">当前岗位无权查阅原件</span>'}
           </div>
           ${proofOpen && canProof ? `<div class="adm-proof-viewer">
-            <div class="adm-proof-wm">同路内部核验专用 · ${esc(A.currentRole().operatorName)} · 禁止外传</div>
+            <div class="adm-proof-wm">同路内部核验专用 · ${esc(A.currentRole().name)} · 禁止外传</div>
             <b>${esc(m.educationProof?.name || '学历证明原件')}</b>
             <p>申报院校：${esc(m.school)} · 专业：${esc(m.major)} · 升学去向：${esc(m.destination || '待确认')}</p>
             ${m.certFiles.length ? `<small>附带荣誉/能力证书：${esc(m.certFiles.map(f => f.name).join('、'))}</small>` : ''}
@@ -1415,7 +1415,7 @@
           <div><span>买家留言</span><b>${esc(o.buyerNote || '无')}</b></div>
           <div><span>当前状态</span><b>${esc(o.escrowNote)}</b></div>
         </div>
-        <p class="adm-footnote">历史订单快照受 AC38 保护，修改全局配置或商品价格不会回溯改写本记录。</p>
+        <p class="adm-footnote">历史订单快照受不可回溯规则保护，修改全局配置或商品价格不会改写本记录。</p>
       </div>`;
     } else if (UI.drawer.type === 'notice') {
       const n = (window.TL_SCHOOL_NEWS?.items || []).find(x => x.id === UI.drawer.id);
@@ -1430,7 +1430,7 @@
         <p class="adm-muted" style="margin-top:4px">${esc(n.school)} · ${esc(n.college || '研究生院')} · ${esc(n.category)}</p>
         ${A.hasPermission('content.notice_edit') ? `
           <form class="adm-form" style="margin-top:14px" onsubmit="admSubmitNoticePatch(event,'${esc(n.id)}')">
-            <label><span>时间精度（PRD F08 强约束）</span>
+            <label><span>时间精度（严格遵循官网原文）</span>
               <select name="deadlinePrecision" onchange="admPrecisionHint(this.value)">
                 <option value="minute" ${curPrec === 'minute' ? 'selected' : ''}>时刻级（官网明确到分钟，如 2026-11-05 17:00）</option>
                 <option value="date" ${curPrec === 'date' ? 'selected' : ''}>日期级（仅到日 YYYY-MM-DD，严禁补 23:59）</option>
@@ -1508,7 +1508,7 @@
       </form>`;
     } else if (m.type === 'handle_privacy') {
       formHtml = `<form class="adm-form" onsubmit="admSubmitModal(event)">
-        <label><span>执行记录与留痕说明（PRD F12）</span><textarea name="reason" rows="4" required minlength="4" placeholder="例如：已使该会话中的材料短期访问凭据立即失效，交易订单凭证按合规保留期留存。"></textarea></label>
+        <label><span>执行记录与留痕说明</span><textarea name="reason" rows="4" required minlength="4" placeholder="例如：已使该会话中的材料短期访问凭据立即失效，交易订单凭证按合规保留期留存。"></textarea></label>
         <div class="adm-modal-actions"><button type="button" class="adm-btn ghost" onclick="admCloseModal()">取消</button><button type="submit" class="adm-btn primary">确认完成并记入审计</button></div>
       </form>`;
     } else if (m.type === 'edit_training') {
@@ -1622,19 +1622,20 @@
 
             <div class="adm-top-right">
               <div class="adm-role-switch-wrap">
-                <button type="button" class="adm-role-trigger" onclick="admToggleRoleMenu()" aria-expanded="${UI.roleMenuOpen}">
-                  <span class="adm-avatar sm">${esc(role.operatorName.slice(0, 1))}</span>
-                  <span class="adm-rt-copy"><b>${esc(role.operatorName)}</b><small>${esc(role.name)}</small></span>
+                <button type="button" class="adm-role-trigger ${UI.roleMenuOpen ? 'is-open' : ''}" onclick="admToggleRoleMenu()" aria-expanded="${UI.roleMenuOpen}">
+                  <span class="adm-role-mono is-${esc(role.id)}">${esc(role.monogram || role.name.slice(0, 1))}</span>
+                  <span class="adm-rt-copy"><b>${esc(role.name)}</b><small>${esc(role.badge)}</small></span>
                   <span class="adm-caret">▾</span>
                 </button>
                 ${UI.roleMenuOpen ? `<div class="adm-role-menu" role="menu">
-                  <div class="adm-role-menu-head"><b>切换当前值守岗位（6 角色 RBAC）</b><small>创业初期支持同人兼岗，底层仍按岗位鉴权与落日志</small></div>
+                  <div class="adm-role-menu-head"><b>切换当前值守岗位</b><small>按岗位授予最小权限，操作全程留痕可追溯</small></div>
                   ${A.ROLES.map(r => `<button type="button" class="adm-role-opt ${r.id === role.id ? 'active' : ''}" onclick="admSwitchRole('${esc(r.id)}')">
-                    <div><b>${esc(r.name)}</b><small>${esc(r.operatorName)} · ${esc(r.badge)}</small></div>
+                    <span class="adm-role-mono is-${esc(r.id)}">${esc(r.monogram || r.name.slice(0, 1))}</span>
+                    <div class="adm-role-opt-copy"><b>${esc(r.name)}</b><small>${esc(r.summary || r.badge)}</small></div>
                     ${r.id === role.id ? '<span class="adm-pill brand">当前</span>' : ''}
                   </button>`).join('')}
                   <div class="adm-role-menu-foot">
-                    <button type="button" onclick="admSignOut()">锁定 / 退出登录</button>
+                    <button type="button" onclick="admSignOut()">锁定 / 切换登录页</button>
                   </div>
                 </div>` : ''}
               </div>
@@ -1673,11 +1674,11 @@
       UI.inspectedClues = {};
       if (targetRoute) go(targetRoute);
       else render();
-      showToast(`已切换值守岗位：${A.currentRole().operatorName}（${A.currentRole().name}）`);
+      showToast(`已切换值守岗位：${A.currentRole().name}`);
     } catch (e) { showToast(e.message, 'danger'); }
   };
   window.admSignOut = function () { A.signOutAdmin(); UI.roleMenuOpen = false; UI.drawer = null; UI.modal = null; render(); };
-  window.admSignIn = function (roleId) { A.signInAdmin(roleId); go('overview'); showToast(`欢迎值守：${A.currentRole().operatorName}（${A.currentRole().name}）`); };
+  window.admSignIn = function (roleId) { A.signInAdmin(roleId); go('overview'); showToast(`当前值守岗位：${A.currentRole().name}`); };
   window.admSetFilter = function (key, value) { UI[key] = value; render(); };
   window.admSetInput = function (key, value) { UI[key] = value; render(); };
   window.admGlobalSearch = function (value) { UI.searchQuery = value; render(); };
@@ -1915,6 +1916,13 @@
   window.addEventListener('hashchange', () => {
     UI.route = parseRoute();
     render();
+  });
+
+  document.addEventListener('click', (e) => {
+    let changed = false;
+    if (UI.roleMenuOpen && !e.target.closest('.adm-role-switch-wrap')) { UI.roleMenuOpen = false; changed = true; }
+    if (UI.searchQuery && !e.target.closest('.adm-search-box')) { UI.searchQuery = ''; changed = true; }
+    if (changed) render();
   });
 
   document.addEventListener('keydown', (e) => {

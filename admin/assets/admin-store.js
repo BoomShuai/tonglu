@@ -33,15 +33,17 @@
     feedbackStatus: 'tonglu-admin-feedback-status-v1'
   };
 
-  /* 严格对齐 PRD F11 / F12 / AC37 与技术需求第 9 章的六大原子岗位角色 */
+  /* 六大原子岗位角色：最小权限与职责分离 */
   const ROLES = [
     {
       id: 'ops_verifier',
       name: '运营与核验员',
       shortName: '运营核验',
-      operatorName: '杜运营',
-      account: 'ops.du@tonglu.internal',
+      monogram: '运',
+      operatorName: '运营与核验员',
+      account: 'ops@tonglu.internal',
       badge: '供给与资质',
+      summary: '供给管理、学历核验与商品合规',
       desc: '负责服务者学历与入营资质核验、同路集市 SKU 合规治理、学生需求脱敏巡检与用户反馈跟进。',
       allowedModules: ['overview', 'mentors', 'market', 'settings'],
       settingsTabs: ['feedback'],
@@ -57,9 +59,11 @@
       id: 'safety_reviewer',
       name: '交易安全审核员',
       shortName: '交易安全',
-      operatorName: '林审员',
-      account: 'safety.lin@tonglu.internal',
+      monogram: '安',
+      operatorName: '交易安全审核员',
+      account: 'safety@tonglu.internal',
       badge: '风控专职',
+      summary: '站外联系方式与私下交易风控',
       desc: '专职处理平台聊天中的外部联系方式、二维码与疑似私下交易线索，不承担普通咨询客服职责。',
       allowedModules: ['overview', 'safety'],
       settingsTabs: [],
@@ -73,9 +77,11 @@
       id: 'order_specialist',
       name: '订单与售后处理员',
       shortName: '订单售后',
-      operatorName: '周专员',
-      account: 'order.zhou@tonglu.internal',
+      monogram: '单',
+      operatorName: '订单与售后处理员',
+      account: 'orders@tonglu.internal',
       badge: '履约仲裁',
+      summary: '双轨订单监控、容量异常与争议仲裁',
       desc: '负责双轨订单监控、并发超卖容量异常核实、交付缺项争议仲裁与发起退款审批。',
       allowedModules: ['overview', 'orders', 'settings'],
       settingsTabs: ['feedback'],
@@ -90,9 +96,11 @@
       id: 'content_editor',
       name: '资讯管理员',
       shortName: '院校资讯',
-      operatorName: '彭编辑',
-      account: 'content.peng@tonglu.internal',
+      monogram: '讯',
+      operatorName: '资讯管理员',
+      account: 'content@tonglu.internal',
       badge: '信息准确',
+      summary: '招生通知、院校库、经验库与培训维护',
       desc: '负责 9,689 条招生通知、331 所院校库、时间精度标注、改期版本重排与经验库/培训内容维护。',
       allowedModules: ['overview', 'content'],
       settingsTabs: [],
@@ -106,9 +114,11 @@
       id: 'finance_officer',
       name: '财务结算员',
       shortName: '财务结算',
-      operatorName: '李财务',
-      account: 'finance.li@tonglu.internal',
+      monogram: '财',
+      operatorName: '财务结算员',
+      account: 'finance@tonglu.internal',
       badge: '资金隔离',
+      summary: '担保台账、验收放款与退款打款',
       desc: '负责担保托管台账核对、已验收订单结算放款、复核并执行退款打款及渠道对账单导出。',
       allowedModules: ['overview', 'orders'],
       settingsTabs: [],
@@ -121,10 +131,12 @@
     {
       id: 'sys_admin',
       name: '系统管理员',
-      shortName: '系统配置',
-      operatorName: '牛管',
-      account: 'admin.niu@tonglu.internal',
+      shortName: '系统管理',
+      monogram: '管',
+      operatorName: '系统管理员',
+      account: 'admin@tonglu.internal',
       badge: '配置与审计',
+      summary: '参数配置、公告推送、账号与审计',
       desc: '负责 AI 定位额度与容量规则配置、全局系统公告、高权限账号限制处置、权限分配与全链路审计。',
       allowedModules: ['overview', 'safety', 'mentors', 'market', 'orders', 'content', 'settings'],
       settingsTabs: ['config', 'announcements', 'feedback', 'privacy', 'audit', 'staff'],
@@ -179,7 +191,7 @@
     return {
       version: 'v1.4',
       effectiveAt: '2026-12-01T00:00:00.000Z',
-      updatedBy: '牛管（系统管理员）',
+      updatedBy: '系统管理员',
       aiDailyQuota: 5,
       quotaResetTime: '00:00',
       quotaExhaustedNotice: '今日定位额度已用完，将于次日 00:00 自动恢复；期间可正常查看历史诊断、院校资讯与已有订单。',
@@ -199,8 +211,8 @@
       enabledDisciplines: ['经管类', '计算机类', '工科/机械', '数理统计', '人文社科', '通用学科'],
       dutySchedule: '每日 09:00—22:30 人工值守（高风险线索目标 30 分钟内首响）',
       history: [
-        { version: 'v1.4', at: '2026-12-01T00:00:00.000Z', by: '牛管', reason: '开放朋友内测期，平台担保服务费率设为 0%，每日定位额度调整为 5 次', diff: 'aiDailyQuota: 3 → 5; platformFeeRate: 5% → 0%' },
-        { version: 'v1.3', at: '2026-11-26T10:00:00.000Z', by: '牛管', reason: '开放四大服务分类与六大学科目录，同步开启聊天图片二维码人工抽检', diff: 'safetySampleRate: 10% → 15%' }
+        { version: 'v1.4', at: '2026-12-01T00:00:00.000Z', by: '系统管理员', reason: '试运行阶段平台担保服务费率设为 0%，每日定位额度调整为 5 次', diff: '每日定位额度：3 → 5 次；平台服务费率：5% → 0%' },
+        { version: 'v1.3', at: '2026-11-26T10:00:00.000Z', by: '系统管理员', reason: '开放四大服务分类与六大学科目录，同步开启聊天图片二维码人工抽检', diff: '聊天人工抽检比例：10% → 15%' }
       ]
     };
   }
@@ -292,7 +304,7 @@
       targetId: r.id,
       reason: '独立后台鉴权进入',
       beforeSummary: '未登录',
-      afterSummary: `${r.operatorName}（${r.name}）`
+      afterSummary: r.name
     });
     return session;
   }
@@ -361,14 +373,14 @@
         status: 'verified',
         scopes: ['本科学历', '升学去向'],
         note: '已核对学信网学籍在线验证报告及拟录取公示截图，材料清晰一致。',
-        reviewedBy: '杜运营',
+        reviewedBy: '运营与核验员',
         reviewedAt: ago(1800)
       },
       'preview-mentor-zhou': {
         status: 'verified',
         scopes: ['本科学历', '升学去向', '获奖证书'],
         note: '已完成金融学学历证明与获奖材料复核。',
-        reviewedBy: '杜运营',
+        reviewedBy: '运营与核验员',
         reviewedAt: ago(1420)
       },
       'preview-mentor-chen': {
@@ -387,7 +399,7 @@
         status: 'rejected',
         scopes: [],
         note: '上传的学历证明截图边缘裁切缺少院校盖章，请在「服务者信息 → 学历与入营」重新上传完整清晰原件。',
-        reviewedBy: '杜运营',
+        reviewedBy: '运营与核验员',
         reviewedAt: ago(420)
       },
       'preview-mentor-tang': {
@@ -588,7 +600,7 @@
             label: '隐藏问题消息',
             clause: '外部联系方式管控条款 §3.2',
             reason: '抽检命中外部邮箱地址，先行隐藏防止站外联系。',
-            by: '安审-赵（值班）',
+            by: '交易安全审核员（值班席位）',
             at: ago(500)
           },
           appeal: {
@@ -640,7 +652,7 @@
             decision: 'approve_refund',
             label: '核实异常 · 申请全额退款',
             note: '确认名额并发冲突，已通知学生可另选服务者，退款交由财务结算员执行打款。',
-            by: '周专员（订单与售后处理员）',
+            by: '订单与售后处理员',
             at: ago(110)
           }
         }
@@ -671,7 +683,7 @@
           status: 'completed',
           createdAt: ago(1900),
           note: '已完成更正并保留原核验变更留痕；订单凭证按合规保留期不删除。',
-          handledBy: '牛管',
+          handledBy: '系统管理员',
           handledAt: ago(1600)
         }
       ]);
@@ -707,7 +719,7 @@
         {
           id: 'AUD-INIT04',
           at: ago(110),
-          actor: '周专员',
+          actor: '订单与售后处理员',
           roleId: 'order_specialist',
           roleName: '订单与售后处理员',
           module: 'orders',
@@ -721,7 +733,7 @@
         {
           id: 'AUD-INIT03',
           at: ago(420),
-          actor: '杜运营',
+          actor: '运营与核验员',
           roleId: 'ops_verifier',
           roleName: '运营与核验员',
           module: 'mentors',
@@ -735,7 +747,7 @@
         {
           id: 'AUD-INIT02',
           at: ago(500),
-          actor: '安审-赵',
+          actor: '交易安全审核员',
           roleId: 'safety_reviewer',
           roleName: '交易安全审核员',
           module: 'safety',
@@ -749,7 +761,7 @@
         {
           id: 'AUD-INIT01',
           at: ago(1800),
-          actor: '杜运营',
+          actor: '运营与核验员',
           roleId: 'ops_verifier',
           roleName: '运营与核验员',
           module: 'mentors',
@@ -988,7 +1000,7 @@
       label: labels[action],
       clause: clause || (action === 'normal_release' ? '经核实为正常沟通或官方公开信息' : '平台交易安全规范 §3.1'),
       reason: cleanReason,
-      by: `${r.operatorName}（${r.name}）`,
+      by: r.name,
       at: nowIso()
     };
     clue.status = action === 'escalate_review' ? 'reviewing' : 'resolved';
@@ -1062,7 +1074,7 @@
 
     const r = currentRole();
     clue.appeal.status = overturn ? 'overturned' : 'upheld';
-    clue.appeal.reviewedBy = `${r.operatorName}（${r.name}）`;
+    clue.appeal.reviewedBy = r.name;
     clue.appeal.reviewedAt = nowIso();
     clue.appeal.reviewNote = cleanReason;
     clue.status = 'resolved';
@@ -1149,7 +1161,7 @@
     } else if (action === 'toggle_feature') {
       const wb = readJson(SHARED_KEYS.workbench, {});
       if (!sku.featured && (sku.status !== 'on_shelf' || !(sku.capacityLeft > 0) || wb[sku.providerId]?.accepting === false)) {
-        throw new Error('PRD 边界：已下架、名额已满或暂停接单的服务不可设为推荐展示');
+        throw new Error('规范拦截：已下架、名额已满或暂停接单的服务不可设为推荐展示');
       }
       sku.featured = !sku.featured;
     } else {
@@ -1277,7 +1289,7 @@
       decision,
       label: map[decision].label,
       note: cleanReason,
-      by: `${r.operatorName}（${r.name}）`,
+      by: r.name,
       at: nowIso()
     };
     writeJson(ADMIN_KEYS.disputes, disputes);
@@ -1359,7 +1371,7 @@
 
     dsp.status = 'refunded';
     dsp.refundedAt = nowIso();
-    dsp.refundedBy = `${currentRole().operatorName}（${currentRole().name}）`;
+    dsp.refundedBy = currentRole().name;
     dsp.refundNote = cleanReason;
     writeJson(ADMIN_KEYS.disputes, disputes);
 
@@ -1591,7 +1603,7 @@
       ...cur,
       version: nextVersion,
       effectiveAt: nowIso(),
-      updatedBy: `${currentRole().operatorName}（${currentRole().name}）`,
+      updatedBy: currentRole().name,
       aiDailyQuota: quota,
       quotaResetTime: String(patch.quotaResetTime || '00:00').slice(0, 10),
       quotaExhaustedNotice: String(patch.quotaExhaustedNotice || cur.quotaExhaustedNotice).trim().slice(0, 200),
@@ -1816,7 +1828,46 @@
     };
   }
 
+  /* 自动迁移旧缓存中的个人姓氏别称，确保已访问过页面的浏览器刷新后即刻切换为标准职位称谓 */
+  function migrateLegacyOperators() {
+    const replacers = [
+      [/杜运营/g, '运营与核验员'],
+      [/林审员/g, '交易安全审核员'],
+      [/安审-赵（值班）/g, '交易安全审核员（值班席位）'],
+      [/安审-赵/g, '交易安全审核员'],
+      [/周专员（订单与售后处理员）/g, '订单与售后处理员'],
+      [/周专员/g, '订单与售后处理员'],
+      [/彭编辑/g, '资讯管理员'],
+      [/李财务/g, '财务结算员'],
+      [/牛管（系统管理员）/g, '系统管理员'],
+      [/牛管/g, '系统管理员'],
+      [/ops\.du@tonglu\.internal/g, 'ops@tonglu.internal'],
+      [/safety\.lin@tonglu\.internal/g, 'safety@tonglu.internal'],
+      [/order\.zhou@tonglu\.internal/g, 'orders@tonglu.internal'],
+      [/content\.peng@tonglu\.internal/g, 'content@tonglu.internal'],
+      [/finance\.li@tonglu\.internal/g, 'finance@tonglu.internal'],
+      [/admin\.niu@tonglu\.internal/g, 'admin@tonglu.internal'],
+      [/aiDailyQuota: 3 → 5; platformFeeRate: 5% → 0%/g, '每日定位额度：3 → 5 次；平台服务费率：5% → 0%'],
+      [/safetySampleRate: 10% → 15%/g, '聊天人工抽检比例：10% → 15%']
+    ];
+    const cleanStr = (str) => replacers.reduce((acc, [re, rep]) => acc.replace(re, rep), str);
+    const keysToClean = [
+      ADMIN_KEYS.session, ADMIN_KEYS.staff, ADMIN_KEYS.audit, ADMIN_KEYS.config,
+      ADMIN_KEYS.safety, ADMIN_KEYS.disputes, ADMIN_KEYS.privacy, ADMIN_KEYS.announcements,
+      ADMIN_KEYS.feedbackStatus, SHARED_KEYS.accounts
+    ];
+    keysToClean.forEach(k => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) return;
+        const next = cleanStr(raw);
+        if (next !== raw) localStorage.setItem(k, next);
+      } catch (_) {}
+    });
+  }
+
   ensureSeeded();
+  migrateLegacyOperators();
 
   window.TongluAdmin = {
     SHARED_KEYS,

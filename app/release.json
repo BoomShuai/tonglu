@@ -1,24 +1,24 @@
 {
-  "id": "20261209.1",
+  "id": "20261209.2",
   "channel": "web",
-  "builtAt": "2026-12-09T07:35:57.112Z",
+  "builtAt": "2026-12-09T08:41:13.237Z",
   "capabilities": {
     "crossDeviceSync": false,
     "onlinePayments": false,
     "nativeMiniProgram": false
   },
   "validation": {
-    "unitTests": 49,
+    "unitTests": 50,
     "browserSuites": 9,
     "roleRouteCombinations": 42,
     "buttonGroups": 101,
     "buttonClicks": 98
   },
   "assets": {
-    "admin/assets/admin-store.js": "3cf16e36c9ee4ea1f33926bf91496200ce7fc8428ec3bb4e49532a6acfda6201",
-    "admin/assets/admin-ui.js": "20826c16fdc51ba3b905827532ff198bc647f8e7498ac4f79aefcef7e050c676",
-    "admin/assets/admin.css": "03855b11c65edae64df1acff53689ccc64975754c9c3952b6b5fb0c7df2da393",
-    "admin/index.html": "f30efebd1efe5318f33fa1dbc67efb75482f21ef3bd4d21306ff6acde0a22d05",
+    "admin/assets/admin-store.js": "3cf3126ab054767c8125caf295a20fc787bcfa9bbe5adc7ce24a383810fe60ff",
+    "admin/assets/admin-ui.js": "7d3db77a0ec2c1abc19c7ce11b1fb0a20b7b8f61dbdbb3eb73c5c7bf9fac54cd",
+    "admin/assets/admin.css": "1c36fa12f98a0dca4e9aa07b29b71c8f8e9cf0b915b6a61b9556eb07b4d7f29c",
+    "admin/index.html": "48d37731e4d140926230e794d77218074b3c8b675561d633057837e0eef65a78",
     "app/assets/app.js": "ceaf35b939d7641df753a92d6adad48c6aec1a3facfcfd8a1a6f99f50fcf64f2",
     "app/assets/apple-hig.css": "83be4a09447daaf66a71e6bf90a8e1832ab78351fe95a30294e69e431b71d74a",
     "app/assets/article-reader.js": "2e195e6ae2de4f77aeebfc464e7a374ec45623e04e400d9b631c9d752bd07d91",
@@ -67,7 +67,7 @@
     "app/assets/v9-core.js": "c36b78d9d98f5ec6550a3513a4ed2da157d9565f02d24979efdc38530eb3dcad",
     "app/assets/v9.css": "6417fb97c98cdb2f60adf2a8954e0303d30594be4c3d3cdeece62dbdb7a24f9f",
     "app/assets/v9.js": "cf44ce90ae9e1951edacd8e5dd0d47fcc3b43f9a770b99d805da6298cbf04151",
-    "app/index.html": "12cc261ef2aba4019a91aaa3e409056ad9128a91fd09b6d707604e832fd116c3",
+    "app/index.html": "fe0412a4b9519c5111cf148cffd853d75001d5e7b6d8851be9df500851164de5",
     "assets/logo.svg": "5d15bd209ba46528d0c042293ccfa408a6daa1508b8bfefca087869cd1d48b4c",
     "assets/site.css": "32380a353f173f48d2e5c4b1af531e894ba1214d4b7e2120eb4d15177698bdd6",
     "assets/site.js": "5063fe44c2ae3a54d9ae18ac4f90d256f1039d06772f3791d54961ef6f79247c",
