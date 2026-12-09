@@ -15,13 +15,30 @@
   function buttons(key,values){
     return `<div class="v9-multiselect" role="group" aria-label="${key==='category'?'服务分类':'学科分类'}">${values.map(v=>`<button type="button" aria-pressed="${filter[key]===v.id}" class="${filter[key]===v.id?'active':''}" onclick="tlMarketFilter('${key}','${v.id}')">${E(v.label)}</button>`).join('')}</div>`;
   }
+  function mentorVerification(providerId){
+    try{
+      const rows=JSON.parse(localStorage.getItem(store.KEYS.accounts)||'[]');
+      const v=Array.isArray(rows)?rows.find(x=>x&&x.mentorId===providerId)?.profile?.verification:null;
+      return v&&typeof v==='object'?v:null;
+    }catch(_){return null;}
+  }
+  function verifiedTag(providerId){
+    const v=mentorVerification(providerId);
+    if(v?.status==='verified'){
+      const scope=Array.isArray(v.scopes)&&v.scopes.length?v.scopes.join('·'):'学历材料';
+      return `<span class="tl-verified-pill" title="平台已核验：${E(scope)}（不代表录取保证）">✓ 平台已核验</span>`;
+    }
+    return '';
+  }
   function card(item,owner){
+    const offNote=owner&&item.adminOffShelfReason?`<p class="v9-market-footnote" style="color:var(--danger,#d93f3f)">平台下架说明：${E(item.adminOffShelfReason)}</p>`:'';
     return `<article class="v9-provider tl-sku-card" data-sku-id="${E(item.id)}">
-      <div class="tl-sku-meta"><span>${E(item.categoryLabel)}</span><small>${E(item.discipline)}${item.example?' · 体验服务':''}</small></div>
+      <div class="tl-sku-meta"><span>${E(item.categoryLabel)}</span><small>${E(item.discipline)}${item.featured?' · 平台精选':''}${item.example?' · 体验服务':''}</small></div>
       <h2>${E(item.title)}</h2><p>${E(item.subtitle)}</p>
       <div class="tl-sku-delivery">${E(item.deliveryCycle)} · ${E(item.serviceMode)}</div>
-      <div class="tl-sku-provider">${E(item.providerName)} · ${E(item.providerType)}</div>
-      <div class="tl-sku-footer"><b>${money(item.price)}</b><small>${owner?(item.status==='on_shelf'?'已上架':'已下架'):!store.providerAccepting(item.providerId)?'暂停接单':item.capacityLeft>0?'剩余 '+item.capacityLeft+' 个名额':'暂满'}</small></div>
+      <div class="tl-sku-provider">${E(item.providerName)} · ${E(item.providerType)} ${verifiedTag(item.providerId)}</div>
+      ${offNote}
+      <div class="tl-sku-footer"><b>${money(item.price)}</b><small>${owner?(item.status==='on_shelf'?'已上架':item.adminOffShelfReason?'平台下架':'已下架'):!store.providerAccepting(item.providerId)?'暂停接单':item.capacityLeft>0?'剩余 '+item.capacityLeft+' 个名额':'暂满'}</small></div>
       <div class="v9-provider-actions">${owner?`<button onclick="go('#/mentorSku/${E(item.id)}')">编辑商品</button><button onclick="go('#/sku/${E(item.id)}')">查看学生端展示</button><button class="v9-primary" onclick="tlToggleSku('${E(item.id)}')">${item.status==='on_shelf'?'下架':'上架'}</button>`:`<button class="v9-primary" onclick="go('#/sku/${E(item.id)}')">查看服务详情 ›</button>`}</div>
     </article>`;
   }
@@ -33,7 +50,7 @@
       <div class="tl-provider-head">
         <span class="tl-provider-avatar" aria-hidden="true">${E((p.name||'服').slice(0,1))}</span>
         <div class="tl-provider-identity">
-          <div class="tl-provider-title"><h2>${E(p.name)}</h2><span class="tl-provider-status ${p.accepting?'is-open':'is-paused'}">${p.accepting?'可接单':'暂停接单'}</span></div>
+          <div class="tl-provider-title"><h2>${E(p.name)}</h2>${verifiedTag(p.id)}<span class="tl-provider-status ${p.accepting?'is-open':'is-paused'}">${p.accepting?'可接单':'暂停接单'}</span></div>
           <p class="tl-provider-brief">${E(p.brief)}</p>
         </div>
       </div>
@@ -380,4 +397,9 @@
     store.skus().forEach(item=>{if(!M.providers.some(p=>p.id===item.providerId))M.providers.push({id:item.providerId,name:item.providerName,brief:item.providerBrief,tags:[],services:[{name:item.title,desc:item.subtitle,price:item.price}],capacity:{u:item.capacityLeft,l:0,h:0}});});
     store.providers().forEach(info=>{if(!M.providers.some(p=>p.id===info.id))M.providers.push({id:info.id,name:info.name,brief:info.brief,tags:info.categoryLabels,services:info.skus.map(s=>({name:s.title,desc:s.subtitle,price:s.price})),capacity:{u:2,l:0,h:0}});});
   }catch(error){toast(error.message);}
+  // 同步监听同源后台（/admin/）或另一标签页的实时更新（核验、下架、公告、订单、需求）
+  window.addEventListener('storage',event=>{
+    const watched=[...Object.values(store.KEYS),'tonglu-admin-announcements-v1','tonglu-admin-content-v1','tonglu-v4-local-consultations'];
+    if(!event.key||watched.includes(event.key)){try{render();}catch(_){}}
+  });
 })();

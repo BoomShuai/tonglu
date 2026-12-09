@@ -84,4 +84,15 @@
     });
     return ranked.sort((a,b)=>(options.sortMode==='recommended'?b.matchMeta.score-a.matchMeta.score:0)||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
   }};
+  /* 平台管理者端（/admin/）后端接口契约预留：正式环境需走独立后台域名 + 服务端 RBAC 鉴权 + 审计落库。 */
+  window.TongluAdapters.admin={
+    auth:{signIn:()=>disabled('admin.auth.signIn'),currentSession:()=>disabled('admin.auth.currentSession'),signOut:()=>disabled('admin.auth.signOut')},
+    safety:{listClues:()=>disabled('admin.safety.listClues'),inspectContext:()=>disabled('admin.safety.inspectContext'),decide:()=>disabled('admin.safety.decide'),reviewAppeal:()=>disabled('admin.safety.reviewAppeal')},
+    mentors:{list:()=>disabled('admin.mentors.list'),signedProofUrl:()=>disabled('admin.mentors.signedProofUrl'),verify:()=>disabled('admin.mentors.verify'),setAccepting:()=>disabled('admin.mentors.setAccepting')},
+    market:{moderateSku:()=>disabled('admin.market.moderateSku'),moderateDemand:()=>disabled('admin.market.moderateDemand')},
+    orders:{listDisputes:()=>disabled('admin.orders.listDisputes'),arbitrate:()=>disabled('admin.orders.arbitrate'),financeSettle:()=>disabled('admin.orders.financeSettle'),financeRefund:()=>disabled('admin.orders.financeRefund')},
+    content:{patchNotice:()=>disabled('admin.content.patchNotice'),publishGuide:()=>disabled('admin.content.publishGuide'),updateTraining:()=>disabled('admin.content.updateTraining')},
+    config:{get:()=>disabled('admin.config.get'),save:()=>disabled('admin.config.save'),publishAnnouncement:()=>disabled('admin.config.publishAnnouncement')},
+    audit:{query:()=>disabled('admin.audit.query'),exportLogs:()=>disabled('admin.audit.exportLogs')}
+  };
 })();

@@ -27,7 +27,11 @@
   let activeConversation = null;
   const CHAT_KEY = 'tonglu-v4-local-consultations';
   let consults = [];
-  try {const v=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArray(v)) consults=v.filter(x=>x&&typeof x==='object').slice(0,60);}catch(_){}
+  function reloadConsults(){
+    try {const v=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArray(v)) consults=v.filter(x=>x&&typeof x==='object').slice(0,60);}catch(_){}
+  }
+  reloadConsults();
+  window.addEventListener('storage',function(ev){if(!ev.key||ev.key===CHAT_KEY)reloadConsults();});
   let chatSerial = 0;
   function persistBG(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(studentBG));return true;}catch(e){toast('资料暂时无法保存，请检查设备存储空间后重试');return false;}}
   function persistPlans(){try{localStorage.setItem(TASK_KEY,JSON.stringify(planTasks));return true;}catch(e){toast('进度暂时无法保存，请检查设备存储空间后重试');return false;}}

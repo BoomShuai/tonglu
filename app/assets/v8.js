@@ -317,15 +317,37 @@
     if(!c){c={id:'chat-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),providerId,studentName:T.bg.name||'同路同学',entries:[],updatedAt:new Date().toISOString()};consults().unshift(c);}
     setActive(c.id);persistChats();go('#/conversation');
   };
+  function pushSafetyClue(chat,source,type,summary){
+    try{
+      const key='tonglu-admin-safety-v1';
+      const rows=JSON.parse(localStorage.getItem(key)||'[]');
+      const list=Array.isArray(rows)?rows:[];
+      if(source==='user_report'&&list.some(x=>x.chatId===chat.id&&x.source==='user_report'&&Date.now()-Date.parse(x.createdAt||0)<60000))return false;
+      const p=getProvider(chat.providerId);
+      const pName=(p&&p.name)||chat.skuSnapshot?.providerName||'服务者';
+      const sName=chat.studentName||T.bg?.name||'同路同学';
+      const snippet=(chat.entries||[]).slice(-5).map((e,idx)=>({index:idx,who:e.who,sender:e.who==='mentor'?pName+'（服务者）':e.who==='system'?'系统提示':sName+'（学生）',text:e.text,at:e.at,flagged:!!e.flagged,hiddenByAdmin:!!e.hiddenByAdmin}));
+      list.unshift({id:'CLUE-LIVE-'+Date.now().toString(36).toUpperCase().slice(-5),chatId:chat.id,providerId:chat.providerId,providerName:pName,studentName:sName,risk:source==='rule_hit'?'high':'medium',source,sourceLabel:source==='rule_hit'?'规则命中':'用户举报',type,status:'pending',hitSummary:summary,officialHint:'',contextSnippet:snippet,attachment:null,liveSync:true,createdAt:new Date().toISOString(),slaMinutes:30,decision:null,appeal:null});
+      localStorage.setItem(key,JSON.stringify(list.slice(0,80)));
+      return true;
+    }catch(_){return false;}
+  }
+  window.tlV8ReportChat=function(){
+    const c=currentChat();if(!c){toast('没有找到当前会话');return;}
+    const created=pushSafetyClue(c,'user_report','用户举报疑似外部导流或私下交易','当事人在会话页提交交易安全举报，等待审核员核查限定上下文。');
+    toast(created?'已提交平台交易安全审核队列（非咨询客服）':'该会话近期已提交安全举报，平台审核员正在跟进');
+  };
   window.tlV8SendMessage=function(event){
     event.preventDefault();
     const c=currentChat();if(!c){toast('会话不存在，请返回服务者详情重新发起');return;}
     const field=event.target.elements.message;
     const text=String(field&&field.value||'').trim().slice(0,500);
     if(!text)return;
+    const flagged=/(?<!\d)1[3-9]\d{9}(?!\d)|(?:微信号?|加\s*[vV微]|wx[:：]?|WX[:：]?|QQ[:：]?\s*\d{6,}|二维码|私下转|微信转|支付宝转)/i.test(text);
     c.entries=Array.isArray(c.entries)?c.entries:[];
-    c.entries.push({text,who:T.role==='mentor'?'mentor':'me',at:new Date().toISOString(),status:'本机保存'});
+    c.entries.push({text,who:T.role==='mentor'?'mentor':'me',at:new Date().toISOString(),status:'本机保存',flagged});
     c.updatedAt=new Date().toISOString();
+    if(flagged)pushSafetyClue(c,'rule_hit','实时消息命中外部联系方式/私下交易规则','发送后人工审核触发：消息疑似包含手机号、微信号或站外转账引导，待审核员核查。');
     if(persistChats()){render();const log=document.querySelector('.v8-chat-log');if(log)log.scrollTop=log.scrollHeight;}
   };
   window.tlV8Appointment=function(){
@@ -369,11 +391,12 @@
       }
       const incoming=T.role==='mentor'?(e.who!=='mentor'):(e.who==='mentor'||e.from==='mentor');
       const avatar=T.role==='mentor'?'学':name.slice(0,1);
-      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble">'+esc(e.text)+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+esc(avatar)+'</span><span class="v8-chat-bubble">'+esc(e.text)+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
+      const displayText=e.hiddenByAdmin?'[该消息因违反平台交易安全规范已被隐藏，如有误判可提交申诉复核]':e.text;
+      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+esc(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
     }).join('');
     const actions=T.role==='mentor'?'':'<div class="v8-chat-actions"><button type="button" onclick="tlV8Appointment()">查看服务详情</button><button type="button" onclick="tlV8Remind()">提醒回复</button></div>';
     const placeholder=T.role==='mentor'?'回复学生消息…':'发送消息…';
-    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar">'+esc(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+esc(brief)+'</small></span></header>'+
+    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar">'+esc(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+esc(brief)+'</small></span><button type="button" class="v8-chat-report" onclick="tlV8ReportChat()" aria-label="交易安全举报" title="交易安全举报（非咨询客服）">举报</button></header>'+
       (c.skuSnapshot?'<section class="v9-provider tl-chat-sku-bar"><div><small>咨询的服务</small><b>'+esc(c.skuSnapshot.title)+'</b><p>¥'+esc(c.skuSnapshot.price)+' · '+esc(c.skuSnapshot.deliveryCycle)+'</p></div>'+(T.role==='student'&&c.skuId?'<button type="button" class="v9-primary" onclick="tlOpenOrderPay(\''+esc(c.skuId)+'\')">立即购买</button>':'')+'</section>':'')+
       actions+
       '<div class="v8-chat-log">'+(entries||'<div class="v8-chat-empty">可以记录你希望了解的问题，也可以点击上方查看服务详情。消息保存在此设备，暂不支持跨设备发送。</div>')+'</div>'+

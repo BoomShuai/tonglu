@@ -24,7 +24,14 @@
   ];
   let expFilter='全部', expQuery='', expOpen='';
   function scoreCase(x){const context=T.profileReady()?T.bg.raw+' '+(T.bg.goals||[]).join(' '):'';let score=0;for(const tag of x.tags)if(context.includes(tag))score++;return score;}
-  function casesFiltered(){const q=(expQuery||'').toLowerCase();return exampleCases.filter(c=>(expFilter==='全部'||c.tags.includes(expFilter))&&(!q||[c.title,c.direction,c.q,c.a,...c.tags].join(' ').toLowerCase().includes(q))).sort((a,b)=>scoreCase(b)-scoreCase(a));}
+  function allExperienceCases(){
+    try{
+      const content=JSON.parse(localStorage.getItem('tonglu-admin-content-v1')||'{}');
+      const custom=Array.isArray(content?.customGuides)?content.customGuides:[];
+      return [...custom,...exampleCases];
+    }catch(_){return exampleCases;}
+  }
+  function casesFiltered(){const q=(expQuery||'').toLowerCase();return allExperienceCases().filter(c=>(expFilter==='全部'||(c.tags||[]).includes(expFilter))&&(!q||[c.title,c.direction,c.q,c.a,...(c.tags||[])].join(' ').toLowerCase().includes(q))).sort((a,b)=>scoreCase(b)-scoreCase(a));}
   function sourceLink(item){try{const url=new URL(item.sourceUrl);if(url.protocol==='https:')return '<a class="v6-source-link" href="'+H(url.href)+'" target="_blank" rel="noopener noreferrer">查看官方来源 ↗</a>';}catch(_){}return '';}
   function experiencePage(){
     if(T.role==='guest')return '<div class="page tl-v2-page v4-page"><div class="v4-kicker">CASE LIBRARY</div><h1 class="v4-h1">保研经验库</h1><div class="v6-card"><b>游客可预览经验库的内容结构</b><p>完整检索、收藏与个性化问答将在账号系统上线后开放。</p><button class="v6-primary" onclick="go(\'#/choose\')">选择身份体验 ›</button></div></div>';

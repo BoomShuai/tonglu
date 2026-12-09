@@ -143,3 +143,8 @@
 [data-theme="dark"] .tl-checkout-item-head span, [data-theme="dark"] .tl-pay-copy em, [data-theme="dark"] .tl-order-hero-badge { color: var(--ink); }
 [data-theme="dark"] .tl-escrow-pills span { background: var(--bg); }
 [data-theme="dark"] .tl-order-steps span.done, [data-theme="dark"] .tl-order-steps span.now { color: var(--ink); }
+.tl-verified-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--ok-soft, #eefbf3); color: var(--ok-ink, #12a150); vertical-align: middle; margin-left: 4px; }
+[data-theme="dark"] .tl-verified-pill { background: rgba(58, 209, 122, 0.16); color: #3ad17a; }
+.v8-chat-bubble.is-admin-hidden { opacity: 0.78; font-style: italic; border: 1px dashed var(--danger, #d93f3f); background: var(--danger-soft, #fdeceb) !important; color: var(--danger, #d93f3f) !important; }
+.v8-chat-report { margin-left: auto; flex: none; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-2, #5f5872); background: var(--chip, #f0f2f5); border: 1px solid var(--line, #ece7f7); }
+[data-theme="dark"] .v8-chat-report { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1); color: var(--ink-2, #b4b0c9); }

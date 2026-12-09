@@ -20,8 +20,18 @@
   const badge=count=>count?`<span class="tl-message-unread" aria-label="${count} 条未读">${count>99?'99+':count}</span>`:'';
   const icons={bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',service:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 11h8M8 15h5"/>'};
   const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+  function adminAnnouncements(){
+    try{
+      const raw=JSON.parse(localStorage.getItem('tonglu-admin-announcements-v1')||'[]');
+      if(!Array.isArray(raw))return [];
+      const isM=mentor(),mid=isM?store.auth()?.mentorId:'';
+      return raw.filter(item=>item&&(item.target==='all'||(isM?item.target==='mentor':item.target==='student'))&&(!item.targetMentorId||item.targetMentorId===mid))
+        .map(item=>({id:'admin:'+item.id,title:item.title||'平台系统通知',body:item.body||'',at:item.at||'',note:`平台通知 · ${item.roleName||'同路平台'}`,isAdmin:true}));
+    }catch(_){return [];}
+  }
   function notices(group){
     if(group==='platform')return [
+      ...adminAnnouncements(),
       {id:'privacy-v1',title:'资料与隐私提醒',body:'简历在当前设备解析。请勿在公开需求中填写联系方式、证件号或住址；分享材料前请先移除其他人的个人信息。'},
       {id:'messages-v1',title:'消息保存说明',body:'当前会话和服务记录保存在此设备，暂不支持跨设备发送和同步。更换设备或清理浏览器前，请先在资料管理中导出需要保留的记录。'}
     ];
@@ -33,10 +43,17 @@
       action:mentor()?'mentorOrders':'studentOrders'
     })).sort((a,b)=>stamp(b.at)-stamp(a.at));
   }
-  function readNotices(group){if(group!=='service')return;const data=state(),list=notices(group);if(list.every(item=>data.notices[item.id]))return;list.forEach(item=>data.notices[item.id]=true);persist(data);}
+  function readNotices(group){
+    if(group==='platform'){
+      const data=state(),adminItems=adminAnnouncements();
+      if(!adminItems.length||adminItems.every(item=>data.notices[item.id]))return;
+      adminItems.forEach(item=>data.notices[item.id]=true);persist(data);return;
+    }
+    if(group!=='service')return;const data=state(),list=notices(group);if(list.every(item=>data.notices[item.id]))return;list.forEach(item=>data.notices[item.id]=true);persist(data);
+  }
   function pinnedRow(group,title,description,type){
-    const list=notices(group),latest=group==='service'?list[0]:null;
-    const count=group==='service'?list.filter(item=>!state().notices[item.id]).length:0;
+    const list=notices(group),adminLatest=group==='platform'?adminAnnouncements()[0]:null,latest=group==='service'?list[0]:adminLatest;
+    const count=group==='service'?list.filter(item=>!state().notices[item.id]).length:adminAnnouncements().filter(item=>!state().notices[item.id]).length;
     return `<button type="button" class="tl-message-row tl-message-system" data-notice-group="${group}" onclick="tlOpenMessageNotice('${group}')"><span class="tl-message-avatar tl-message-system-icon">${icon(type)}</span><span class="tl-message-main"><b>${title}</b><small>${E(latest?latest.title:description)}</small></span><span class="tl-message-tail">${latest?`<time>${E(time(latest.at))}</time>`:''}${badge(count)}<span class="tl-message-chevron" aria-hidden="true">›</span></span></button>`;
   }
   function messagesPage(){

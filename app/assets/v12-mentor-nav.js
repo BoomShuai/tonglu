@@ -63,12 +63,15 @@
   }
   PAGES.experience = function () {
     if (!mentorRole()) return originalExperiencePage ? originalExperiencePage() : '<div class="page"></div>';
-    const guides=[
+    const baseGuides=[
       ['平台入驻与服务流程','了解资料完善、服务发布和交付流程。',['在服务者信息中填写真实教育背景、经历与服务能力，提交所需证明。','在同路集市发布具体服务，写清服务范围、价格、名额和交付时间。','接单前确认双方的目标与安排；交付完成后在订单管理更新状态。']],
       ['沟通与咨询规范','明确诉求、服务边界与隐私保护。',['先了解学生的年级、申请方向与当前问题，再判断能否提供帮助。','提前说明沟通次数、反馈方式和交付内容；有变更时重新确认。','仅使用获授权的材料，不转发简历原件、联系方式或其他人的个人信息。']],
       ['简历与申请材料反馈','围绕真实经历梳理结构与表达。',['先核对目标项目要求，再检查教育、科研、竞赛与实践经历的顺序。','围绕问题、方法、个人贡献与结果给出具体修改建议，保留可核实依据。','不编造经历、不代写成果；交付批注与修改清单，帮助学生自行完善。']],
       ['面试与科研竞赛准备','明确目标，提供可执行的练习反馈。',['依据公开要求共同确定练习主题与时间安排，不承诺录取或获奖。','模拟问答后说明表达、逻辑与知识准备中的改进点，给出复盘清单。','科研和竞赛围绕已有真实经历做规划，不交易论文、名额或结果。']]
     ];
+    let patches={};
+    try{patches=JSON.parse(localStorage.getItem('tonglu-admin-content-v1')||'{}')?.trainingPatches||{};}catch(_){}
+    const guides=baseGuides.map((g,i)=>patches[String(i)]?[patches[String(i)].title||g[0],patches[String(i)].desc||g[1],Array.isArray(patches[String(i)].steps)&&patches[String(i)].steps.length?patches[String(i)].steps:g[2]]:g);
     return `<div class="page tl-v2-page v12-training-page">
       <div class="tl-v2-kicker">MENTOR LEARNING CENTER</div>
       <h1 class="tl-v2-headline">培训中心</h1>
