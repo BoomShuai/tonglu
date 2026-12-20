@@ -141,3 +141,32 @@
 .v9-demand-cta-actions{display:flex;gap:8px;margin-top:12px}
 .v9-demand-cta-primary{flex:1;border:0;border-radius:11px;padding:10px 12px;background:linear-gradient(120deg,#7e5db3,#9e80cb);color:#fff;font-size:12px;font-weight:700}
 .v9-demand-cta-secondary{flex:none;border:1px solid #e4d8ef;border-radius:11px;padding:10px 13px;background:#fff;color:#7456a1;font-size:11.5px;font-weight:650}
+
+/* UI 2.0 · image-led experience discovery feed */
+/* v10.css loads later and sets a two-column grid for these tabs. */
+nav.v9-section-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav.v9-section-tabs button{min-width:0;width:100%;text-align:center;font-size:13px;padding:10px 2px;letter-spacing:-.2px}
+.v9-experience-page{padding-top:14px;background:#f7f8fa;min-height:70vh}
+.v9-exp-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #eeeaf4;border-radius:14px;padding:4px 7px 4px 13px;margin:0 0 12px;min-height:42px}
+.v9-exp-search>span{font-size:22px;color:#8d8498;line-height:1}
+.v9-exp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#282431;font-size:13px;padding:8px 0}
+.v9-exp-search button{border:0;background:#f1ebfb;color:#7651bd;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:700}
+.v9-exp-filters{display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 8px;margin:0 -1px 10px}
+.v9-exp-filters button{flex:1 0 auto;border:1px solid #e9e5ef;background:#fff;color:#777180;border-radius:999px;padding:8px 3px;font-size:11px;white-space:nowrap}
+.v9-exp-filters button.active{background:#7954cb;border-color:#7954cb;color:#fff;font-weight:700}
+.v9-exp-results{display:flex;align-items:center;justify-content:space-between;margin:12px 1px 10px;color:#292536}
+.v9-exp-results b{font-size:15px}.v9-exp-results span{font-size:11px;color:#918b99}
+.v9-exp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:start}
+.v9-exp-card{min-width:0;background:#fff;border:1px solid #eeeaf2;border-radius:14px;overflow:hidden;box-shadow:0 3px 12px rgba(45,32,67,.055)}
+.v9-exp-open{display:block;width:100%;padding:0;border:0;background:#fff;text-align:left;color:#282431}
+.v9-exp-image{display:block;position:relative;width:100%;aspect-ratio:1.18/1;overflow:hidden;background:#eeeaf4}
+.v9-exp-image img{display:block;width:100%;height:100%;object-fit:cover}
+.v9-exp-badge{position:absolute;left:8px;top:8px;padding:4px 8px;border-radius:7px;background:#7652c7;color:#fff;font-size:10px;font-weight:750;box-shadow:0 2px 8px rgba(25,15,40,.12)}
+.v9-exp-copy{display:block;padding:9px 10px 11px}
+.v9-exp-copy b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px;font-size:12px;line-height:1.55;font-weight:700;color:#282431}
+.v9-exp-card.is-open .v9-exp-copy b{display:block}
+.v9-exp-copy small{display:block;margin-top:5px;font-size:10px;color:#938c9b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v9-exp-detail{border-top:1px solid #f0edf4;padding:10px;background:#fff}
+.v9-exp-detail b{font-size:11px;color:#60458e}.v9-exp-detail p{font-size:11px;line-height:1.7;color:#5e5867;margin:6px 0}.v9-exp-detail small{display:block;font-size:9px;line-height:1.6;color:#9991a2}.v9-exp-detail a{display:inline-block;margin-top:7px;font-size:10px}
+@media(min-width:640px){.v9-exp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.v9-experience-page{max-width:980px;margin:0 auto}}
+@media(max-width:360px){nav.v9-section-tabs button{font-size:12px}.v9-exp-grid{gap:8px}.v9-exp-copy{padding:8px}.v9-exp-copy b{font-size:11px}}

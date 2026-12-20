@@ -11,6 +11,7 @@
   const years=C.recentYears();
   const filters={news:{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:''},library:{type:'全部',city:'全部'}};
   let programmeQuery='',rosterYear='',providerReturn='',noticeContext=null;
+  let experienceQuery='',experienceCategory='全部',experienceOpen='';
   let newsLimit=40,libraryLimit=40,newsCacheKey='',newsCache=[],libraryKey='';
   const parts=()=>location.hash.replace(/^#\//,'').split('/');
   const route=path=>go('#/'+path);
@@ -23,7 +24,7 @@
   }
   function search(scope,value,placeholder){return `<form class="v9-search" onsubmit="v9Search(event,'${scope}')"><input name="q" aria-label="${placeholder}" type="search" value="${E(value)}" placeholder="${placeholder}" oninput="v9KeepQuery('${scope}',this.value)" maxlength="100"><button type="submit">搜索</button></form>`;}
   function empty(title,detail,button='重置筛选',handler='v9Reset(\'news\')'){return `<div class="v9-empty"><b>${E(title)}</b><p>${E(detail)}</p><button type="button" onclick="${handler}">${E(button)}</button></div>`;}
-  function schoolTabs(active){return `<nav class="v9-section-tabs" aria-label="院校资讯栏目">${[['notices','招生通知'],['library','院校库']].map(([key,label])=>`<button type="button" aria-current="${active===key?'page':'false'}" class="${active===key?'active':''}" onclick="v9SchoolTab('${key}')">${label}</button>`).join('')}</nav>`;}
+  function schoolTabs(active){return `<nav class="v9-section-tabs" aria-label="院校资讯栏目">${[['notices','招生通知'],['library','院校库'],['experience','保研经验库']].map(([key,label])=>`<button type="button" aria-current="${active===key?'page':'false'}" class="${active===key?'active':''}" onclick="v9SchoolTab('${key}')">${label}</button>`).join('')}</nav>`;}
   function categoryBadge(n){const category=C.noticeCategory(n);return `<span class="v10-category ${C.categoryTone(category)}">${E(category)}</span>`;}
   const news=()=>M.notices||[];
   const sourceUnavailable=n=>window.TL_NEWS_ARTICLES?.items?.[n.id]?.httpStatus===404;
@@ -52,6 +53,34 @@
       ${list.length?list.slice(0,libraryLimit).map(s=>`<button class="v9-university" onclick="v9OpenUniversity('${s.id}')"><span class="v9-school-mark">${E(s.name.slice(0,1))}</span><span class="v9-grow"><b>${E(s.name)}</b><small>${E(schoolMeta(s))}</small><span class="v9-library-caption">${s.colleges.length?s.colleges.length+' 个已整理学院 · ':''}${s.noticeCount||0} 条招生通知</span></span><span class="v9-arrow">›</span></button>`).join(''):empty('暂无符合条件的院校','调整院校类型或城市。','重置筛选',"v9Reset('library')")}
       ${list.length>libraryLimit?`<button class="v11-load-more" onclick="v9MoreLibrary()">加载更多 <span>已显示 ${libraryLimit} / ${list.length}</span></button>`:''}
       <p class="v9-footnote">城市依教育部学校所在地整理，多校区以学校官网为准。其他院校信息请以官网为准。</p>${credits()}</div>`;
+  }
+  const experienceCover=item=>{
+    const text=[item.title,item.direction,(item.tags||[]).join(' ')].join(' ');
+    if(/夏令营|活动|入营/.test(text))return 'summer-camp';
+    if(/面试/.test(text))return 'interview';
+    if(/材料|简历|个人陈述|证明/.test(item.title))return 'materials-desk';
+    if(/科研|实验|竞赛|论文/.test(text))return 'research-lab';
+    if(/材料|简历|个人陈述|证明/.test(text))return 'materials-desk';
+    if(/讲座|经验分享|流程/.test(text))return 'experience-talk';
+    return 'campus-gate';
+  };
+  const experienceCategories=['全部','材料准备','夏令营','预推免','面试经验','科研竞赛'];
+  function experienceFeedPage(){
+    const all=window.__TLV6?.getExperienceCases?.()||[];
+    const q=experienceQuery.trim().toLowerCase();
+    const list=all.filter(item=>{
+      const hay=[item.title,item.direction,item.stage,item.q,item.a,...(item.tags||[])].join(' ').toLowerCase();
+      const category=experienceCategory==='全部'||(experienceCategory==='材料准备'?/材料|简历|证明|个人陈述/.test(hay):experienceCategory==='夏令营'?/夏令营|入营/.test(hay):experienceCategory==='预推免'?/预推免|推免|申请前/.test(hay):experienceCategory==='面试经验'?/面试/.test(hay):/科研|竞赛|论文|实验/.test(hay));
+      return category&&(!q||hay.includes(q));
+    });
+    const cards=list.map(item=>{
+      const cover=experienceCover(item),opened=experienceOpen===item.id;
+      const badge=item.sourceUrl?'官方整理':'准备建议';
+      const source=item.sourceUrl?link(item.sourceUrl,'查看官方来源'):'';
+      const detail=opened?`<div class="v9-exp-detail"><b>内容摘要</b><p>${E(item.a||item.q||'请结合目标院校当年要求核对。')}</p><small>${E(item.source||'通用准备建议，请结合自身经历使用。')}</small>${source}</div>`:'';
+      return `<article class="v9-exp-card ${opened?'is-open':''}"><button type="button" class="v9-exp-open" aria-expanded="${opened}" data-id="${E(item.id)}" onclick="v9ToggleExperience(this.dataset.id)"><span class="v9-exp-image"><img src="assets/experience-covers/${cover}.webp" alt="${E(item.direction||'保研经验')}主题配图" loading="lazy"><span class="v9-exp-badge">${badge}</span></span><span class="v9-exp-copy"><b>${E(item.title)}</b><small>${E(item.direction||item.stage||'保研经验')}</small></span></button>${detail}</article>`;
+    }).join('');
+    return schoolTabs('experience')+`<div class="page v9-page v9-experience-page"><form class="v9-exp-search" onsubmit="v9SearchExperience(event)"><span aria-hidden="true">⌕</span><input name="q" type="search" maxlength="80" value="${E(experienceQuery)}" placeholder="搜索保研经验、夏令营、面试" aria-label="搜索保研经验"><button type="submit" aria-label="搜索">搜索</button></form><nav class="v9-exp-filters" aria-label="经验分类">${experienceCategories.map(category=>`<button type="button" class="${experienceCategory===category?'active':''}" aria-pressed="${experienceCategory===category}" onclick="v9ExperienceCategory('${category}')">${category}</button>`).join('')}</nav><div class="v9-exp-results"><b>${q?'搜索结果':'精选经验'}</b><span>${list.length} 条</span></div>${list.length?`<div class="v9-exp-grid">${cards}</div>`:`<div class="v9-empty"><b>暂时没有找到相关经验</b><p>试试其他关键词或切换分类。</p><button type="button" onclick="v9ResetExperience()">查看全部经验</button></div>`}<p class="v9-footnote">${all.some(item=>item.sourceUrl)?'历史批次仅供参考。':'当前展示示例和通用准备建议。'}具体申请条件以目标院校当年官方通知为准。</p></div>`;
   }
   function universityPage(id,collegeId){
     const s=schools.find(s=>s.id===id);if(!s)return empty('未找到院校','请返回院校库重新选择。','返回院校库',"v9SchoolTab('library')");
@@ -85,6 +114,7 @@
   PAGES.school=function(){
     const p=parts(),mode=p[1]||S.schoolView||'notices';
     if(mode==='library')return libraryPage();
+    if(mode==='experience')return experienceFeedPage();
     if(mode==='university')return universityPage(p[2]);
     if(mode==='college')return universityPage(p[2],p[3]);
     if(mode==='major')return majorPage(p[2],p[3]==='preview');
@@ -118,7 +148,19 @@
   const previousBack=back;
   back=function(){const p=parts();if(p[0]==='provider'&&providerReturn){const path=providerReturn;providerReturn='';go(path);return;}
     if(p[0]==='school'&&['university','college','major'].includes(p[1])){if(p[1]==='college'){v9OpenUniversity(p[2]);return;}if(p[1]==='major'){const info=programmeInfo(p[2]);if(info){v9OpenCollege(info.school.id,info.college.id);return;}}v9SchoolTab('library');return;}previousBack();};
-  window.v9SchoolTab=function(key){S.schoolView=key;programmeQuery='';route('school/'+key);};
+  window.v9SchoolTab=function(key){if(!['notices','library','experience'].includes(key))key='notices';S.schoolView=key;programmeQuery='';route('school/'+key);};
+  window.v9SearchExperience=function(event){event.preventDefault();experienceQuery=String(event.target.elements.q.value||'').trim().slice(0,80);experienceOpen='';render();};
+  window.v9ExperienceCategory=function(category){if(!experienceCategories.includes(category))return;experienceCategory=category;experienceOpen='';render();};
+  window.v9ToggleExperience=function(id){
+    const app=document.getElementById('app'),top=app.scrollTop;
+    experienceOpen=experienceOpen===id?'':id;
+    render();
+    app.scrollTop=top;
+    const button=Array.from(app.querySelectorAll('.v9-exp-open')).find(el=>el.dataset.id===id);
+    button?.focus({preventScroll:true});
+    button?.closest('.v9-exp-card')?.scrollIntoView({block:'nearest'});
+  };
+  window.v9ResetExperience=function(){experienceQuery='';experienceCategory='全部';experienceOpen='';render();};
   window.v9Filter=function(scope,key,value){if(!filters[scope]||!(key in filters[scope]))return;filters[scope][key]=value;render();};
   window.v9Reset=function(scope){newsLimit=40;libraryLimit=40;if(scope==='providers'){window.tlMarketReset?.();return;}else if(scope==='library')Object.assign(filters.library,{type:'全部',city:'全部'});else Object.assign(filters.news,{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:''});render();};
   function showMore(kind){const app=document.getElementById('app'),scroll=app.scrollTop;if(kind==='news')newsLimit+=40;else libraryLimit+=40;render();document.getElementById('app').scrollTop=scroll;}

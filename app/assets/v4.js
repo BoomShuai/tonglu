@@ -6,7 +6,7 @@
   var T = window.__TL;
   var E = function (s) { return escapeTL(s == null ? "" : String(s)); };
   var $ = function (id) { return document.getElementById(id); };
-  var save = function () { try { localStorage.setItem(V4K, JSON.stringify(V4S)); } catch (e) { } };
+  var save = function () { try { localStorage.setItem(V4K, JSON.stringify(V4S)); return true; } catch (e) { return false; } };
 
   /* ---------------- 1. 本地补充档案 ---------------- */
   var V4K = "tonglu-v4-supplement";

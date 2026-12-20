@@ -182,3 +182,108 @@ body[data-chat-home="yes"] #app .tl-v3-home{flex:1;display:flex;flex-direction:c
 .tl-mentor-detail-dl dt{color:#8e809c;font-weight:650}
 .tl-mentor-detail-dl dd{margin:0;color:#4d3b61;overflow-wrap:anywhere}
 .tl-mentor-detail-dl dd.is-empty{color:#b0a4ba}
+
+/* Student conversation only: keep the existing page, theme, navigation and other chat views. */
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-chatlog {
+  min-height: 0;
+  gap: 12px;
+  padding: 12px 2px;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v2-msg {
+  max-width: 88%;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  border-radius: 14px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v2-msg.mine {
+  align-self: flex-end;
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+  border-bottom-right-radius: 5px;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v2-msg.bot {
+  align-self: flex-start;
+  background: var(--brand-soft);
+  background: color-mix(in srgb, var(--card) 55%, var(--brand-soft));
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 5px;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice {
+  white-space: normal;
+}
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice p + p,
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-list + p {
+  margin-top: 8px;
+}
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-list,
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-details ul {
+  margin: 8px 0;
+  padding-inline-start: 1.35em;
+}
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-list li + li,
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-details li + li {
+  margin-top: 4px;
+}
+.tl-v3-ai[data-student-conversation="yes"] .tl-chat-advice-details summary {
+  min-height: 44px;
+  padding-block: 10px;
+  font-size: 14px;
+  color: var(--brand-3);
+  cursor: pointer;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-next {
+  gap: 8px;
+  margin: -4px 0 0;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-next button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--brand-3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  white-space: normal;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-form {
+  gap: 6px;
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-form textarea {
+  font-size: 16px;
+  min-height: 48px;
+  line-height: 1.5;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-form textarea::placeholder {
+  color: var(--ink-2);
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-send-btn {
+  width: 44px;
+  height: 44px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 20px;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] .tl-v3-send-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] :is(button,summary):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+html[data-theme="dark"] body[data-role="student"] .tl-v3-ai[data-student-conversation="yes"] :is(.tl-v2-msg.mine,.tl-v3-send-btn) {
+  background: var(--brand-3);
+}
+html[data-theme="dark"] .tl-v3-ai[data-student-conversation="yes"] :is(.tl-chat-advice-details summary,.tl-v3-next button) {
+  color: var(--ink);
+}

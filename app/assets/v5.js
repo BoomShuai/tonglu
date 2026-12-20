@@ -159,7 +159,8 @@
   }
   function studentField(id){
     const label=CFG.student.find(x=>x[0]===id)[1], value=state.student.fields[id]||'';
-    const attrs=' id="v5-student-'+id+'" name="'+id+'" oninput="v5KeepField(\''+id+'\',this.value)"';
+    const help=id==='contest'?'例如：奖项名称、级别、时间与个人角色。':'';
+    const attrs=' id="v5-student-'+id+'" name="'+id+'" oninput="v5KeepField(\''+id+'\',this.value)"'+(help?' aria-describedby="v5-help-'+id+'"':'');
     const choices={grade:['','大一','大二','大三','大四','大五'],degree:['未定','学硕','专硕'],cross:['考虑中','否','是']};
     const placeholders={name:'你的姓名或昵称',school:'本科就读院校',major:'本科专业',rank:'例如：8/120 或 GPA 3.8/4.0',goals:'例如：保研申请、科研提升',targetSchool:'例如：东南大学，或城市、院校偏好',targetMajor:'希望申请的专业',direction:'感兴趣的研究方向',contest:'奖项名称、级别、时间与个人角色',research:'项目内容、个人贡献与成果'};
     let control;
@@ -167,14 +168,15 @@
       const options=choices[id].includes(value)?choices[id]:['',value,...choices[id].filter(Boolean)];
       control='<select'+attrs+'>'+options.map(v=>'<option value="'+E(v)+'"'+(v===value?' selected':'')+'>'+E(v||'请选择')+'</option>').join('')+'</select>';
     }else if(large.has(id)){
-      control='<textarea'+attrs+' rows="'+(id==='goals'?2:7)+'" maxlength="'+(id==='research'||id==='contest'?2000:500)+'" placeholder="'+E(placeholders[id]||'')+'">'+E(value)+'</textarea>';
+      control='<textarea'+attrs+' rows="'+(id==='goals'?2:7)+'" maxlength="'+(id==='research'||id==='contest'?2000:500)+'" placeholder="'+E(help?'':placeholders[id]||'')+'">'+E(value)+'</textarea>';
     }else{
       control='<input'+attrs+' maxlength="150"'+(id==='name'?' autocomplete="name"':'')+' value="'+E(value)+'" placeholder="'+E(placeholders[id]||'')+'">';
     }
-    return '<label class="v5-field"><span>'+E(label)+'</span>'+control+'</label>';
+    const needed=['grade','goals'].includes(id);
+    const mark=['school','major'].includes(id)?' <small class="tl-profile-optional">（至少填一项）</small>':needed?' <b class="tl-profile-required" aria-label="个性化规划所需">*</b>':(['name'].includes(id)?' <small class="tl-profile-optional">（选填）</small>':'');
+    return '<div class="v5-field"><label for="v5-student-'+id+'">'+E(label)+mark+'</label>'+control+(help?'<small class="tl-profile-help" id="v5-help-'+id+'">'+E(help)+'</small>':'')+'</div>';
   }
   const RESUME_ACCEPT='.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown';
-  let lastStudentStep=0;
   function isUploadLanding(){
     const seg=location.hash.split('/')[2]||'';
     return !seg||seg==='upload';
@@ -194,17 +196,22 @@
   function studentIntake(){
     if(isUploadLanding())return studentUploadLanding();
     const s=state.student, index=studentStep(), card=STUDENT_CARDS[index];
-    const direction=index<lastStudentStep?'back':'forward';lastStudentStep=index;
     const busy=uploading.student;
     const hasOk=s.files.some(f=>f.ok);
     const steps=window.TongluRegistration.stepper(STUDENT_CARDS,index,'v5GoStep');
     const resumeBar=index===0?window.TongluRegistration.resumeBar('student',hasOk,state.student.text):'';
-    return '<div class="page tl-v2-page v5-student-intake tl-registration tl-reg-wizard" id="v5-intake">'+steps+
-      '<section class="v5-step-panel tl-reg-panel" data-direction="'+direction+'">'+window.TongluRegistration.heading(index===0&&T.bg.raw?'修改个人情况':card.title,index,index===0?'填写基本情况，完成后可获得针对性的规划与推荐。':card.hint)+resumeBar+
-      '<form id="v5-student-form" onsubmit="v5SubmitStudent(event)"><section class="v5-step-fields tl-reg-fields" id="v5-student-manual-fields" aria-label="'+card.title+'">'+card.fields.map(studentField).join('')+'</section>'+
-      '<div class="v5-wizard-actions tl-reg-actions">'+'<button type="button" class="v5-btn v5-wizard-back tl-reg-secondary" onclick="'+(index>0?'v5GoStep('+(index-1)+')':"go(\'#/profile\')")+'">上一步</button>'+
-      '<button type="submit" class="v5-btn v5-primary v5-student-continue tl-reg-primary"'+(busy?' disabled':'')+'>'+(index===3?'保存并进入同路':'下一步')+' <span aria-hidden="true">→</span></button></div></form>'+
-      (index===0?'<p class="v5-student-privacy">填写内容自动保存为草稿。</p>':'')+'</section></div>';
+    const group=(title,ids)=>'<section class="v5-step-fields tl-reg-fields" aria-label="'+title+'"><h2 class="tl-profile-group-title">'+title+'</h2>'+ids.map(studentField).join('')+'</section>';
+    const fields=index===1?group('当前院校',card.fields.slice(0,3))+group('目标院校（意向）',card.fields.slice(3)):
+      '<section class="v5-step-fields tl-reg-fields" aria-label="'+card.title+'">'+card.fields.map(studentField).join('')+'</section>';
+    return '<div class="page tl-v2-page v5-student-intake tl-registration tl-reg-wizard tl-student-wizard" id="v5-intake">'+
+      '<form id="v5-student-form" onsubmit="v5SubmitStudent(event)"><div class="tl-profile-scroll">'+steps+
+      '<section class="v5-step-panel tl-reg-panel">'+window.TongluRegistration.heading(index===0&&T.bg.raw?'修改个人情况':card.title,index,index===0?'填写基本情况，完成后可获得针对性的规划与推荐。':card.hint)+
+      (index===0?'<p class="tl-profile-help"><b class="tl-profile-required">*</b> 为个性化规划所需，其他可选填。</p>':'')+resumeBar+
+      '<div id="v5-student-manual-fields">'+fields+'</div>'+
+      (index===0?'<p class="v5-student-privacy">填写内容自动保存为草稿。</p>':'')+
+      '</section></div><div class="tl-profile-footer"><p id="v5-save-status" role="status" aria-live="polite"></p>'+
+      '<div class="v5-wizard-actions tl-reg-actions"><button type="button" class="v5-btn v5-wizard-back tl-reg-secondary" onclick="'+(index>0?'v5GoStep('+(index-1)+')':"go('#/profile')")+'">'+(index===3?'返回修改':'上一步')+'</button>'+
+      '<button type="submit" class="v5-btn v5-primary v5-student-continue tl-reg-primary"'+(busy?' disabled':'')+'>'+(index===3?'保存并进入同路':'下一步')+' <span aria-hidden="true">→</span></button></div></div></form></div>';
   }
   window.v5OpenResumeAssist=function(){go('#/profile');};
   window.v5ShowManualStudentFields=function(){
@@ -229,10 +236,11 @@
     state.student.fields[id]=clip(value,id==='research'||id==='contest'?2000:500);
     state.student.edited=Array.from(new Set([...(state.student.edited||[]),id]));
     state.student.confirmed=false;persist();
+    const status=$('v5-save-status');if(status)status.textContent='';
     const card=STUDENT_CARDS.find(x=>x.fields.includes(id));
     const summary=$('v5-summary-'+card.id);if(summary)summary.textContent=studentSummary(card);
   };
-  window.v5SubmitStudent=function(event){event.preventDefault();if(uploading.student)return;if(studentStep()<3){v5GoStep(studentStep()+1);return;}if(v5Confirm('student'))go('#/home');};
+  window.v5SubmitStudent=function(event){event.preventDefault();if(uploading.student)return;if(studentStep()<3){v5GoStep(studentStep()+1);return;}if(v5Confirm('student')){go('#/home');}else{const status=$('v5-save-status');if(status)status.textContent='未完成保存，请检查填写内容或设备存储后重试。';}};
   window.v5ImportStudentText=function(text){
     if(state.student.text.trim()&&state.student.text.trim()!==text.trim()&&!confirm('用对话内容更新简历文字草稿吗？资料卡中手动修改的字段会保留。'))return;
     state.student.text=clip(text,12000);v5Analyze('student');
@@ -291,7 +299,7 @@
     if(k!=='student'&&!state[k].preview)return;
     CFG[k].forEach(([id])=>{const el=$('v5-'+k+'-'+id);if(el)state[k].fields[id]=clip(el.value,id==='research'||id==='contest'?2000:500);});
     if(k==='mentor'&&$('v5-mentor-intro'))state.mentor.intro=clip($('v5-mentor-intro').value,600);
-    persist();
+    return persist();
   }
   window.v5KeepText=function(k,value){if(!state[k])return;const changed=state[k].text!==clip(value,12000);state[k].text=clip(value,12000);if(changed&&state[k].preview){state[k].preview=false;const el=document.querySelector('.v5-preview');if(el)el.remove();}persist();};
   window.v5RemoveFile=function(k,i){
@@ -330,7 +338,6 @@
           row.status='已识别 '+(res.pages?res.pages+' 页 · ':'')+res.text.replace(/\s/g,'').length+' 字'+(res.ocrPages?' · 扫描页文字已提取':'');
           row.ok=true;row.err=false;row.chars=res.text.replace(/\s/g,'').length;row.kind=res.kind;
           state[k].text=clip(k==='student'?res.text:[state[k].text,res.text].filter(Boolean).join('\n'),50000);
-          if(k==='student')state[k].edited=[];
           read++;
           v5Analyze(k,{silent:true,replace:k==='student'});
           if(k==='mentor'&&typeof window.tlV8ApplyParsedMentor==='function')window.tlV8ApplyParsedMentor(true);
@@ -394,26 +401,37 @@
     persist();render();toast('已根据填写事实整理介绍草稿');
   };
   window.v5Confirm=function(k){
-    syncFields(k);const f=state[k].fields||{};
+    const draftSaved=syncFields(k);const f=state[k].fields||{};
     if(k==='student'){
+      if(!draftSaved)return false;
       const bg=T.bg;
       const pieces=[f.name?'姓名：'+f.name:'',f.school?'本科院校：'+f.school:'',f.major?'本科专业：'+f.major:'',f.grade?'当前年级：'+f.grade:'',f.rank?'成绩排名：'+f.rank:'',f.research?'科研经历：'+f.research:'',f.contest?'竞赛经历：'+f.contest:'',f.goals?'目标与诉求：'+f.goals:'',f.targetSchool?'目标院校：'+f.targetSchool:'',f.targetMajor?'目标专业：'+f.targetMajor:'',f.direction?'研究方向：'+f.direction:''].filter(Boolean);
       if(!pieces.length){toast('请至少确认一项个人背景信息');return;}
+      const st=V4.state.targets;
+      const oldBG={...bg},oldTargets={...st},oldConfirmed=state.student.confirmed;
+      const keys=['tonglu-v3-student-bg','tonglu-v4-supplement',STORE];
+      let previous;
+      try{previous=keys.map(key=>localStorage.getItem(key));}catch(e){toast('无法读取设备存储，请重试');return false;}
+      const rollback=()=>{
+        Object.assign(bg,oldBG);Object.assign(st,oldTargets);state.student.confirmed=oldConfirmed;
+        keys.forEach((key,i)=>{try{if(previous[i]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[i]);}catch(e){}});
+        toast('保存未完成，已填写内容仍保留，请重试');return false;
+      };
       bg.raw=clip(pieces.join('；'),6000);
       bg.name=clip(f.name,150);
       const grades=['大一','大二','大三','大四','大五'];bg.grade=grades.includes(f.grade)?f.grade:'';
       bg.goals=['保研','竞赛','科研','学业'].filter(x=>(f.goals||'').includes(x));
       bg.confirmed=!!(f.school||f.major)&&!!bg.grade&&bg.goals.length>0&&T.hasBackground(bg.raw);
       bg.updatedAt=new Date().toISOString();
-      if(!T.persistBG()){return;}
-      const st=V4.state.targets;
+      if(!T.persistBG())return rollback();
       st.undergrad=clip(f.major,40);
       st.major=clip(f.targetMajor,40);
       st.schools=clip(f.targetSchool,150);
       st.direction=clip(f.direction,40);
       st.degree=f.degree||'未定';st.cross=f.cross||'考虑中';
-      V4.persist();
-      state.student.confirmed=true;persist();render();
+      if(V4.persist()===false)return rollback();
+      state.student.confirmed=true;if(!persist())return rollback();
+      render();
       toast(bg.confirmed?'个人资料已保存，可以查看建议与行动计划':'草稿已保存，补充年级与目标后可解锁个性化内容');
     } else {
       const basic={name:clip(f.name,120),school:clip(f.school,120),major:clip(f.major,120),destination:clip(f.destination,120),services:clip(f.services,120),bio:clip([f.achievements,f.experience].filter(Boolean).join('；'),300)};

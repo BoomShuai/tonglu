@@ -90,8 +90,10 @@
   }
   function adviceReply(){
     const g=bgGaps();
-    const lines=g.map((x,i)=>`${'①②③'[i]} ${x[0]}：${x[1]}`);
-    return {text:`结合你目前的档案（${studentBG.grade} · ${studentBG.goals.join(' / ')}），建议优先推进这三件事：\n${lines.join('\n')}\n具体节奏可以结合目标院校的申请要求调整。`,
+    const intro=`建议优先关注（${studentBG.grade} · ${studentBG.goals.join(' / ')}）：`;
+    const note='具体节奏可以结合目标院校的申请要求调整。';
+    const lines=g.map((x,i)=>`${g.length>1?'①②③'[i]+' ':''}${x[0]}：${x[1]}`);
+    return {text:[intro,...lines,note].join('\n'),advice:{intro,items:g,note},
       card:nextChips([['看我的成长规划',"go('#/me')"],['看院校资讯',"go('#/school')"]])};
   }
   function confirmedReply(value){
@@ -106,7 +108,7 @@
       card:nextChips([['打开院校资讯',"go('#/school')"],['看我的投递记录',"go('#/school')"]])};
     if(ASK_PEOPLE.test(v))return {text:'这几位是结合你的背景方向推荐的服务者，点开可查看履历、服务内容与可预约情况。',card:recCardHtml(false)};
     if(ASK_ADVICE.test(v))return adviceReply();
-    if(hasBackground(studentBG.raw)&&studentBG.confirmed)return {text:'已记下这部分补充。如果想看下一步的准备重点，可以直接点下方快捷问题。',
+    if(hasBackground(studentBG.raw)&&studentBG.confirmed)return {text:'已记录补充信息。可继续询问下一步准备重点。',
       card:nextChips([['我现在最该补什么',"tlStart('我现在最该补什么？')"],['看我的成长规划',"go('#/me')"]])};
     return {text:'档案已更新，以下是与你方向相近的服务者，有新经历也可以随时补充。',card:recCardHtml(false)};
   }
@@ -132,8 +134,19 @@
     studentBG.updatedAt=new Date().toISOString();persistBG();
     return inferNextQuestion(value);
   }
+  // 仅调整学生首页对话的展示；建议仍来自原有 bgGaps()，完整正文仍保存在消息中。
+  function studentAdviceHtml(m){
+    const {intro,items,note}=m.advice;
+    if(items.length===1)return `<p>${H(intro)}</p><p><strong>${H(items[0][0])}</strong>：${H(items[0][1])}</p><p>${H(note)}</p>`;
+    return `<p>${H(intro)}</p><ol class="tl-chat-advice-list">${items.map(x=>`<li>${H(x[0])}</li>`).join('')}</ol><details class="tl-chat-advice-details"><summary>查看详细建议</summary><ul>${items.map(x=>`<li><strong>${H(x[0])}</strong>：${H(x[1])}</li>`).join('')}</ul></details><p>${H(note)}</p>`;
+  }
   function aiMessagesHtml(){
-    return messages.slice(-18).map(m=>`<div class="tl-v2-msg ${m.who==='me'?'mine':'bot'}">${H(m.text)}</div>${m.card||''}`).join('');
+    return messages.slice(-18).map(m=>{
+      const mine=m.who==='me';
+      const structured=role==='student'&&!mine&&m.advice;
+      const label=role==='student'?` role="group" aria-label="${mine?'你的消息':'同路回复'}"`:'';
+      return `<div class="tl-v2-msg ${mine?'mine':'bot'}${structured?' tl-chat-advice':''}"${label}>${structured?studentAdviceHtml(m):H(m.text)}</div>${m.card||''}`;
+    }).join('');
   }
   function profileConfirmInline(){
     if(role!=='student')return '';
@@ -189,15 +202,16 @@
     const isGuest=role==='guest';const isMentor=role==='mentor';
     const isStudent=role==='student';
     const ready=profileReady();
-    return `<section class="tl-v3-ai">
+    const inStudentConversation=isStudent&&messages.length>0;
+    return `<section class="tl-v3-ai"${inStudentConversation?' data-student-conversation="yes"':''}>
       <div class="tl-v3-chatlog" id="tl-v2-chat" aria-live="polite">${messages.length?aiMessagesHtml():`<div class="tl-v3-welcome"><h1 aria-label="你好，欢迎来到同路">${Array.from('你好，欢迎来到同路').map((char,i)=>`<span class="tl-welcome-char" aria-hidden="true" style="--char:${i}">${char}</span>`).join('')}</h1></div>`}</div>
       ${messages.length&&!studentBG.confirmed?profileConfirmInline():''}
       ${homeQuickList()}
       <form class="tl-v3-form" onsubmit="sendTongluChat(event)">
-        <textarea id="tl-v2-chat-input" maxlength="800" rows="2" aria-label="输入你的问题" placeholder="${isGuest?'了解保研流程…':isMentor?'询问服务规划…':''}" required></textarea>
+        <textarea id="tl-v2-chat-input" maxlength="800" rows="2" aria-label="输入你的问题" placeholder="${isGuest?'了解保研流程…':isMentor?'询问服务规划…':inStudentConversation?'输入你的问题…':''}" required></textarea>
         <div class="tl-v3-form-bar">
           <div class="tl-v3-form-tools">${isStudent?`<button type="button" class="tl-v3-tool-btn" onclick="go('${ready?'#/profile/basic':'#/profile'}')">＋ ${ready?'修改资料':'上传简历'}</button><button type="button" class="tl-v3-tool-btn" onclick="openStudentDemand()">发布需求</button>`:''}</div>
-          <button type="submit" class="tl-v3-send-btn" aria-label="发送">↑</button>
+          <button type="submit" class="tl-v3-send-btn" aria-label="发送"${inStudentConversation&&chatBusy?' disabled':''}>↑</button>
         </div>
       </form>
     </section>`;
@@ -647,6 +661,7 @@
   // The original script's hashchange listener invokes the reassigned render binding.
   window.selectTongluRole=function (r){if(!['student','mentor'].includes(r))return;messages.length=0;chatSerial+=1;chatBusy=false;goRole(r);};
   window.tlStart=function(text){
+    if(role==='student'&&chatBusy){toast('上一条回复正在整理，请稍后再试');return;}
     const field=document.getElementById('tl-v2-chat-input');if(!field)return;
     field.value=String(text||'').slice(0,800);
     const form=field.closest('form');
@@ -674,8 +689,30 @@
     field.value='';chatBusy=true;
     const serial=++chatSerial;
     document.querySelector('.tl-v3-quick-list')?.remove();
-    const log=document.getElementById('tl-v2-chat');if(log){log.innerHTML=aiMessagesHtml();log.scrollTop=log.scrollHeight;}
-    setTimeout(()=>{if(serial!==chatSerial||role!==currentRole)return;stripRecCards();const last=messages[messages.length-1];last.text=reply.text;if(reply.card)last.card=reply.card;chatBusy=false;render();const c=document.getElementById('tl-v2-chat');if(c)c.scrollTop=c.scrollHeight;},440);
+    const log=document.getElementById('tl-v2-chat');
+    if(log){
+      if(currentRole==='student'){
+        log.closest('.tl-v3-ai')?.setAttribute('data-student-conversation','yes');
+        field.placeholder='输入你的问题…';
+        const send=field.form?.querySelector('.tl-v3-send-btn');
+        if(send){const focused=document.activeElement===send;send.disabled=true;if(focused)field.focus({preventScroll:true});}
+      }
+      log.innerHTML=aiMessagesHtml();log.scrollTop=log.scrollHeight;
+    }
+    setTimeout(()=>{
+      if(serial!==chatSerial||role!==currentRole)return;
+      stripRecCards();const last=messages[messages.length-1];last.text=reply.text;
+      if(reply.card)last.card=reply.card;
+      if(reply.advice)last.advice=reply.advice;
+      chatBusy=false;
+      // 原有整页 render 会替换输入框；保留等待期间键入的下一条草稿及输入焦点。
+      const activeField=currentRole==='student'?document.getElementById('tl-v2-chat-input'):null;
+      const draft=activeField?{value:activeField.value,start:activeField.selectionStart,end:activeField.selectionEnd,focused:document.activeElement===activeField}:null;
+      render();
+      const newField=draft?document.getElementById('tl-v2-chat-input'):null;
+      if(newField){newField.value=draft.value;if(draft.focused)newField.focus({preventScroll:true});newField.setSelectionRange(draft.start,draft.end);}
+      const c=document.getElementById('tl-v2-chat');if(c)c.scrollTop=c.scrollHeight;
+    },440);
   };
     window.setMentorDemandFilter=function(v){mentorFilter=v;render();};
   window.showTongluDemand=function(id){const d=DEMAND.find(x=>x.id===id);if(!d)return;toast(`${d.major}：${d.about}`);};
