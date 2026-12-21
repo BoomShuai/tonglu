@@ -372,8 +372,14 @@
     </section>`;
   }
 
+  function savedMentorList() {
+    if (Array.isArray(window.__TL?.savedMentors)) return window.__TL.savedMentors;
+    if (typeof TL !== 'undefined' && Array.isArray(TL?.savedMentors)) return TL.savedMentors;
+    if (Array.isArray(window.TL?.savedMentors)) return window.TL.savedMentors;
+    return [];
+  }
   function favFloatingButton() {
-    const savedMentors = Array.isArray(window.TL?.savedMentors) ? window.TL.savedMentors.length : 0;
+    const savedMentors = savedMentorList().length;
     const savedComps = window.TongluV12?.savedCompetitions?.()?.length || 0;
     const total = savedMentors + savedComps;
     return `<button type="button" class="tl-fav-fab" aria-label="打开我的收藏夹浮窗" title="我的收藏夹" onclick="tlOpenFavDrawer()"><span aria-hidden="true">♥</span>${total > 0 ? `<em>${total > 99 ? '99+' : total}</em>` : ''}</button>`;
@@ -401,7 +407,7 @@
 
     // 栏目 3：规划师（横向人选卡片，对应图 06）
     if (filter.mode === 'providers') {
-      const people = store.providers({ includeAll: true, includeIds: saved ? (window.TL?.savedMentors || []) : [] })
+      const people = store.providers({ includeAll: true, includeIds: saved ? savedMentorList() : [] })
         .filter(p => (!saved || isMentorSaved(p.id))
           && (filter.category === 'all' || p.categories.includes(filter.category))
           && (filter.discipline === '全部' || p.disciplines.includes(filter.discipline))
@@ -1274,7 +1280,7 @@
   };
   window.tlOpenFavDrawer = function () {
     document.getElementById('tl-fav-drawer-modal')?.remove();
-    const savedMentorIds = Array.isArray(window.TL?.savedMentors) ? window.TL.savedMentors : [];
+    const savedMentorIds = savedMentorList();
     const savedPeople = store.providers({ includeIds: savedMentorIds, includeAll: true }).filter(p => savedMentorIds.includes(p.id));
     const savedSkus = store.skus().filter(x => !x.example && x.status === 'on_shelf' && savedMentorIds.includes(x.providerId));
     const savedCompIds = window.TongluV12?.savedCompetitions?.() || [];

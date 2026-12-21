@@ -210,7 +210,7 @@
 
     const savedCount = mentor()
       ? (store.peerFavorites ? store.peerFavorites().length : 0)
-      : ((window.TL?.savedMentors || []).length);
+      : (Array.isArray(window.__TL?.savedMentors) ? window.__TL.savedMentors.length : (typeof TL !== 'undefined' && Array.isArray(TL?.savedMentors) ? TL.savedMentors.length : ((window.TL?.savedMentors || []).length)));
     const savedBar = `<button type="button" class="tl-msg-saved-bar" onclick="${mentor() ? "go('#/mentorPeers')" : "tlOpenSavedProviders()"}">
       <span>★ ${mentor() ? `已收藏同行 ${savedCount} 人` : `已收藏服务者 ${savedCount} 人`}</span>
       <small>查看全部 ›</small>
