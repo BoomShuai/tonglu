@@ -4,7 +4,7 @@
   const params=new URLSearchParams(location.search);
   if(params.get('empty')==='1'||params.get('preview')==='0')return;
   if(window.TongluPreview)return;
-  const prefix='tonglu-sample-v4:',local=window.localStorage,session=window.sessionStorage;
+  const prefix='tonglu-sample-v5:',local=window.localStorage,session=window.sessionStorage;
   const descriptors={local:Object.getOwnPropertyDescriptor(window,'localStorage'),session:Object.getOwnPropertyDescriptor(window,'sessionStorage')};
   function scoped(native){
     const keys=()=>Array.from({length:native.length},(_,i)=>native.key(i)).filter(k=>k?.startsWith(prefix));
@@ -106,7 +106,7 @@
         qualifications:p.qualifications,showSchoolPublicly:p.showSchoolPublicly,
         summerCamp:p.summerCamp,preAdmission:p.preAdmission,
         competitionIds:p.competitionIds,competitionTracks:p.competitionTracks,
-        personalAwards:p.personalAwards,studentAwardCases:p.studentAwardCases,projectShowcase:p.projectShowcase,
+        personalAwards:p.personalAwards,studentAwardCases:p.studentAwardCases,projectShowcase:p.projectShowcase,achievements:p.projectShowcase||p.summerCamp||'',
         verifications:p.verifications,...(p.verification?{verification:p.verification}:{}),
         bio:'围绕项目经历、申请材料和竞赛备赛提供具体建议，帮助学生建立可执行的准备计划。',
         educationProof:{name:'学历材料.txt',size:0},identityProof:{name:'身份核验件.txt',size:0},certFiles:[],registered:true
@@ -132,7 +132,10 @@
       providerType:businessLine==='competition'?'竞赛辅导教练':'申请经验前辈',
       providerBrief:people[p].showSchoolPublicly?(people[p].major+' · '+people[p].focus):people[p].focus,
       businessLine,competitionIds,milestonesTemplate,
-      title,subtitle,category:categories[c][0],categoryLabel:categories[c][1],discipline:people[p].discipline,
+      title,subtitle,
+      deliveryContent:i===0?'1. 简历逐段批注文档（标出项目贡献、指标量化与排版问题）\n2. 30 分钟线上语音梳理，对齐目标院校关注重点\n3. 针对性修改建议清单与下一轮迭代检查项':(i===6?'1. 赛题拆解与三人分工路线图\n2. 两套国赛真题代码与模型复盘批注\n3. 论文结构与灵敏度分析图表检查清单':''),
+      purchaseNotes:i===0?'请提前准备一页 PDF/DOCX 简历初稿及课程/科研项目简介；服务仅围绕真实经历提供结构梳理与表达反馈，不编造项目，不承诺入营或录取结果。':(i===6?'支持一次性支付全款、按 3 阶段交付验收释放；仅提供方法训练与论文结构反馈，由参赛团队独立完成赛题，不承诺获奖结果。':''),
+      category:categories[c][0],categoryLabel:categories[c][1],discipline:people[p].discipline,
       tags:[categories[c][1],people[p].discipline],price,capacityLeft,status:i===11?'off_shelf':'on_shelf',
       deliveryCycle:c===1?'预约后完成，次日提供复盘':'沟通后 3 日内',
       serviceMode:c===1?'线上模拟 + 复盘清单':'线上沟通 + 文档批注',

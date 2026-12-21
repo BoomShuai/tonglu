@@ -213,9 +213,12 @@
     if (input.id && (!current || current.providerId !== a.mentorId)) throw new Error('只能管理自己发布的商品');
     const cat = categories.find(x => x.id === input.category), p = profile();
     const title = String(input.title || '').trim(), subtitle = String(input.subtitle || '').trim();
+    const optionalText = key => String(input[key] ?? current?.[key] ?? '').trim();
+    const deliveryContent = optionalText('deliveryContent'), purchaseNotes = optionalText('purchaseNotes');
+    if (deliveryContent.length > 1000 || purchaseNotes.length > 1000) throw new Error('交付内容与购买须知各不得超过1000字');
     const price = Number(input.price), capacityLeft = Number(input.capacityLeft);
     if (!cat || !disciplines.includes(input.discipline) || title.length < 4 || title.length > 60 || subtitle.length < 8 || subtitle.length > 500 || !String(input.price).trim() || !Number.isFinite(price) || price < 0 || price > 100000 || !String(input.capacityLeft).trim() || !Number.isInteger(capacityLeft) || capacityLeft < 0 || capacityLeft > 99 || !['on_shelf', 'off_shelf'].includes(input.status)) throw new Error('请检查商品标题、交付说明、价格、名额与分类');
-    if (/代[写做投考]|保[过奖录]|包[过奖发录]|买卖(?:论文|成果)|售卖(?:竞赛|奖项|结果)/.test(title + subtitle)) throw new Error('请描述真实的经历梳理、规划与反馈服务，不得承诺或售卖结果');
+    if (/代[写做投考]|保[过奖录]|包[过奖发录]|买卖(?:论文|成果)|售卖(?:竞赛|奖项|结果)/.test(title + subtitle + deliveryContent + purchaseNotes)) throw new Error('请描述真实的经历梳理、规划与反馈服务，不得承诺或售卖结果');
     const deliveryCycle = String(input.deliveryCycle || '').trim().slice(0, 80), serviceMode = String(input.serviceMode || '').trim().slice(0, 80);
     if (!deliveryCycle || !serviceMode) throw new Error('请填写交付周期和服务方式');
     const businessLine = input.businessLine === 'competition' || cat.id === 'competition_coaching' ? 'competition' : 'postgrad';
@@ -261,6 +264,8 @@
       milestonesTemplate,
       title,
       subtitle,
+      deliveryContent,
+      purchaseNotes,
       category: cat.id,
       categoryLabel: cat.label,
       discipline: input.discipline,
@@ -463,6 +468,7 @@
         personalAwards: p.personalAwards || p.certificates || '',
         studentAwardCases: p.studentAwardCases || p.cases || '',
         projectShowcase: p.projectShowcase || p.achievements || '',
+        achievements: typeof p.achievements === 'string' && p.achievements.trim() ? p.achievements : (p.projectShowcase || ''),
         brief,
         bio: p.bio || first?.subtitle || '',
         services: p.services || '',

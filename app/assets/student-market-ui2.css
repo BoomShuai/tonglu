@@ -1,0 +1,932 @@
+/* 同路集市 UI 2.0 样式（紫金视觉 + V1.2 双业务线、四层信任与分阶段结算融合），仅作用于学生端集市页，隔离服务者管理端。 */
+.tl-market-ui2 {
+  --market-gold: #ffe1a0;
+  --market-gold-bg: #f5ebd8;
+  --market-gold-ink: #88632e;
+  --market-accent: var(--brand, #6c46d4);
+  padding-inline: 12px;
+}
+.tl-market-ui2 h1 {
+  font-size: 22px;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+/* 顶部三栏切换：保研辅导 / 竞赛辅导 / 规划师 */
+.tl-market-ui2 .tl-market-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  gap: 6px;
+  background: none;
+  border: 0;
+  margin: 0 0 12px;
+}
+.tl-market-ui2 .tl-market-mode-tabs button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 5px;
+  padding: 6px 8px;
+  background: var(--hig-brand-10, #efeaf9);
+  color: var(--ink, #30263e);
+  border: 1px solid transparent;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.tl-market-ui2 .tl-market-mode-tabs button b {
+  font-size: inherit;
+  font-weight: 700;
+}
+.tl-market-ui2 .tl-market-mode-tabs button.active {
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(100, 56, 198, 0.24);
+}
+.tl-market-ui2 .tl-market-mode-tabs svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* 搜索 + 我的收藏 */
+.tl-market-ui2 .tl-ui2-searchrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tl-market-ui2 .tl-ui2-searchrow form {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.tl-market-ui2 .tl-ui2-searchrow input {
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+}
+.tl-market-ui2 .tl-ui2-favorite {
+  min-height: 44px;
+  flex: none;
+  padding: 0 11px;
+  border-radius: 14px;
+  border: 1px solid var(--market-accent);
+  color: var(--market-accent);
+  background: var(--card, #fff);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tl-market-ui2 .tl-ui2-favorite[aria-pressed="true"] {
+  background: var(--market-accent);
+  color: #fff;
+}
+
+/* 紧凑双行筛选 */
+.tl-market-ui2 .tl-market-filters {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 9px;
+  align-items: center;
+  margin: 8px 0 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.tl-market-ui2 .tl-market-filters > b {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink, #30263e);
+  white-space: nowrap;
+}
+.tl-market-ui2 .tl-market-filters .v9-multiselect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+}
+.tl-market-ui2 .tl-market-filters .v9-multiselect button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.tl-market-ui2 .tl-market-filters .tl-comp-major-filter {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+
+/* 紫金运营横幅 */
+.tl-market-ui2 .tl-ui2-banner {
+  position: relative;
+  display: block;
+  min-height: 126px;
+  padding: 14px 14px 40px;
+  margin: 10px 0 14px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #5e31c2 0%, #865ce0 60%, #a889ee 100%);
+  color: #fff;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 8px 20px rgba(96, 54, 190, 0.16);
+}
+.tl-ui2-banner-final .tl-ui2-banner-copy {
+  position: relative;
+  z-index: 1;
+  width: 66%;
+  min-width: 0;
+}
+.tl-ui2-banner-final .tl-ui2-banner-copy small {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 240, 200, 0.22);
+  color: #fff0c8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tl-ui2-banner-final .tl-ui2-banner-copy b {
+  display: block;
+  font-size: clamp(20px, 5.2vw, 26px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.4px;
+  line-height: 1.22;
+  margin: 6px 0 5px;
+}
+.tl-ui2-banner-final .tl-ui2-banner-copy em {
+  font-style: italic;
+  color: var(--market-gold);
+}
+.tl-ui2-banner-final .tl-ui2-banner-copy p {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.94);
+  margin: 0;
+}
+.tl-ui2-banner-final > img {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  width: 44%;
+  height: calc(100% - 30px);
+  object-fit: cover;
+  object-position: right bottom;
+  z-index: -1;
+  mask-image: linear-gradient(to right, transparent, #000 20%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%);
+}
+.tl-ui2-banner-strip {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #fff0ce, #ffe6b2);
+  color: #795420;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* 结果统计栏（紫条左标） */
+.tl-market-ui2 .v9-results {
+  margin: 4px 0 10px;
+}
+.tl-market-ui2 .v9-results span {
+  position: relative;
+  padding-left: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #30263e);
+}
+.tl-market-ui2 .v9-results span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--market-accent);
+}
+
+/* 紧凑商品卡片 */
+.tl-market-ui2 .v9-provider {
+  border-radius: 18px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.tl-market-ui2 .tl-ui2-list-card {
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.tl-ui2-product {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.tl-ui2-cover {
+  position: relative;
+  display: block;
+  min-height: 78px;
+  height: 100%;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #efe7ff, #e2d5fc);
+  color: #653db0;
+  overflow: hidden;
+}
+.tl-ui2-cover-fallback {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  color: #653db0;
+}
+.tl-ui2-cover-fallback svg {
+  width: 34px;
+  height: 34px;
+}
+.tl-ui2-cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tl-ui2-cover > small {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  background: rgba(114, 71, 212, 0.92);
+  color: #fff;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-ui2-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+}
+.tl-ui2-labels > small {
+  color: var(--ink-2, #626171);
+  background: var(--hig-fill, #f3f1f8);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+.tl-ui2-labels > small.tl-ui2-featured {
+  background: var(--market-gold-bg);
+  color: var(--market-gold-ink);
+  font-weight: 700;
+}
+.tl-market-ui2 .tl-ui2-list-card .tl-ui2-product h2 {
+  font-size: 15.5px;
+  line-height: 1.38;
+  margin: 5px 0 4px;
+  color: var(--ink, #30263e);
+}
+.tl-market-ui2 .tl-ui2-list-card .tl-ui2-product p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2, #626171);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 卖家行与活跃状态 */
+.tl-ui2-seller {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 0 0;
+  border-top: 1px solid var(--hig-separator, #ece8f1);
+  margin: 9px 0 8px;
+}
+.tl-ui2-seller > div {
+  min-width: 0;
+  flex: 1;
+}
+.tl-ui2-list-card .tl-ui2-seller .tl-provider-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.tl-ui2-seller-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tl-ui2-seller-name b {
+  font-size: 13.5px;
+  color: var(--ink, #30263e);
+}
+.tl-ui2-seller > div > small:last-child {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-2, #626171);
+  margin-top: 2px;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-active-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  color: var(--ink-2, #626171);
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--hig-fill, #f3f1f8);
+}
+.tl-active-status.is-recent {
+  color: #16794c;
+  background: #e8f7ee;
+  font-weight: 600;
+}
+.tl-active-status.is-recent::before {
+  content: "●";
+  margin-right: 4px;
+  font-size: 8px;
+}
+.tl-ui2-slots {
+  border-left: 1px solid var(--hig-separator, #ddd8e8);
+  padding-left: 8px;
+  max-width: 86px;
+  font-size: 11.5px;
+  color: var(--ink-2, #626171);
+  line-height: 1.35;
+  flex: none;
+  text-align: right;
+}
+.tl-ui2-slots em {
+  color: #d92d20;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+}
+.tl-ui2-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tl-ui2-card-price {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.tl-ui2-card-price strong {
+  font-size: 24px;
+  color: var(--market-accent);
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.tl-market-ui2 .tl-ui2-card-bottom .tl-ui2-detail-button {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0 14px;
+  min-height: 38px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+  margin: 0 0 0 auto;
+}
+
+/* 规划师列表与主页头像/卡片 */
+.tl-ui2-featured,
+.tl-ui2-experience {
+  background: var(--market-gold-bg);
+  color: var(--market-gold-ink);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-block;
+  margin: 4px 0 2px;
+}
+.tl-market-ui2 .tl-provider-avatar {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  background: linear-gradient(155deg, #ebe2ff, #d7c7fb);
+  color: #5a34b3;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.tl-market-ui2 .tl-provider-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tl-market-ui2 img[hidden] {
+  display: none !important;
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-avatar.tl-ui2-portrait-large {
+  width: 84px;
+  height: 106px;
+  border-radius: 12px;
+  font-size: 30px;
+}
+.tl-market-ui2 .tl-ui2-profile-hero .tl-provider-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  font-size: 22px;
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-identity {
+  min-width: 0;
+  flex: 1;
+}
+.tl-market-ui2 .tl-provider-title {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.tl-market-ui2 .tl-provider-title h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.tl-market-ui2 .tl-provider-brief {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 3px 0 0;
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-bio {
+  margin: 6px 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--market-accent);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2, #626171);
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-bio b {
+  color: var(--ink, #30263e);
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-tags {
+  margin-top: 6px;
+}
+.tl-market-ui2 .tl-provider-card .tl-provider-tags span {
+  font-size: 11px;
+}
+.tl-market-ui2 .tl-provider-meta {
+  border-top: 1px solid var(--hig-separator, #ece8f1);
+  padding-top: 9px;
+  margin-top: 9px;
+}
+.tl-market-ui2 .tl-provider-meta span {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--market-accent);
+}
+.tl-market-ui2 .tl-provider-card .v9-provider-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tl-market-ui2 .tl-provider-card .v9-provider-actions button {
+  flex: 1;
+  min-height: 40px;
+  min-width: 0;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  white-space: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.tl-market-ui2 .tl-provider-card .v9-provider-actions button.v9-primary {
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+}
+.tl-ui2-planner-filters {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-2, #626171);
+}
+.tl-ui2-planner-filters summary {
+  cursor: pointer;
+  padding: 6px 2px;
+  min-height: 34px;
+  font-weight: 600;
+}
+
+/* 商品详情与规划师主页四栏 Tab */
+.tl-ui2-tabrow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  background: var(--card, #fff);
+  border-radius: 14px;
+  margin: 12px 0 10px;
+  border: 1px solid var(--hig-separator, #ece8f1);
+  overflow: hidden;
+}
+.tl-market-ui2 .tl-ui2-tabrow button {
+  min-height: 46px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-2, #626171);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tl-market-ui2 .tl-ui2-tabrow button.active {
+  border-bottom-color: var(--market-accent);
+  color: var(--market-accent);
+  font-weight: 700;
+}
+.tl-market-ui2 .tl-ui2-panel[hidden] {
+  display: none !important;
+}
+.tl-ui2-panel h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+.tl-ui2-panel p {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-2, #626171);
+  white-space: pre-wrap;
+}
+.tl-ui2-panel .tl-provider-kv {
+  font-size: 13px;
+  align-items: flex-start;
+}
+.tl-ui2-panel .tl-provider-kv b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 商品详情首屏与营销比价区 */
+.tl-ui2-service-detail .tl-ui2-service-hero {
+  padding: 16px;
+}
+.tl-ui2-service-detail .tl-sku-meta {
+  justify-content: flex-start;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.tl-ui2-service-detail .tl-sku-meta span,
+.tl-ui2-service-detail .tl-sku-meta small {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hig-brand-12, #eee8fa);
+  color: var(--market-accent);
+  font-weight: 600;
+}
+.tl-ui2-service-detail .tl-sku-meta small {
+  background: var(--hig-fill, #f3f2f6);
+  color: var(--ink-2, #626171);
+  font-weight: 500;
+}
+.tl-ui2-service-detail .tl-ui2-service-hero h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 10px 0 4px;
+}
+.tl-ui2-service-detail .tl-ui2-service-hero > p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2, #626171);
+}
+.tl-ui2-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.tl-ui2-price-main {
+  flex-wrap: wrap;
+}
+.tl-ui2-price-group {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.tl-ui2-price strong {
+  font-size: 30px;
+  color: var(--market-accent);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.tl-ui2-price small {
+  font-size: 12.5px;
+  color: var(--ink-2, #626171);
+}
+.tl-ui2-coupon-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--market-accent);
+  background: var(--hig-brand-10, #efeaf9);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.tl-ui2-comparison {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--market-gold-bg);
+  color: var(--market-gold-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.tl-ui2-promotion-preview {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px dashed var(--hig-separator, #dcd4ea);
+  border-radius: 12px;
+  background: var(--bg, #f8f7fb);
+}
+.tl-ui2-promotion-preview > small {
+  display: block;
+  color: var(--ink-2, #626171);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.tl-ui2-promotion-preview strong {
+  font-size: 24px;
+  color: var(--market-accent);
+}
+.tl-ui2-comparison-info {
+  margin-top: 8px;
+  color: var(--ink-2, #626171);
+  font-size: 12px;
+}
+.tl-ui2-comparison-info summary {
+  cursor: pointer;
+  min-height: 28px;
+  display: list-item;
+}
+.tl-ui2-comparison-info p {
+  font-size: 12px !important;
+  margin: 4px 0 0;
+}
+.tl-ui2-service-detail .tl-ui2-compact-provider {
+  padding: 12px 14px;
+}
+.tl-ui2-compact-provider .tl-ui2-seller {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 10px;
+}
+.tl-ui2-compact-provider .tl-provider-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.tl-ui2-compact-provider .tl-ui2-seller-name b {
+  font-size: 15px;
+}
+.tl-ui2-profile-link {
+  min-height: 36px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2, #626171);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.tl-ui2-detail-favorite {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.tl-ui2-detail-favorite button {
+  min-height: 34px;
+  font-size: 12px;
+}
+.tl-ui2-service-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tl-ui2-service-heading small {
+  font-size: 12px;
+  color: var(--ink-2, #626171);
+}
+.tl-ui2-service-copy {
+  font-size: 14.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink, #30263e);
+  padding: 2px 0 12px;
+}
+.tl-ui2-platform-note {
+  border-top: 1px solid var(--hig-separator, #ece8f1);
+  padding-top: 10px;
+  margin-top: 10px;
+  font-size: 12px !important;
+  color: var(--ink-2, #626171);
+}
+
+/* 规划师简介结构化信息行 */
+.tl-ui2-profile-rows {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.tl-ui2-profile-rows > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  background: var(--hig-brand-10, #f5f1fc);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.tl-ui2-profile-rows > div > b {
+  color: var(--ink, #30263e);
+  border-right: 1px solid var(--hig-separator, #ded6eb);
+  padding-right: 6px;
+}
+.tl-ui2-profile-rows > div > span {
+  overflow-wrap: anywhere;
+  color: var(--ink-2, #626171);
+}
+.tl-market-ui2 .tl-trust-item.is-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 底部固定双操作栏 */
+#actionbar .tl-ui2-sticky {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  width: 100%;
+  padding: 0;
+}
+#actionbar .tl-ui2-sticky button {
+  min-height: 46px;
+  min-width: 0;
+  border-radius: 13px;
+  font-weight: 700;
+  white-space: normal;
+}
+#actionbar .tl-ui2-sticky .tl-sku-chat-btn {
+  flex: 1;
+  border: 1.5px solid var(--brand, #6c46d4);
+  background: var(--card, #fff);
+  color: var(--brand, #6c46d4);
+  padding: 0 10px;
+}
+#actionbar .tl-ui2-sticky .tl-sku-buy-btn {
+  flex: 1.25;
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+}
+#actionbar .tl-ui2-profile-action {
+  width: 100%;
+}
+#actionbar .tl-ui2-profile-action button {
+  margin: 0;
+  min-height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+}
+.tl-market-ui2 button:focus-visible,
+.tl-market-ui2 input:focus-visible {
+  outline: 2px solid var(--market-accent);
+  outline-offset: 2px;
+}
+
+/* 深色模式适配 */
+html[data-theme="dark"] .tl-market-ui2 .tl-market-mode-tabs button {
+  background: rgba(155, 114, 240, 0.14);
+  color: var(--ink);
+}
+html[data-theme="dark"] .tl-market-ui2 .tl-market-mode-tabs button.active {
+  background: linear-gradient(135deg, #7c54e6, #5f38c5);
+  color: #fff;
+}
+html[data-theme="dark"] .tl-ui2-cover {
+  background: linear-gradient(155deg, #382653, #291c3f);
+  color: #e3d3ff;
+}
+html[data-theme="dark"] .tl-market-ui2 .tl-provider-avatar {
+  background: linear-gradient(155deg, #3c2b5d, #2b1e46);
+  color: #e3d3ff;
+}
+html[data-theme="dark"] .tl-active-status {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-2);
+}
+html[data-theme="dark"] .tl-active-status.is-recent {
+  background: rgba(34, 197, 94, 0.16);
+  color: #8be0a6;
+}
+html[data-theme="dark"] .tl-ui2-slots em,
+html[data-theme="dark"] .tl-ui2-price em {
+  color: #ff9999;
+}
+html[data-theme="dark"] .tl-ui2-comparison,
+html[data-theme="dark"] .tl-ui2-featured,
+html[data-theme="dark"] .tl-ui2-experience {
+  background: #483a27;
+  color: #f4d69d;
+}
+html[data-theme="dark"] .tl-ui2-banner-strip {
+  background: #483a27;
+  color: #f9dfb0;
+}
+html[data-theme="dark"] .tl-ui2-profile-rows > div {
+  background: rgba(155, 114, 240, 0.12);
+}
+
+/* 320px 窄屏适配 */
+@media (max-width: 360px) {
+  .tl-market-ui2 {
+    padding-inline: 8px;
+  }
+  .tl-market-ui2 .tl-market-mode-tabs svg {
+    display: none;
+  }
+  .tl-market-ui2 .tl-ui2-favorite {
+    padding: 0 7px;
+  }
+  .tl-ui2-product {
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tl-ui2-banner-final .tl-ui2-banner-copy b {
+    font-size: 19px;
+  }
+  .tl-market-ui2 .tl-provider-card .tl-provider-avatar.tl-ui2-portrait-large {
+    width: 64px;
+    height: 86px;
+    font-size: 24px;
+  }
+  .tl-ui2-card-price strong {
+    font-size: 22px;
+  }
+  .tl-ui2-slots {
+    padding-left: 5px;
+    max-width: 64px;
+  }
+  .tl-market-ui2 .tl-ui2-card-bottom .tl-ui2-detail-button {
+    padding-inline: 10px;
+  }
+  .tl-ui2-service-detail .tl-ui2-tabrow button {
+    font-size: 12px;
+  }
+  .tl-ui2-service-detail .tl-ui2-service-hero h2 {
+    font-size: 17px;
+  }
+  .tl-ui2-compact-provider .tl-ui2-seller {
+    flex-wrap: wrap;
+  }
+  .tl-ui2-profile-link {
+    margin-left: auto;
+  }
+}

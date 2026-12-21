@@ -73,6 +73,16 @@
       };
     }
   };
+  /* 营销价格预留：正式环境由平台鉴权后返回当前商品的可信报价和可比统计。
+     当前没有优惠券核销或结算能力，默认不返回营销数据。
+     getQuote 是同步缓存读取接口；未来网络加载由适配层完成，不在渲染函数中发请求。 */
+  window.TongluAdapters.marketPromotion={
+    getQuote:(_skuId)=>null,
+    getCampaign:(_mode)=>null,
+    canSettleCoupon:()=>false
+  };
+  // 平台公开素材缓存，须经过授权与服务端校验；缺省使用分类插图及姓氏头像。
+  window.TongluAdapters.marketMedia={avatarUrl:(_providerId)=>null,coverUrl:(_skuId)=>null};
   // 可替换为异步远端排序；只返回已传入的需求，页面仍核对最新接单状态。
   window.TongluAdapters.matching={async rankDemands(demands,mentorProfile,options={}){
     const text=[mentorProfile.major,mentorProfile.specialty,mentorProfile.services,...(mentorProfile.capabilities||[])].filter(Boolean).join(' ');
