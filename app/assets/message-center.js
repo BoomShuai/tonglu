@@ -63,7 +63,7 @@
   }
   function safeAvatar(value) {
     if (typeof value !== 'string' || value.length > 350000) return '';
-    if (/^assets\/market\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(value)) return value;
+    if (/^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(value)) return value;
     if (/^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(value)) return value;
     if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
     return '';
@@ -246,7 +246,7 @@
             ? (chat.skuSnapshot?.title || '')
             : (chat.skuSnapshot?.title || p?.brief || '');
           return `<button type="button" class="tl-message-row v8-thread" data-conversation-id="${E(chat.id)}" onclick="openTongluConversation('${E(chat.id)}')">
-            <span class="tl-message-avatar"><span>${E(name.slice(0, 1))}</span>${avatarSrc ? `<img src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>` : ''}${online ? '<i class="tl-message-avatar-dot" aria-hidden="true"></i>' : ''}</span>
+            <span class="tl-message-avatar"><span>${E(name.slice(0, 1))}</span>${avatarSrc ? `<img${avatarSrc.includes('assets/avatars/pixel-') ? ' class="tl-pixel-img"' : ''} src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>` : ''}${online ? '<i class="tl-message-avatar-dot" aria-hidden="true"></i>' : ''}</span>
             <span class="tl-message-main">
               <span class="tl-message-name-row"><b>${E(name)}</b><span class="tl-msg-cat-tag ${cat.isComp ? 'is-comp' : ''}">${E(cat.label)}</span></span>
               ${sub ? `<span class="tl-message-submeta">${E(sub)}</span>` : ''}

@@ -91,12 +91,88 @@
     return schoolTabs('library')+`<div class="page v9-page"><button class="v9-back-link" onclick="v9SchoolTab('library')">‹ 院校库</button><div class="v9-university-title"><span class="v9-school-mark">${E(s.name.slice(0,1))}</span><div><h1>${E(s.name)}</h1><p>${E(schoolMeta(s))}</p></div></div>
       ${search('programme',programmeQuery,'搜索学院或专业')}${s.colleges.length?`<div class="v9-subheading"><h2>${collegeId?'学院专业':'学院情况'}</h2>${collegeId?`<button onclick="v9OpenUniversity('${s.id}')">全部学院</button>`:''}</div>`:''}
       ${colleges.length?colleges.map(c=>`<section class="v9-college"><div class="v9-college-head"><h3>${E(c.name)}</h3>${!collegeId?`<button onclick="v9OpenCollege('${s.id}','${c.id}')">查看学院 ›</button>`:''}</div><p>${E(c.summary)}</p>
-        <div class="v9-program-list">${c.programs.filter(p=>!q||c.name.toLowerCase().includes(q)||(p.name+p.code).toLowerCase().includes(q)).map(p=>`<button onclick="v9OpenMajor('${p.id}')"><span><b>${E(p.name)}</b><small>${E(p.code||'查看录取公示与辅导员')}</small></span><span>›</span></button>`).join('')||'<div class="v9-muted">暂未收录专业信息，可先查看学院官网。</div>'}</div><div class="v9-source-link">${link(c.sourceUrl,'学院资料来源')}</div></section>`).join(''):s.colleges.length?empty('暂无匹配的学院或专业','可以尝试更短的关键词。','清空搜索',"v9ClearProgrammeQuery()"):''}
+        <div class="v9-program-list">${c.programs.filter(p=>!q||c.name.toLowerCase().includes(q)||(p.name+p.code).toLowerCase().includes(q)).map(p=>`<button onclick="v9OpenMajor('${p.id}')"><span><b>${E(p.name)}</b><small>${E(p.code||'查看匹配服务者与专业参考')}</small></span><span>›</span></button>`).join('')||'<div class="v9-muted">暂未收录专业信息，可先查看学院官网。</div>'}</div><div class="v9-source-link">${link(c.sourceUrl,'学院资料来源')}</div></section>`).join(''):s.colleges.length?empty('暂无匹配的学院或专业','可以尝试更短的关键词。','清空搜索',"v9ClearProgrammeQuery()"):''}
       <div class="v9-subheading"><h2>该校招生通知 · ${related.length}</h2><button onclick="v9UniversityNotices('${s.id}')">查看全部 ›</button></div>${related.slice(0,8).map(newsCard).join('')||'<p class="v9-muted">暂无匹配的通知，可尝试其他学院或专业关键词。</p>'}</div>`;
   }
   function programmeInfo(id){for(const school of schools)for(const college of school.colleges){const programme=college.programs.find(p=>p.id===id);if(programme)return {school,college,programme};}return null;}
-  function pinnedCard(provider,label){return `<article class="v9-pinned"><span class="v9-pin-label">${label}</span><div class="v9-pinned-person"><span class="v9-avatar">${E(provider.name.slice(0,1))}</span><div><b>${E(provider.name)}</b><p>${E(provider.brief)}</p></div></div><div class="v9-pinned-actions"><button onclick="v9OpenProvider('${provider.id}',true)">查看个人资料</button><button onclick="startTongluConsult('${provider.id}')">进入聊天</button></div></article>`;}
-  function majorPage(id,isPreview){
+  function safeAvatarUrl(value){
+    if(typeof value!=='string'||value.length>350000)return '';
+    if(/^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(value))return value;
+    if(/^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(value))return value;
+    if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value))return value;
+    return '';
+  }
+  function majorDisciplines(college,programme){
+    const text=[college?.name,programme?.name].filter(Boolean).join(' ');
+    const list=[];
+    if(/计算机|软件|人工智能|网络空间|信息安全|数据科学|大数据|网安/.test(text))list.push('计算机类');
+    if(/电气|电子|通信|自动化|控制|机械|车辆|能源|动力|材料|航空|航天|水利|土木|农业工程|仪器|测绘|化工|工程/.test(text)){
+      list.push('工科/机械');
+      if(/电气|电子|通信|信息|自动化|控制/.test(text)&&!list.includes('计算机类'))list.push('计算机类');
+    }
+    if(/金融|经济|管理|会计|工商|贸易|财政|商学|MBA|经管/.test(text))list.push('经管类');
+    if(/数学|统计|物理|力学|运筹/.test(text))list.push('数理统计');
+    if(/新闻|传播|法学|法律|文学|历史|教育|语言|英语|心理|社会|公管|政治|哲学|马克思/.test(text))list.push('人文社科');
+    return list;
+  }
+  function matchMajorProviders(school,college,programme,excludeIds){
+    const marketProviders=window.TongluMarket?.providers?.({includeAll:true})||[];
+    if(!marketProviders.length)return {matched:[],fallback:[]};
+    const targets=majorDisciplines(college,programme);
+    const progName=String(programme?.name||''),schoolName=String(school?.name||'');
+    const scored=marketProviders
+      .filter(p=>p&&!excludeIds.has(p.id))
+      .map(p=>{
+        const hay=[p.school,p.major,p.destination,p.discipline,...(p.disciplines||[]),p.specialty,p.competitiveness,p.bio].filter(Boolean).join(' ');
+        let score=0,matchLabel='';
+        if(schoolName&&p.school===schoolName){score+=5;matchLabel='同校背景 · 可咨询';}
+        if(progName&&p.major&&(p.major.includes(progName)||progName.includes(p.major))){score+=5;matchLabel=matchLabel||'同专业方向 · 可咨询';}
+        const dList=Array.isArray(p.disciplines)&&p.disciplines.length?p.disciplines:[p.discipline].filter(Boolean);
+        if(targets.length){
+          const primaryHit=dList.includes(targets[0]);
+          const secondaryHit=targets.slice(1).some(d=>dList.includes(d));
+          if(primaryHit){score+=4;matchLabel=matchLabel||`匹配${targets[0]} · 可咨询`;}
+          else if(secondaryHit){score+=2;matchLabel=matchLabel||`相近学科 · 可咨询`;}
+        }
+        if(score===0&&targets.some(d=>hay.includes(d.replace('类','')))){score+=2;matchLabel='相关方向 · 可咨询';}
+        const bonus=(p.accepting?1:0)+(p.verification?.status==='verified'||p.verifications?.postgrad?.status==='verified'?0.5:0);
+        return {provider:p,score,total:score+bonus,matchLabel};
+      })
+      .sort((a,b)=>b.total-a.total);
+    const matched=scored.filter(x=>x.score>0).slice(0,4);
+    const fallback=matched.length?[]:scored.slice(0,3).map(x=>({...x,matchLabel:'平台规划师 · 跨方向备选'}));
+    return {matched,fallback};
+  }
+  function pinnedCard(provider,label,isMarket){
+    const avatarSrc=safeAvatarUrl(provider.avatarUrl);
+    const pixelCls=avatarSrc&&avatarSrc.includes('assets/avatars/pixel-')?' class="tl-pixel-img"':'';
+    const verified=provider.verification?.status==='verified'||provider.verifications?.postgrad?.status==='verified'||provider.verifications?.identity?.status==='verified';
+    const sub=provider.competitiveness||provider.brief||[provider.major,provider.specialty].filter(Boolean).join(' · ')||'同路平台服务者';
+    const meta=[provider.teachingYears?'辅导 '+provider.teachingYears:'',provider.avgReplyTime||'',provider.minPrice!==null&&provider.minPrice!==undefined?'参考 ¥'+provider.minPrice+' 起':''].filter(Boolean).join(' · ');
+    const openDetail=isMarket?`go('#/providerDetail/${encodeURIComponent(provider.id)}')`:`v9OpenProvider('${E(provider.id)}',true)`;
+    const openChat=isMarket?`tlConsultProvider('${E(provider.id)}')`:`startTongluConsult('${E(provider.id)}')`;
+    const accepting=isMarket?provider.accepting!==false:true;
+    return `<article class="v9-pinned">
+      <div class="v9-pin-head">
+        <span class="v9-pin-label">${E(label)}</span>
+        ${verified?'<span class="v9-pin-verified">✓ 平台已核验</span>':''}
+        ${isMarket?`<span class="v9-pin-status ${accepting?'is-open':'is-paused'}">${accepting?'可接单':'暂停接单'}</span>`:''}
+      </div>
+      <div class="v9-pinned-person">
+        <span class="v9-avatar"><span>${E((provider.name||'服').slice(0,1))}</span>${avatarSrc?`<img${pixelCls} src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>`:''}</span>
+        <div class="v9-pinned-copy">
+          <b>${E(provider.name)}</b>
+          <p>${E(sub)}</p>
+          ${meta?`<small class="v9-pinned-meta">${E(meta)}</small>`:''}
+        </div>
+      </div>
+      <div class="v9-pinned-actions">
+        <button type="button" onclick="${openDetail}">查看主页</button>
+        <button type="button" ${accepting?'':'disabled'} onclick="${openChat}">${accepting?'发起咨询':'暂不接单'}</button>
+      </div>
+    </article>`;
+  }
+  function majorPage(id){
     const info=programmeInfo(id);if(!info)return empty('未找到专业','请返回院校库重新选择。','返回院校库',"v9SchoolTab('library')");
     const {school,college,programme}=info;
     const available=[...new Set(D.admissions.filter(r=>r.programId===id).map(r=>String(r.year)))].sort().reverse();
@@ -104,12 +180,32 @@
     const partition=C.partitionAdmissions(D.admissions,D.providerAdmissions||[],M.providers,id,year);
     const officialRows=[...partition.pins.map(x=>({...x.record,pinned:true,provider:x.provider})),...partition.others];
     const schoolSources=news().filter(n=>n.school===school.name&&n.category==='名单公示'&&/拟录取.*名单|录取名单/.test(n.title)&&!/问题|统计|调档/.test(n.title));
+    const pinIds=new Set(partition.pins.map(x=>x.provider.id));
+    const {matched,fallback}=matchMajorProviders(school,college,programme,pinIds);
+    const directCards=[
+      ...partition.pins.map(({provider})=>pinnedCard(provider,'平台入驻辅导员 · 置顶',false)),
+      ...matched.map(({provider,matchLabel})=>pinnedCard(provider,matchLabel,true)),
+      ...fallback.map(({provider,matchLabel})=>pinnedCard(provider,matchLabel,true))
+    ];
+    const providerNote=partition.pins.length
+      ?'已优先置顶本专业已核验授权的平台辅导员，并展示相关学科方向的可咨询服务者。'
+      :matched.length
+        ?`已按「${programme.name}」所属学科方向直接匹配平台可咨询服务者（仅按学科方向匹配，不代表本专业录取关联）。`
+        :'暂未有该细分专业直属服务者入驻，以下展示可提供通用申请规划的服务者，也可直接发布需求等待匹配。';
     return schoolTabs('library')+`<div class="page v9-page"><button class="v9-back-link" onclick="v9OpenUniversity('${school.id}')">‹ ${E(school.name)}</button><p class="v9-eyebrow">${E(college.name)}</p><div class="v9-heading"><h1>${E(programme.name)}</h1><span>${E(programme.code)}</span></div>
-      <div class="v9-subheading"><h2>往年录取公示</h2><select aria-label="录取年份" onchange="v9RosterYear(this.value)">${[...new Set([...years,...available])].sort().reverse().map(y=>`<option${y===year?' selected':''}>${y}</option>`).join('')}</select></div>
-      ${partition.pins.map(({provider})=>pinnedCard(provider,'平台入驻辅导员 · 置顶')).join('')}
-      ${isPreview?`<section class="v9-preview"><div class="v9-subheading"><h3>服务者展示说明</h3><button onclick="v9OpenMajor('${id}')">收起说明</button></div><p>以下仅展示关联服务者的查看方式，不代表这些服务者与本专业已有录取关联。</p>${M.providers.slice(0,2).map(p=>pinnedCard(p,'展示参考')).join('')}</section>`:`<button class="v9-preview-toggle" onclick="v9PreviewMajor('${id}')">了解关联服务者展示方式 ›</button>`}
-      ${officialRows.length?`<div class="v9-roster-caption">${E(year)} 级 · 官方拟录取公示 · 已整理 ${officialRows.length} 条</div><div class="v9-roster-table"><div class="v9-roster-row v9-roster-head"><span>姓名（脱敏）</span><span>类型</span><span>状态</span></div>${officialRows.map(r=>`<div class="v9-roster-row${r.pinned?' is-pinned':''}"><span>${E(r.name)}${r.pinned?' · 平台辅导员':''}</span><span>${E(r.degree)}</span><span>${E(r.status)}</span></div>`).join('')}</div><div class="v9-source-link">${link(officialRows[0].sourceUrl,'查看该专业公示原表')}</div>`:
-        `<div class="v9-empty"><b>${E(year)} 年暂未收录名单</b><p>暂无可展示的个人记录，先查看学校官方公示。</p></div>${schoolSources.map(n=>`<div class="v9-official-link">${link(n.url,n.title)}</div>`).join('')}`}
+      <section class="v9-major-providers" aria-label="匹配服务者">
+        <div class="v9-subheading"><h2>匹配服务者（${directCards.length}）</h2><button type="button" onclick="go('#/providers')">逛同路集市 ›</button></div>
+        <p class="v9-major-provider-note">${E(providerNote)}</p>
+        ${directCards.length?directCards.join(''):`<div class="v9-empty"><b>当前暂无该方向入驻服务者</b><p>平台坚持真实供给，不虚构服务者。你可以前往同路集市筛选或发布你的专属需求。</p><button type="button" onclick="go('#/providers')">去同路集市看看 ›</button></div>`}
+      </section>
+      <details class="v9-roster-details">
+        <summary><span>往年录取公示参考（${E(year)} 级${officialRows.length?' · '+officialRows.length+' 条':' · 暂未收录'}）</span><small>展开查看</small></summary>
+        <div class="v9-roster-body">
+          <div class="v9-subheading" style="margin-top:8px"><h3>选择公示年份</h3><select aria-label="录取年份" onchange="v9RosterYear(this.value)">${[...new Set([...years,...available])].sort().reverse().map(y=>`<option${y===year?' selected':''}>${y}</option>`).join('')}</select></div>
+          ${officialRows.length?`<div class="v9-roster-caption">${E(year)} 级 · 官方拟录取公示 · 已整理 ${officialRows.length} 条</div><div class="v9-roster-table"><div class="v9-roster-row v9-roster-head"><span>姓名（脱敏）</span><span>类型</span><span>状态</span></div>${officialRows.map(r=>`<div class="v9-roster-row${r.pinned?' is-pinned':''}"><span>${E(r.name)}${r.pinned?' · 平台辅导员':''}</span><span>${E(r.degree)}</span><span>${E(r.status)}</span></div>`).join('')}</div><div class="v9-source-link">${link(officialRows[0].sourceUrl,'查看该专业公示原表')}</div>`:
+            `<div class="v9-empty"><b>${E(year)} 年暂未收录名单</b><p>暂无可展示的个人记录，先查看学校官方公示。</p></div>${schoolSources.map(n=>`<div class="v9-official-link">${link(n.url,n.title)}</div>`).join('')}`}
+        </div>
+      </details>
       <div class="v9-source-link">${link(programme.sourceUrl,'专业资料来源')}</div></div>`;
   }
   PAGES.school=function(){
@@ -173,7 +269,7 @@
   window.v9OpenUniversity=function(id){programmeQuery='';route('school/university/'+id);};
   window.v9OpenCollege=function(id,college){programmeQuery='';route('school/college/'+id+'/'+college);};
   window.v9OpenMajor=function(id){rosterYear='';route('school/major/'+id);};
-  window.v9PreviewMajor=function(id){route('school/major/'+id+'/preview');};
+  window.v9PreviewMajor=function(id){route('school/major/'+id);};
   window.v9RosterYear=function(year){rosterYear=year;render();};
   window.v9UniversityNotices=function(id){const s=schools.find(s=>s.id===id);if(!s)return;Object.assign(filters.news,{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:s.name});v9SchoolTab('notices');};
   window.v9OpenNotice=function(id){S.currentNoticeId=id;const url=new URL(location.href);url.searchParams.set('notice',id);history.replaceState(null,'',url.pathname+url.search+url.hash);route('noticeDetail');};

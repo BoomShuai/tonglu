@@ -451,20 +451,27 @@
   height: 100%;
   object-fit: cover;
 }
+.tl-pixel-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 .tl-market-ui2 img[hidden] {
   display: none !important;
 }
 .tl-market-ui2 .tl-provider-card .tl-provider-avatar.tl-ui2-portrait-large {
-  width: 84px;
-  height: 106px;
-  border-radius: 12px;
-  font-size: 30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  font-size: 22px;
+  border: 2px solid rgba(116, 71, 222, 0.14);
+  box-shadow: 0 3px 10px rgba(92, 51, 191, 0.1);
 }
 .tl-market-ui2 .tl-ui2-profile-hero .tl-provider-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
   font-size: 22px;
+  border: 2px solid rgba(116, 71, 222, 0.16);
 }
 .tl-market-ui2 .tl-provider-card .tl-provider-identity {
   min-width: 0;
@@ -1088,9 +1095,10 @@ html[data-theme="dark"] .tl-ui2-profile-rows > div {
     font-size: 19px;
   }
   .tl-market-ui2 .tl-provider-card .tl-provider-avatar.tl-ui2-portrait-large {
-    width: 64px;
-    height: 86px;
-    font-size: 24px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 20px;
   }
   .tl-ui2-card-price strong {
     font-size: 22px;

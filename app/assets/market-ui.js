@@ -65,7 +65,7 @@
   const mediaBase = 'assets/market/';
   function safeMedia(value) {
     if (typeof value !== 'string' || value.length > 350000) return '';
-    if (/^assets\/market\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(value)) return value;
+    if (/^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(value)) return value;
     if (/^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(value)) return value;
     if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
     return '';
@@ -75,7 +75,8 @@
   }
   function portrait(p, large = false) {
     const src = safeMedia(p?.avatarUrl) || publicMedia('avatarUrl', p?.id);
-    return `<span class="tl-provider-avatar ${large ? 'tl-ui2-portrait-large' : ''}" aria-hidden="true"><span>${E((p?.name || '服').slice(0, 1))}</span>${src ? `<img src="${E(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-market-media>` : ''}</span>`;
+    const pixelCls = src && src.includes('assets/avatars/pixel-') ? ' class="tl-pixel-img"' : '';
+    return `<span class="tl-provider-avatar ${large ? 'tl-ui2-portrait-large' : ''}" aria-hidden="true"><span>${E((p?.name || '服').slice(0, 1))}</span>${src ? `<img${pixelCls} src="${E(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-market-media>` : ''}</span>`;
   }
   const icons = {
     resume: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',

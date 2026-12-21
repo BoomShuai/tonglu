@@ -234,13 +234,18 @@
     }
     if(type==='avatar'){
       const src=typeof d.avatarUrl==='string'&&d.avatarUrl?d.avatarUrl:'';
+      const presets=[1,2,3,4,5,6].map(n=>`assets/avatars/pixel-mentor-${n}.webp`);
       return `<div class="v8-field"><span>个人照片 / 头像（选填） <em class="v8-field-tip">展示于规划师卡片、主页与消息列表</em></span>
         <div class="tl-avatar-upload-row">
-          <span class="tl-avatar-upload-preview">${src?`<img src="${esc(src)}" alt="个人头像预览" />`:`<b>${esc((d.name||'头').slice(0,1))}</b>`}</span>
+          <span class="tl-avatar-upload-preview">${src?`<img${src.includes('assets/avatars/pixel-')?' class="tl-pixel-img"':''} src="${esc(src)}" alt="个人头像预览" />`:`<b>${esc((d.name||'头').slice(0,1))}</b>`}</span>
           <label class="v8-proof-upload compact" style="flex:1"><span class="v8-proof-icon" aria-hidden="true">📷</span><span><b>${src?'更换个人照片':'上传个人照片'}</b><small>支持 JPG / PNG / WEBP · 自动压缩</small></span><input type="file" aria-label="上传个人头像照片" accept="image/png,image/jpeg,image/webp" onchange="tlV8UploadAvatar(event)" /></label>
           ${src?'<button type="button" class="v8-proof-remove" onclick="tlV8RemoveAvatar()">移除</button>':''}
         </div>
-        <small>未上传时默认展示姓氏头像；照片仅保存在本机演示存储中。</small></div>`;
+        <div class="tl-avatar-preset-wrap">
+          <small class="tl-avatar-preset-title">或直接选用像素风默认头像（星露谷风格）：</small>
+          <div class="tl-avatar-preset-row">${presets.map((pUrl,i)=>`<button type="button" class="tl-avatar-preset-btn ${src===pUrl?'is-active':''}" aria-pressed="${src===pUrl}" aria-label="选择像素风头像 ${i+1}" onclick="tlV8SelectPresetAvatar('${pUrl}')"><img class="tl-pixel-img" src="${pUrl}" alt="像素风头像 ${i+1}" /></button>`).join('')}</div>
+        </div>
+        <small>未上传时默认展示姓氏头像或所选像素风头像；自定义照片仅保存在本机演示存储中。</small></div>`;
     }
     if(type==='proof')return proofBox('educationProof','学历证明 *','学信网证明 / 学生证 / 录取通知书',d,'tlV8UploadEduProof','tlV8RemoveEduProof');
     if(type==='idProof')return proofBox('identityProof','身份核验材料 *','学生证 / 工作证 / 身份核验件（仅后台可见）',d,'tlV8UploadIdProof','tlV8RemoveIdProof');
@@ -366,6 +371,12 @@
     };
     reader.onerror=function(){toast('照片读取失败');};
     reader.readAsDataURL(f);
+  };
+  window.tlV8SelectPresetAvatar=function(url){
+    if(!/^assets\/avatars\/pixel-mentor-[1-6]\.webp$/.test(String(url||'')))return;
+    saveMentor({avatarUrl:url});
+    toast('已切换像素风头像');
+    render();
   };
   window.tlV8RemoveAvatar=function(){saveMentor({avatarUrl:''});toast('已移除个人照片');render();};
   window.tlV8RemoveEduProof=()=>{saveMentor({educationProof:null});toast('已移除学历证明');render();};
@@ -564,7 +575,10 @@
     const c=currentChat();
     if(!c)return '<div class="page tl-v2-page v8-chat-page"><div class="v8-empty"><b>没有找到这段会话</b><button onclick="go(\'#/messages\')">返回消息中心</button></div></div>';
     window.TongluMessages?.readChat(c.id);
-    const p=getProvider(c.providerId),name=T.role==='mentor'?(c.studentName||'学生咨询'):(p&&p.name||'服务者'),brief=T.role==='mentor'?'来自学生的咨询':(p&&p.brief||'同路服务者');
+    const marketP=T.role!=='mentor'?(window.TongluMarket?.providers?.({includeIds:[c.providerId],includeAll:true})?.find(x=>x.id===c.providerId)||null):null;
+    const p=getProvider(c.providerId),name=T.role==='mentor'?(c.studentName||'学生咨询'):(marketP?.name||p&&p.name||'服务者'),brief=T.role==='mentor'?'来自学生的咨询':(marketP?.competitiveness||p&&p.brief||'同路服务者');
+    const peerAvatarSrc=marketP?.avatarUrl&&(/^(?:assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)|data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>\\]+)$/.test(marketP.avatarUrl))?marketP.avatarUrl:'';
+    const renderAvatarHtml=(fallback)=>peerAvatarSrc&&T.role!=='mentor'?`<img${peerAvatarSrc.includes('assets/avatars/pixel-')?' class="tl-pixel-img"':''} src="${esc(peerAvatarSrc)}" alt="" />`:esc(fallback);
     const entries=(c.entries||[]).map(e=>{
       const time=e.at?new Date(e.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'';
       if(e.who==='system'){
@@ -573,11 +587,11 @@
       const incoming=T.role==='mentor'?(e.who!=='mentor'):(e.who==='mentor'||e.from==='mentor');
       const avatar=T.role==='mentor'?'学':name.slice(0,1);
       const displayText=e.hiddenByAdmin?'[该消息因违反平台交易安全规范已被隐藏，如有误判可提交申诉复核]':e.text;
-      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+esc(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
+      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+renderAvatarHtml(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
     }).join('');
     const actions=T.role==='mentor'?'':'<div class="v8-chat-actions"><button type="button" onclick="tlV8Appointment()">查看服务详情</button><button type="button" onclick="tlV8Remind()">提醒回复</button></div>';
     const placeholder=T.role==='mentor'?'回复学生消息…':'发送消息…';
-    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar">'+esc(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+esc(brief)+'</small></span><button type="button" class="v8-chat-report" onclick="tlV8ReportChat()" aria-label="交易安全举报" title="交易安全举报（非咨询客服）">举报</button></header>'+
+    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar">'+renderAvatarHtml(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+esc(brief)+'</small></span><button type="button" class="v8-chat-report" onclick="tlV8ReportChat()" aria-label="交易安全举报" title="交易安全举报（非咨询客服）">举报</button></header>'+
       (c.skuSnapshot?'<section class="v9-provider tl-chat-sku-bar"><div><small>咨询的服务</small><b>'+esc(c.skuSnapshot.title)+'</b><p>¥'+esc(c.skuSnapshot.price)+' · '+esc(c.skuSnapshot.deliveryCycle)+'</p></div>'+(T.role==='student'&&c.skuId?'<button type="button" class="v9-primary" onclick="tlOpenOrderPay(\''+esc(c.skuId)+'\')">立即购买</button>':'')+'</section>':'')+
       actions+
       '<div class="v8-chat-log">'+(entries||'<div class="v8-chat-empty">可以记录你希望了解的问题，也可以点击上方查看服务详情。消息保存在此设备，暂不支持跨设备发送。</div>')+'</div>'+

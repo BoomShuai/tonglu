@@ -40,7 +40,7 @@
 .tl-provider-status.is-paused { background: #f2eff5; color: #8c8296; }
 .tl-provider-brief { margin: 5px 0 0; font-size: 11.5px; color: #7f7090; line-height: 1.55; }
 .tl-provider-bio { margin: 11px 0 0; font-size: 12.5px; color: #544666; line-height: 1.7; }
-.tl-provider-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.tl-provider-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; }
 .tl-provider-tags span { font-size: 10.5px; padding: 4px 8px; border-radius: 7px; border: 1px solid #ece3f4; background: #faf7fe; color: #76648b; }
 .tl-provider-tags span.is-category { border-color: #d6c3ee; background: #f1e9fb; color: #6744a0; font-weight: 600; }
 .tl-provider-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f2ebf8; font-size: 12px; }

@@ -217,7 +217,7 @@
     const deliveryContent = optionalText('deliveryContent'), purchaseNotes = optionalText('purchaseNotes');
     if (deliveryContent.length > 1000 || purchaseNotes.length > 1000) throw new Error('交付内容与购买须知各不得超过1000字');
     const rawCover = input.coverImage !== undefined ? String(input.coverImage || '').trim() : String(current?.coverImage || '').trim();
-    const coverImage = rawCover && rawCover.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(rawCover) || /^assets\/market\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(rawCover)) ? rawCover : '';
+    const coverImage = rawCover && rawCover.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(rawCover) || /^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(rawCover)) ? rawCover : '';
     const price = Number(input.price), capacityLeft = Number(input.capacityLeft);
     if (!cat || !disciplines.includes(input.discipline) || title.length < 4 || title.length > 60 || subtitle.length < 8 || subtitle.length > 500 || !String(input.price).trim() || !Number.isFinite(price) || price < 0 || price > 100000 || !String(input.capacityLeft).trim() || !Number.isInteger(capacityLeft) || capacityLeft < 0 || capacityLeft > 99 || !['on_shelf', 'off_shelf'].includes(input.status)) throw new Error('请检查商品标题、交付说明、价格、名额与分类');
     if (/代[写做投考]|保[过奖录]|包[过奖发录]|买卖(?:论文|成果)|售卖(?:竞赛|奖项|结果)/.test(title + subtitle + deliveryContent + purchaseNotes)) throw new Error('请描述真实的经历梳理、规划与反馈服务，不得承诺或售卖结果');
@@ -458,7 +458,7 @@
         id: providerId,
         name: p.name || first?.providerName || '服务者',
         providerType: businessLines.includes('competition') && !businessLines.includes('postgrad') ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 36) : (first?.providerType || '保研辅导规划师')),
-        avatarUrl: typeof p.avatarUrl === 'string' && p.avatarUrl.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.avatarUrl) || /^assets\/market\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(p.avatarUrl) || /^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(p.avatarUrl)) ? p.avatarUrl : '',
+        avatarUrl: typeof p.avatarUrl === 'string' && p.avatarUrl.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.avatarUrl) || /^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(p.avatarUrl) || /^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(p.avatarUrl)) ? p.avatarUrl : '',
         competitiveness: typeof p.competitiveness === 'string' ? p.competitiveness.trim().slice(0, 80) : '',
         avgReplyTime: typeof p.avgReplyTime === 'string' ? p.avgReplyTime.trim().slice(0, 30) : '',
         qualifications: quals,

@@ -4,7 +4,7 @@
   const params=new URLSearchParams(location.search);
   if(params.get('empty')==='1'||params.get('preview')==='0')return;
   if(window.TongluPreview)return;
-  const prefix='tonglu-sample-v6:',local=window.localStorage,session=window.sessionStorage;
+  const prefix='tonglu-sample-v7:',local=window.localStorage,session=window.sessionStorage;
   const descriptors={local:Object.getOwnPropertyDescriptor(window,'localStorage'),session:Object.getOwnPropertyDescriptor(window,'sessionStorage')};
   function scoped(native){
     const keys=()=>Array.from({length:native.length},(_,i)=>native.key(i)).filter(k=>k?.startsWith(prefix));
@@ -31,7 +31,7 @@
   function seed(){
     const people=[
       {
-        id:'preview-mentor-lin',name:'林予安',major:'计算机科学与技术',discipline:'计算机类',focus:'项目经历表达与简历结构',
+        id:'preview-mentor-lin',name:'林予安',avatarUrl:'assets/avatars/pixel-mentor-1.webp',major:'计算机科学与技术',discipline:'计算机类',focus:'项目经历表达与简历结构',
         competitiveness:'计科夏令营优营 · 简历项目问答复盘',avgReplyTime:'30 分钟内回复',
         capabilities:['简历润色','面试模拟','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
@@ -44,7 +44,7 @@
         verification:{status:'verified',scopes:['身份核验','本科学历','升学去向'],reviewedBy:'运营核验员',reviewedAt:at(-3)}
       },
       {
-        id:'preview-mentor-zhou',name:'周知夏',major:'金融学',discipline:'经管类',focus:'申请规划与面试复盘',
+        id:'preview-mentor-zhou',name:'周知夏',avatarUrl:'assets/avatars/pixel-mentor-2.webp',major:'金融学',discipline:'经管类',focus:'申请规划与面试复盘',
         competitiveness:'经管 985 夏令营入营 · 金融案例面试复盘',avgReplyTime:'1 小时内回复',
         capabilities:['面试模拟','保研规划辅导'],teachingYears:'2–3 年',
         qualifications:['postgrad'],showSchoolPublicly:true,
@@ -54,7 +54,7 @@
         verification:{status:'verified',scopes:['身份核验','本科学历','升学去向'],reviewedBy:'运营核验员',reviewedAt:at(-5)}
       },
       {
-        id:'preview-mentor-chen',name:'陈景行',major:'机械工程',discipline:'工科/机械',focus:'工程项目与科研竞赛梳理',
+        id:'preview-mentor-chen',name:'陈景行',avatarUrl:'assets/avatars/pixel-mentor-3.webp',major:'机械工程',discipline:'工科/机械',focus:'工程项目与科研竞赛梳理',
         competitiveness:'机创赛国二 · 智能制造项目梳理',avgReplyTime:'2 小时内回复',
         capabilities:['简历润色','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
@@ -66,7 +66,7 @@
         verifications:{identity:{status:'unverified'},postgrad:{status:'unverified'},competitionAward:{status:'unverified'},mentoringCases:{status:'unverified'}}
       },
       {
-        id:'preview-mentor-xu',name:'许安然',major:'应用统计',discipline:'数理统计',focus:'建模经历与研究计划',
+        id:'preview-mentor-xu',name:'许安然',avatarUrl:'assets/avatars/pixel-mentor-4.webp',major:'应用统计',discipline:'数理统计',focus:'建模经历与研究计划',
         competitiveness:'国赛数模国一 · 统计建模论文精修',avgReplyTime:'1 小时内回复',
         capabilities:['保研规划辅导','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'2–3 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
@@ -79,7 +79,7 @@
         verification:{status:'verified',scopes:['身份核验','本科学历','本人竞赛获奖','指导案例'],reviewedBy:'运营核验员',reviewedAt:at(-4)}
       },
       {
-        id:'preview-mentor-shen',name:'沈屿川',major:'新闻传播学',discipline:'人文社科',focus:'个人陈述与跨方向申请',
+        id:'preview-mentor-shen',name:'沈屿川',avatarUrl:'assets/avatars/pixel-mentor-5.webp',major:'新闻传播学',discipline:'人文社科',focus:'个人陈述与跨方向申请',
         competitiveness:'人文社科跨专业申请 · PS 结构精修',avgReplyTime:'2 小时内回复',
         capabilities:['简历润色','保研规划辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad'],showSchoolPublicly:true,
@@ -88,7 +88,7 @@
         verifications:{identity:{status:'unverified'},postgrad:{status:'unverified'},competitionAward:{status:'unverified'},mentoringCases:{status:'unverified'}}
       },
       {
-        id:'preview-mentor-tang',name:'唐沐晴',major:'创新创业指导',discipline:'通用学科',focus:'国创赛与挑战杯答辩打磨',
+        id:'preview-mentor-tang',name:'唐沐晴',avatarUrl:'assets/avatars/pixel-mentor-6.webp',major:'创新创业指导',discipline:'通用学科',focus:'国创赛与挑战杯答辩打磨',
         competitiveness:'国创赛省金 · 商业计划书与路演答辩演练',avgReplyTime:'30 分钟内回复',
         capabilities:['竞赛专项辅导','商业计划书与答辩模拟'],teachingYears:'2–3 年',
         qualifications:['competition'],showSchoolPublicly:false,
@@ -106,7 +106,7 @@
     const accounts=people.map(p=>({
       mentorId:p.id,account:p.id,authType:'profile',
       profile:{
-        name:p.name,sample:true,school:'江城大学',major:p.major,discipline:p.discipline,
+        name:p.name,avatarUrl:p.avatarUrl||'',sample:true,school:'江城大学',major:p.major,discipline:p.discipline,
         destination:p.qualifications.includes('postgrad')?(p.major+'方向研究生'):'',
         teachingYears:p.teachingYears,competitiveness:p.competitiveness||'',avgReplyTime:p.avgReplyTime||'1 小时内回复',specialty:p.focus,services:p.focus,capabilities:p.capabilities,
         qualifications:p.qualifications,showSchoolPublicly:p.showSchoolPublicly,
