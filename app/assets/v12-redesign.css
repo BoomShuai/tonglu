@@ -1,0 +1,918 @@
+/* 同路 V1.2 改版样式：绿色已核验标签、赛事卡片、双资质引导、分阶段结算条、半透明新手引导、经验社区与权益中心。
+ * 兼容浅色 / 深色主题及 320px / 390px / 430px 视口。
+ */
+
+/* 1. 审核边界标签：平台已核验（绿色） vs 辅导者自述（中性） */
+.tl-badge-verified,
+.tl-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: #e8f7ee;
+  color: #16794c;
+  border: 1px solid #b8e6cd;
+  white-space: nowrap;
+}
+html[data-theme="dark"] .tl-badge-verified,
+html[data-theme="dark"] .tl-verified-pill {
+  background: rgba(34, 197, 94, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.32);
+}
+.tl-badge-self {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  background: var(--bg);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tl-badge-line {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tl-badge-line.is-comp {
+  background: rgba(14, 116, 144, 0.12);
+  color: #0e7490;
+}
+html[data-theme="dark"] .tl-badge-line.is-comp {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+/* 2. 同路集市：保研辅导 / 竞赛辅导 卡片与筛选 */
+.tl-comp-catalog-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.6;
+  border: 1px solid var(--line);
+}
+.tl-comp-major-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tl-comp-major-filter select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+}
+.tl-comp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-comp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tl-comp-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tl-comp-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.tl-comp-title-wrap h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.tl-comp-title-wrap small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tl-comp-coach-pill {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #e8f7ee;
+  color: #16794c;
+  white-space: nowrap;
+}
+.tl-comp-coach-pill.is-empty {
+  background: var(--bg);
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+}
+html[data-theme="dark"] .tl-comp-coach-pill {
+  background: rgba(34, 197, 94, 0.16);
+  color: #6ee7b7;
+}
+html[data-theme="dark"] .tl-comp-coach-pill.is-empty {
+  background: var(--bg);
+  color: var(--ink-3);
+}
+.tl-comp-summary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.tl-comp-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.tl-comp-tip-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.tl-no-coach-box {
+  padding: 16px 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tl-no-coach-box b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.tl-no-coach-box p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* 3. 辅导者主页：四层信任卡片、本人获奖与指导案例分栏 */
+.tl-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.tl-trust-item {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-trust-item small {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.tl-award-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.tl-award-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.tl-award-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.tl-award-box-head b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.tl-award-box p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+.tl-comp-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 4. 辅导者注册前置「开通辅导能力」卡片 */
+.tl-qual-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl-qual-card {
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tl-qual-card.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.tl-qual-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tl-qual-card-head b {
+  font-size: 16px;
+  color: var(--ink);
+}
+.tl-qual-card-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.tl-qual-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.tl-qual-note-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.tl-qual-note-box b {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.tl-comp-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px 2px;
+}
+.tl-comp-check-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tl-comp-check-item.is-checked {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+.tl-comp-check-item input {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  flex: none;
+}
+
+/* 5. 分阶段结算条与阶段卡 */
+.tl-ms-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--bg);
+  margin: 10px 0;
+}
+.tl-ms-seg {
+  height: 100%;
+  background: var(--brand);
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+.tl-ms-seg.is-confirmed {
+  background: #16a34a;
+  opacity: 1;
+}
+.tl-ms-seg.is-delivered {
+  background: var(--brand);
+  opacity: 0.9;
+}
+.tl-ms-seg.is-disputed {
+  background: #dc2626;
+  opacity: 1;
+}
+.tl-ms-seg.is-refunded {
+  background: #9ca3af;
+  opacity: 0.8;
+}
+.tl-ms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+.tl-ms-card {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tl-ms-card.is-disputed {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.06);
+}
+.tl-ms-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tl-ms-card-head b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.tl-ms-card-head strong {
+  font-size: 14px;
+  color: var(--brand);
+}
+.tl-ms-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.tl-ms-status.is-confirmed {
+  background: #e8f7ee;
+  color: #16794c;
+  border-color: #b8e6cd;
+}
+.tl-ms-status.is-delivered {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tl-ms-status.is-disputed {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+.tl-ms-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tl-ms-actions button {
+  flex: 1 1 120px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tl-ms-delivery-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tl-ms-delivery-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.tl-ms-plan-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.tl-ms-plan-pills button {
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.tl-ms-plan-pills button.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* 6. AI 首页半透明分步新手引导「带你认识同路」 */
+.tl-tour-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 15, 29, 0.58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 16px;
+  animation: tlTourFadeIn 0.28s ease;
+}
+@keyframes tlTourFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tl-tour-card {
+  width: 100%;
+  max-width: 340px;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 20px 18px 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 50px rgba(15, 10, 30, 0.35);
+  animation: tlTourSlideUp 0.26s ease;
+}
+@keyframes tlTourSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tl-tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tl-tour-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tl-tour-skip {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.tl-tour-step-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand);
+  margin-bottom: 4px;
+}
+.tl-tour-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.tl-tour-card p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.tl-tour-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.tl-tour-dots span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.2s ease;
+}
+.tl-tour-dots span.is-active {
+  background: var(--brand);
+}
+.tl-tour-dots span.is-done {
+  background: var(--brand);
+  opacity: 0.45;
+}
+.tl-tour-actions {
+  display: flex;
+  gap: 8px;
+}
+.tl-tour-actions button {
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.tl-tour-prev {
+  flex: 0 0 88px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+}
+.tl-tour-next {
+  flex: 1;
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+}
+
+/* 7. AI 需求草稿预填与隐私授权盒 */
+.tl-ai-draft-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-2, var(--line));
+  margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tl-ai-draft-banner b {
+  display: block;
+  font-size: 13px;
+  color: var(--brand);
+}
+.tl-ai-draft-banner small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.tl-privacy-auth-box {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.tl-privacy-auth-box h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.tl-privacy-auth-box > p {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.tl-privacy-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tl-privacy-check input {
+  width: auto !important;
+  height: auto !important;
+  margin-top: 3px;
+}
+.tl-privacy-check small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+/* 8. 经验社区（院校资讯第 3 Tab） */
+.tl-community-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+.tl-community-compose-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tl-post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl-post-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tl-post-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tl-post-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tl-post-author-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tl-post-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.tl-post-excerpt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+.tl-post-img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.tl-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.tl-post-actions button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.tl-post-actions button.is-active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+.tl-comment-box {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tl-comment-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 12.5px;
+}
+.tl-comment-item b {
+  font-size: 12px;
+  color: var(--ink);
+}
+.tl-comment-item p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* 9. 辅导者工作台 6 项经营概览网格 & 权益中心 */
+.tl-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tl-ops-card {
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tl-ops-card small {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.tl-ops-card strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--brand);
+  line-height: 1.25;
+}
+.tl-ops-card span {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.tl-rights-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tl-rights-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-rights-card strong {
+  font-size: 22px;
+  color: var(--brand);
+}
+.tl-rights-card small {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.tl-coupon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--brand-2, var(--line));
+  background: var(--brand-soft);
+  margin-bottom: 8px;
+}
+.tl-coupon-row.is-used {
+  opacity: 0.55;
+  border-style: solid;
+  background: var(--bg);
+}
+.tl-review-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-top: 8px;
+}
+.tl-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.tl-review-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+/* 暗黑模式与窄屏适配 */
+html[data-theme="dark"] .v9-experience-page {
+  background: var(--bg);
+}
+html[data-theme="dark"] .v9-exp-search,
+html[data-theme="dark"] .v9-exp-card,
+html[data-theme="dark"] .v9-exp-open,
+html[data-theme="dark"] .v9-exp-detail {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .v9-exp-search input,
+html[data-theme="dark"] .v9-exp-copy b,
+html[data-theme="dark"] .v9-exp-results {
+  color: var(--ink);
+}
+html[data-theme="dark"] .v9-exp-filters button {
+  background: var(--card);
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .v9-exp-filters button.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+@media (max-width: 360px) {
+  .tl-ops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-trust-grid { grid-template-columns: minmax(0, 1fr); }
+  .tl-comp-check-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-tour-overlay, .tl-tour-card { animation: none; }
+}

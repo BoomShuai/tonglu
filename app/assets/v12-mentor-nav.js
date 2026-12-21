@@ -57,8 +57,8 @@
   function renderMentorTabs(){
     if(!mentorRole())return;
     const key=routeKey(),bar=document.getElementById('tabbar');
-    if(['choose','mentorAuth'].includes(key)||!store.auth()||!store.profile().registered){bar.innerHTML='';bar.className='tabbar hidden';return;}
-    const active=['mentorMarket','mentorSku','mentorDemands','providers','sku'].includes(key)?'mentorMarket':['mentorProfile','mentorMe','workbench','mentorOrders','mentorPeers','provider','orderDetail'].includes(key)?'mentorMe':['experience','dataCenter'].includes(key)?'experience':'messages';
+    if(['choose','mentorAuth','mentorQualifications'].includes(key)||!store.auth()||!store.profile().registered){bar.innerHTML='';bar.className='tabbar hidden';return;}
+    const active=['mentorMarket','mentorSku','mentorDemands','providers','sku'].includes(key)?'mentorMarket':['mentorProfile','mentorQualifications','mentorMe','workbench','mentorOrders','mentorPeers','provider','orderDetail','communityCompose','communityPost'].includes(key)?'mentorMe':['experience','dataCenter'].includes(key)?'experience':'messages';
     bar.innerHTML=tabs.map(([title,path,icon])=>`<button class="tab v12-mentor-tab${active===path?' active':''}" type="button" aria-current="${active===path?'page':'false'}" onclick="go('#/${path}')">${icon}<span>${title}</span></button>`).join('');bar.className='tabbar v12-mentor-tabbar';
   }
   PAGES.experience = function () {
@@ -67,7 +67,8 @@
       ['平台入驻与服务流程','了解资料完善、服务发布和交付流程。',['在服务者信息中填写真实教育背景、经历与服务能力，提交所需证明。','在同路集市发布具体服务，写清服务范围、价格、名额和交付时间。','接单前确认双方的目标与安排；交付完成后在订单管理更新状态。']],
       ['沟通与咨询规范','明确诉求、服务边界与隐私保护。',['先了解学生的年级、申请方向与当前问题，再判断能否提供帮助。','提前说明沟通次数、反馈方式和交付内容；有变更时重新确认。','仅使用获授权的材料，不转发简历原件、联系方式或其他人的个人信息。']],
       ['简历与申请材料反馈','围绕真实经历梳理结构与表达。',['先核对目标项目要求，再检查教育、科研、竞赛与实践经历的顺序。','围绕问题、方法、个人贡献与结果给出具体修改建议，保留可核实依据。','不编造经历、不代写成果；交付批注与修改清单，帮助学生自行完善。']],
-      ['面试与科研竞赛准备','明确目标，提供可执行的练习反馈。',['依据公开要求共同确定练习主题与时间安排，不承诺录取或获奖。','模拟问答后说明表达、逻辑与知识准备中的改进点，给出复盘清单。','科研和竞赛围绕已有真实经历做规划，不交易论文、名额或结果。']]
+      ['面试与科研竞赛准备','明确目标，提供可执行的练习反馈。',['依据公开要求共同确定练习主题与时间安排，不承诺录取或获奖。','模拟问答后说明表达、逻辑与知识准备中的改进点，给出复盘清单。','科研和竞赛围绕已有真实经历做规划，不交易论文、名额或结果。']],
+      ['统一订单与分阶段结算规范','了解 1—4 阶段服务交付、确认释放与异议处理。',['沟通确认服务范围、周期和 1—4 个结算节点（各阶段比例之和须为 100%）。','学生一次性支付全款进入平台担保托管；短期服务可用 1 阶段，长期保研或竞赛辅导建议拆分阶段。','每完成一阶段须在订单详情提交完成记录或交付凭证，待学生确认（或确认期无异议）后按约释放阶段款。','若学生对某阶段提出异议，对应阶段款项将立即暂停释放并转入平台核查处理，不以时间到期自动放款。']]
     ];
     let patches={};
     try{patches=JSON.parse(localStorage.getItem('tonglu-admin-content-v1')||'{}')?.trainingPatches||{};}catch(_){}
@@ -93,9 +94,25 @@
   const yuan=value=>'¥'+Number(value).toFixed(2);
   PAGES.workbench=function(){
     if(!mentorRole())return originalWorkbench();
-    const settings=store.workbench(),summary=store.workbenchSummary(),pending=store.orders().filter(x=>x.status==='in_progress');
+    const a=store.requireMentor(true),settings=store.workbench(),summary=store.workbenchSummary(),pending=store.orders().filter(x=>x.status==='in_progress');
+    const ops=window.TongluV12?.getMentorMetrics?.(a.mentorId)||{profileViews:0,skuViews:0,newConsults:0,newOrders:0,inProgressOrders:summary.pending,settledIncome:summary.income,contentInteractions:0,postCount:0};
     return `<div class="page v9-page tl-workbench"><h1>服务工作台</h1><section class="v9-provider tl-work-status"><div><b>${settings.accepting?'正在接单':'已暂停接单'}</b><p>${settings.accepting?'学生可以浏览并咨询你的在售服务。':'暂停期间不接收新咨询与需求，已有订单可继续处理。'}</p></div><button class="v9-primary" aria-pressed="${!settings.accepting}" onclick="tlSetAccepting(${!settings.accepting})">${settings.accepting?'暂停接单':'恢复接单'}</button></section>
-      <div class="tl-work-metrics"><article><small>已结算收入</small><strong data-work-income>${yuan(summary.income)}</strong><p>仅统计已结算订单</p></article><article><small>待处理</small><strong data-work-pending>${summary.pending}</strong><p>${summary.completed} 项已完成</p></article></div>
+      <section class="v9-provider" data-mentor-ops>
+        <div class="tl-work-heading"><h2>经营概览</h2><small>基于真实访问、咨询、订单与笔记统计</small></div>
+        <div class="tl-ops-grid">
+          <article class="tl-ops-card"><small>主页访问量</small><strong data-ops-profile-views>${ops.profileViews}</strong><span>服务浏览 ${ops.skuViews}</span></article>
+          <article class="tl-ops-card"><small>新增咨询</small><strong data-ops-consults>${ops.newConsults}</strong><span>本机真实会话</span></article>
+          <article class="tl-ops-card"><small>订单总数</small><strong data-ops-orders>${ops.newOrders}</strong><span>进行中 <b data-work-pending>${summary.pending}</b></span></article>
+          <article class="tl-ops-card"><small>已结算收入</small><strong data-work-income>${yuan(summary.income)}</strong><span>仅真实已结算</span></article>
+          <article class="tl-ops-card"><small>内容互动</small><strong data-ops-interactions>${ops.contentInteractions}</strong><span>已发 ${ops.postCount} 篇笔记</span></article>
+          <article class="tl-ops-card"><small>已完成服务</small><strong>${summary.completed}</strong><span>可沉淀真实评价</span></article>
+        </div>
+        <div class="v9-provider-actions">
+          <button type="button" onclick="go('#/mentorProfile')">完善个人主页</button>
+          <button type="button" onclick="go('#/communityCompose')">发布经验笔记</button>
+          <button type="button" class="v9-primary" onclick="go('#/mentorOrders')">管理服务订单</button>
+        </div>
+      </section>
       <section class="v9-provider"><div class="tl-work-heading"><h2>我的排班</h2><small>可服务的日期与时段</small></div><form class="tl-slot-form" onsubmit="tlSaveSlot(event)"><label><span>日期</span><input type="date" name="slotDate" required></label><label><span>开始时间</span><input type="time" name="slotStart" required></label><label><span>结束时间</span><input type="time" name="slotEnd" required></label><label class="tl-slot-note"><span>安排说明（选填）</span><input name="slotNote" maxlength="80" placeholder="例如：线上沟通时段"></label><button class="v9-primary" type="submit">保存排班</button></form><div class="tl-slot-list">${settings.slots.map(slot=>`<article data-slot-id="${E(slot.id)}"><div><b>${E(slot.date)} · ${E(slot.start)}—${E(slot.end)}</b><small>${E(slot.note||'可服务时段')}</small></div><button onclick="tlRemoveSlot('${E(slot.id)}')">删除</button></article>`).join('')||'<p class="v9-market-footnote">还没有安排时段，选择日期和时间后保存。</p>'}</div></section>
       <section class="v9-provider"><div class="tl-work-heading"><h2>待处理服务</h2><button onclick="go('#/mentorOrders')">查看订单 ›</button></div>${pending.map(item=>`<div class="tl-work-pending"><b>${E(item.title)}</b><small>${item.price===null?'服务范围与费用待确认':'服务进行中'}</small></div>`).join('')||'<p>当前没有待处理服务，可以先整理排班或查看学生需求。</p>'}<p class="v9-market-footnote">未确认费用或未结算的订单不计入收入。</p></section>
       <div class="v9-provider-actions"><button class="v9-primary" onclick="go('#/mentorMarket')">管理同路集市服务</button><button onclick="go('#/mentorDemands')">查看学生需求</button></div></div>`;
@@ -133,10 +150,12 @@
     if(mentorRole()){
       const key=routeKey();
       if(key==='mentorAuth')return go('#/choose');
+      if(key==='mentorQualifications')return go('#/mentorAuth');
       if(key==='mentorSku')return go('#/mentorMarket');
       if(key==='provider')return go('#/mentorPeers');
       if(key==='sku')return go('#/mentorMarket');
       if(key==='orderDetail')return go('#/mentorOrders');
+      if(['communityCompose','communityPost'].includes(key))return go('#/workbench');
       if(['providers','mentorProfile','workbench','mentorPeers','mentorOrders'].includes(key))return go('#/mentorMe');
       return go('#/messages');
     }

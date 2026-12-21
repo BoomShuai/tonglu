@@ -13,7 +13,7 @@
       return `<div class="page tl-registration tl-reg-upload" id="${mentor?'tl-mentor-intake':'v5-intake'}"><header class="tl-reg-upload-heading"><h1 tabindex="-1">个人简历</h1><p class="tl-reg-intro">选择简历后自动整理个人情况，识别结果可逐项核对。</p></header><div class="tl-reg-upload-content"><label class="tl-reg-upload-box ${busy?'is-busy':''}"><span class="tl-reg-upload-icon" aria-hidden="true">${busy?'◌':'↑'}</span><b>${busy?'正在识别个人简历…':'上传个人简历'}</b><small>PDF / DOCX / TXT / MD · 最大 8 MB<br>聊天文件可先保存到设备后选择。</small><span class="tl-reg-upload-action">${busy?'请稍候':'选择简历'}</span><input type="file" aria-label="${mentor?'上传服务者个人简历':'上传个人简历'}" title="上传个人简历" accept="${accept}" ${busy?'disabled':''} onclick="tlPickRegistrationResume(event,'${role}')" onchange="tlChooseRegistrationResume('${role}',event)"></label>${busy?'<p class="tl-reg-intro" role="status">正在识别简历，请稍候…</p>':''}${files.map((file,i)=>`<div class="tl-reg-uploaded"><div><b>${E(file.name)}</b><small id="v5-file-status-${role}-${i}">${E(file.status)}</small></div><button type="button" ${busy?'disabled':''} onclick="v5RemoveFile('${role}',${i})">移除</button></div>`).join('')}<button class="tl-reg-manual" type="button" onclick="${manual}">${files.length?'查看或填写个人情况':'没有简历？试试填写个人情况'}</button>${skip}</div></div>`;
     }
   };
-  window.tlStartMentorRegistration=function(){window.tlV8ResetMentorStep?.();go('#/mentorProfile');};
+  window.tlStartMentorRegistration=function(){window.tlV8ResetMentorStep?.();go('#/mentorQualifications');};
   window.tlChooseRegistrationResume=async function(role,event){
     if(!['student','mentor'].includes(role))return;
     const before=new Set(window.__TLV5.getState()[role].files);

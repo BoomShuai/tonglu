@@ -139,7 +139,7 @@
       summary: '参数配置、公告推送、账号与审计',
       desc: '负责 AI 定位额度与容量规则配置、全局系统公告、高权限账号限制处置、权限分配与全链路审计。',
       allowedModules: ['overview', 'safety', 'mentors', 'market', 'orders', 'content', 'settings'],
-      settingsTabs: ['config', 'announcements', 'feedback', 'privacy', 'audit', 'staff'],
+      settingsTabs: ['config', 'rights', 'announcements', 'feedback', 'privacy', 'audit', 'staff'],
       permissions: [
         'overview.view',
         'safety.view_clue', 'safety.escalate_action',
@@ -851,12 +851,34 @@
     const prevStatus = acc.profile?.verification?.status || 'pending';
     const r = currentRole();
     acc.profile = acc.profile || {};
+    const prevVer = acc.profile.verifications || {};
+    const checked = new Set(decision === 'verified' ? scopes : []);
+    // 分项核验（T10）：保研学历核验通过绝不自动覆盖竞赛获奖或指导案例核验
+    const hasPostgradScope = checked.has('本科学历') || checked.has('升学去向') || checked.has('入营经历');
+    const hasCompAwardScope = checked.has('本人竞赛获奖') || checked.has('获奖证书');
+    const hasCaseScope = checked.has('指导案例');
+    const hasIdentityScope = checked.has('身份核验') || hasPostgradScope || hasCompAwardScope;
+    const at = nowIso();
+    acc.profile.verifications = {
+      identity: decision === 'rejected'
+        ? { status: 'rejected', updatedAt: at, note: cleanReason }
+        : (hasIdentityScope ? { status: 'verified', updatedAt: at, note: cleanReason } : (prevVer.identity || { status: 'unverified', updatedAt: '', note: '' })),
+      postgrad: decision === 'rejected'
+        ? { status: 'rejected', scopes: [], updatedAt: at, note: cleanReason }
+        : (hasPostgradScope ? { status: 'verified', scopes: scopes.filter(s => ['本科学历', '升学去向', '入营经历'].includes(s)), updatedAt: at, note: cleanReason } : (prevVer.postgrad || { status: 'unverified', scopes: [], updatedAt: '', note: '' })),
+      competitionAward: decision === 'rejected'
+        ? { status: 'rejected', updatedAt: at, note: cleanReason }
+        : (hasCompAwardScope ? { status: 'verified', updatedAt: at, note: cleanReason } : (prevVer.competitionAward || { status: 'unverified', updatedAt: '', note: '' })),
+      mentoringCases: decision === 'rejected'
+        ? { status: 'rejected', updatedAt: at, note: cleanReason }
+        : (hasCaseScope ? { status: 'verified', updatedAt: at, note: cleanReason } : (prevVer.mentoringCases || { status: 'unverified', updatedAt: '', note: '' }))
+    };
     acc.profile.verification = {
       status: decision,
       scopes: decision === 'verified' ? scopes : [],
       note: cleanReason || (decision === 'verified' ? '核验材料清晰一致，符合公开展示口径。' : ''),
       reviewedBy: r.operatorName,
-      reviewedAt: nowIso()
+      reviewedAt: at
     };
     writeJson(SHARED_KEYS.accounts, accounts);
 
@@ -1866,6 +1888,171 @@
     });
   }
 
+  /* ==================== V1.2 新增：经验社区审核、权益动态配置与分阶段争议处理 ==================== */
+  function listCommunityPosts() {
+    assertPermission('content.view', '查看经验社区内容');
+    return listJson('tonglu-community-posts-v1');
+  }
+
+  function moderateCommunityPost(postId, { action, reason = '' }) {
+    assertPermission('content.guide_edit', '审核或下架经验社区帖子');
+    const posts = listJson('tonglu-community-posts-v1');
+    const row = posts.find(p => p.id === postId);
+    if (!row) throw new Error('未找到该社区帖子');
+    const before = row.status;
+    const cleanReason = String(reason || '').trim();
+    if (action === 'hide' || action === 'remove') {
+      if (cleanReason.length < 4) throw new Error('下架社区帖子请填写至少 4 字原因');
+      row.status = action === 'remove' ? 'removed' : 'hidden';
+      row.moderationNote = cleanReason;
+    } else if (action === 'approve' || action === 'restore') {
+      row.status = 'published';
+      row.moderationNote = cleanReason || '审核通过并正常展示';
+    } else {
+      throw new Error('不支持的社区审核操作');
+    }
+    row.moderatedBy = currentRole().operatorName;
+    row.moderatedAt = nowIso();
+    row.updatedAt = nowIso();
+    writeJson('tonglu-community-posts-v1', posts);
+    appendAudit({
+      module: 'content',
+      action: action === 'hide' || action === 'remove' ? '下架经验社区帖子' : '审核通过/恢复社区帖子',
+      targetType: 'community_post',
+      targetId: postId,
+      reason: row.moderationNote,
+      beforeSummary: before,
+      afterSummary: row.status
+    });
+    return row;
+  }
+
+  function getRightsConfig() {
+    const fallback = {
+      version: 1,
+      updatedAt: nowIso(),
+      updatedBy: '系统默认配置',
+      aiChatQuota: { enabled: true, dailyLimit: 20, label: '普通 AI 问答额度' },
+      aiPositionQuota: { enabled: true, totalLimit: 5, refundOnFail: true, label: '深度定位额度' },
+      inviteReward: { enabled: true, inviterAiBonus: 3, inviteeAiBonus: 2, couponTitle: '同路首单立减券', couponAmount: 20, couponThreshold: 150, validDays: 30, maxInvites: 20, campaign: '同路邀新计划（配置版）' },
+      couponTemplates: [
+        { id: 'tpl-welcome-20', title: '服务通用立减券', amount: 20, threshold: 150, scope: 'all', validDays: 30, active: true },
+        { id: 'tpl-comp-30', title: '竞赛辅导专项券', amount: 30, threshold: 200, scope: 'competition', validDays: 30, active: true }
+      ]
+    };
+    const stored = readJson('tonglu-rights-config-v1', null);
+    if (!stored || typeof stored !== 'object') return fallback;
+    return {
+      ...fallback,
+      ...stored,
+      aiChatQuota: { ...fallback.aiChatQuota, ...(stored.aiChatQuota || {}) },
+      aiPositionQuota: { ...fallback.aiPositionQuota, ...(stored.aiPositionQuota || {}) },
+      inviteReward: { ...fallback.inviteReward, ...(stored.inviteReward || {}) },
+      couponTemplates: Array.isArray(stored.couponTemplates) ? stored.couponTemplates : fallback.couponTemplates
+    };
+  }
+
+  function saveRightsConfig(patch, reason) {
+    assertPermission('config.edit', '调整权益、AI 额度与邀请优惠配置');
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 4) throw new Error('调整权益配置请填写至少 4 字原因');
+    const cur = getRightsConfig();
+    const op = currentRole().operatorName;
+    const next = {
+      ...cur,
+      aiChatQuota: { ...cur.aiChatQuota, dailyLimit: Math.max(0, Number(patch.chatDailyLimit ?? cur.aiChatQuota.dailyLimit) || 0) },
+      aiPositionQuota: { ...cur.aiPositionQuota, totalLimit: Math.max(0, Number(patch.positionTotalLimit ?? cur.aiPositionQuota.totalLimit) || 0), refundOnFail: patch.refundOnFail !== undefined ? !!patch.refundOnFail : cur.aiPositionQuota.refundOnFail },
+      inviteReward: {
+        ...cur.inviteReward,
+        inviterAiBonus: Math.max(0, Number(patch.inviterAiBonus ?? cur.inviteReward.inviterAiBonus) || 0),
+        inviteeAiBonus: Math.max(0, Number(patch.inviteeAiBonus ?? cur.inviteReward.inviteeAiBonus) || 0),
+        couponAmount: Math.max(0, Number(patch.couponAmount ?? cur.inviteReward.couponAmount) || 0),
+        couponThreshold: Math.max(0, Number(patch.couponThreshold ?? cur.inviteReward.couponThreshold) || 0),
+        validDays: Math.max(1, Number(patch.validDays ?? cur.inviteReward.validDays) || 30)
+      },
+      version: Number(cur.version || 1) + 1,
+      updatedAt: nowIso(),
+      updatedBy: op
+    };
+    writeJson('tonglu-rights-config-v1', next);
+    const ledger = listJson('tonglu-rights-ledger-v1');
+    ledger.unshift({
+      id: uid('rlog'),
+      at: nowIso(),
+      type: 'config_update',
+      label: `后台更新权益规则至 v${next.version}`,
+      delta: 0,
+      operator: op,
+      note: cleanReason,
+      configVersion: next.version
+    });
+    writeJson('tonglu-rights-ledger-v1', ledger.slice(0, 200));
+    appendAudit({
+      module: 'settings',
+      action: `发布权益与额度配置 v${next.version}`,
+      targetType: 'rights_config',
+      targetId: `v${next.version}`,
+      reason: cleanReason,
+      beforeSummary: `问答${cur.aiChatQuota.dailyLimit}/定位${cur.aiPositionQuota.totalLimit}/券¥${cur.inviteReward.couponAmount}`,
+      afterSummary: `问答${next.aiChatQuota.dailyLimit}/定位${next.aiPositionQuota.totalLimit}/券¥${next.inviteReward.couponAmount}`
+    });
+    return next;
+  }
+
+  function getRightsLedger() {
+    return listJson('tonglu-rights-ledger-v1');
+  }
+
+  function grantRightsReward({ kind = 'position', amount = 2, reason = '' }) {
+    assertPermission('config.edit', '发放活动 AI 额度奖励');
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 4) throw new Error('发放活动奖励请填写至少 4 字原因');
+    const n = Math.max(1, Math.min(100, Number(amount) || 1));
+    const st = readJson('tonglu-rights-state-v1', { inviteCode: 'TLADMIN1', bonusChat: 0, bonusPosition: 0, coupons: [], chatUsedToday: 0, positionUsed: 0, positionReserved: {} });
+    if (kind === 'chat') st.bonusChat = (Number(st.bonusChat) || 0) + n;
+    else st.bonusPosition = (Number(st.bonusPosition) || 0) + n;
+    writeJson('tonglu-rights-state-v1', st);
+    const op = currentRole().operatorName;
+    const ledger = listJson('tonglu-rights-ledger-v1');
+    const entry = { id: uid('rlog'), at: nowIso(), type: 'admin_grant', kind, label: kind === 'chat' ? '后台发放问答额度' : '后台发放深度定位额度', delta: n, operator: op, note: cleanReason };
+    ledger.unshift(entry);
+    writeJson('tonglu-rights-ledger-v1', ledger.slice(0, 200));
+    appendAudit({ module: 'settings', action: `发放活动额度 +${n}`, targetType: 'rights', targetId: entry.id, reason: cleanReason, beforeSummary: kind, afterSummary: `+${n}` });
+    return entry;
+  }
+
+  function resolveMilestoneDispute(orderId, milestoneIndex, decision, reason) {
+    assertPermission('order.dispute_handle', '仲裁分阶段订单争议');
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 4) throw new Error('请填写至少 4 字裁决理由');
+    const orders = listJson(SHARED_KEYS.skuOrders);
+    const row = orders.find(x => x.id === orderId);
+    if (!row || !Array.isArray(row.milestones)) throw new Error('未找到该分阶段订单');
+    const stage = row.milestones[Number(milestoneIndex)];
+    if (!stage || stage.status !== 'disputed') throw new Error('该阶段不在争议暂停状态，不可重复处理');
+    if (decision === 'release') {
+      stage.status = 'confirmed';
+      stage.confirmedAt = nowIso();
+      stage.settledAt = nowIso();
+    } else if (decision === 'refund') {
+      stage.status = 'refunded';
+      stage.refundedAt = nowIso();
+    } else {
+      throw new Error('裁决类型须为 release 或 refund');
+    }
+    stage.resolutionNote = cleanReason;
+    const stillDisputed = row.milestones.some(m => m.status === 'disputed');
+    const allDone = row.milestones.every(m => m.status === 'confirmed' || m.status === 'refunded');
+    if (stillDisputed) row.status = 'disputed';
+    else if (allDone) row.status = row.milestones.every(m => m.status === 'refunded') ? 'refunded' : 'completed';
+    else row.status = 'paid_escrow';
+    row.escrowNote = `平台裁决第 ${stage.index + 1} 阶段：${cleanReason}`;
+    row.updatedAt = nowIso();
+    writeJson(SHARED_KEYS.skuOrders, orders);
+    appendAudit({ module: 'orders', action: decision === 'release' ? '分阶段争议裁决放款' : '分阶段争议裁决退款', targetType: 'sku_order', targetId: `${orderId}#${milestoneIndex}`, reason: cleanReason, beforeSummary: 'disputed', afterSummary: stage.status });
+    return row;
+  }
+
   ensureSeeded();
   migrateLegacyOperators();
 
@@ -1899,6 +2086,7 @@
     moderateDemand,
     listAllOrders,
     handleDispute,
+    resolveMilestoneDispute,
     financeSettleSkuOrder,
     financeExecuteRefund,
     getContentStore,
@@ -1906,8 +2094,14 @@
     addCustomGuide,
     removeCustomGuide,
     updateTrainingGuide,
+    listCommunityPosts,
+    moderateCommunityPost,
     getConfig,
     saveConfig,
+    getRightsConfig,
+    saveRightsConfig,
+    getRightsLedger,
+    grantRightsReward,
     publishAnnouncement,
     listAnnouncements,
     listFeedback,

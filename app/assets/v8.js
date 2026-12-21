@@ -1,5 +1,5 @@
-/* 同路 V8.1 · 服务者详情 / 会话 / 我的 / 服务者建档体验优化
- * 基于 11.14 正式站 web/app。所有会话和资料仍为本机原型，不冒充真实消息或订单。
+/* 同路 V8.1 / V1.2 · 辅导者一套账号双资质（保研/竞赛）差异化建档 + 聊天会话与安全线索
+ * 本地原型：所有会话和资料保存在当前浏览器，与 /admin/ 同源联动。
  */
 (function(){
   'use strict';
@@ -21,6 +21,10 @@
   const persistChats=()=>{try{localStorage.setItem(CHAT_KEY,JSON.stringify(consults().slice(0,60)));return true;}catch(e){toast('消息未能保存，请检查设备存储空间后重试');return false;}};
   const saveMentor=patch=>T.persistMentor(patch);
   const draft=()=>T.mentorDraft||{};
+  const quals=d=>{
+    const raw=Array.isArray(d?.qualifications)?d.qualifications.filter(x=>x==='postgrad'||x==='competition'):[];
+    return raw.length?raw:['postgrad'];
+  };
   const MBTI_KEY='tonglu-v8-provider-mbti';
   let savedProviderMbti={};
   try{savedProviderMbti=JSON.parse(localStorage.getItem(MBTI_KEY)||'{}')||{};}catch(_){}
@@ -31,14 +35,12 @@
   function syncDraftMbti(){
     const d=draft(), name=String(d.name||'').trim(), mbti=String(d.mbti||'').trim();
     if(!name||!mbti)return;
-    // 仅当服务者填写的展示姓名与本地演示档案完全一致时才关联，不猜测身份。
     const matches=providers().filter(p=>String(p.name||'').trim()===name);
     if(!matches.length)return;
     matches.forEach(p=>{p.mbti=mbti;savedProviderMbti[p.id]=mbti;});
     try{localStorage.setItem(MBTI_KEY,JSON.stringify(savedProviderMbti));}catch(_){}
   }
 
-  /* 服务者详情：删除独立的核验依据/可信度说明；保留实际履历与服务信息。 */
   const oldProvider=PAGES.provider;
   PAGES.provider=function(){
     let html=oldProvider();
@@ -48,57 +50,135 @@
     return html;
   };
 
-  /* 服务者注册与资料完善：简历大框上传 + 个人信息/辅导经验 + 学历证明/入营 + 能力/条件 + 证书/经验 */
+  /* 辅导者前置页：开通辅导能力（一套账号，可选保研辅导、竞赛辅导或两者，分别审核） */
+  PAGES.mentorQualifications=function(){
+    if(T.role!=='mentor')return '<div class="page tl-v2-page"><p>请切换到服务者身份后选择辅导能力。</p></div>';
+    const d=draft(), selected=quals(d);
+    const hasP=selected.includes('postgrad'), hasC=selected.includes('competition');
+    return `<div class="page tl-v2-page tl-registration tl-reg-wizard" id="tl-mentor-qual-page">
+      <header class="tl-reg-upload-heading">
+        <h1 tabindex="-1">开通辅导能力</h1>
+        <p class="tl-reg-intro">公共资料填写一次，可单选或多选；开通两类辅导无需注册两个账号。</p>
+      </header>
+      <div class="tl-qual-picker" role="group" aria-label="选择开通的辅导能力">
+        <button type="button" class="tl-qual-card ${hasP?'is-selected':''}" data-qual="postgrad" aria-pressed="${hasP}" onclick="tlV8ToggleQualification('postgrad')">
+          <div class="tl-qual-card-head"><b>保研辅导</b><span>${hasP?'✓ 已选择':'点击选择'}</span></div>
+          <p>重点展示本科院校、专业、保研去向、夏令营/预推免经历与申请规划案例，需提交学历证明核验。</p>
+        </button>
+        <button type="button" class="tl-qual-card ${hasC?'is-selected':''}" data-qual="competition" aria-pressed="${hasC}" onclick="tlV8ToggleQualification('competition')">
+          <div class="tl-qual-card-head"><b>竞赛辅导</b><span>${hasC?'✓ 已选择':'点击选择'}</span></div>
+          <p>重点展示可指导赛事与赛道、本人参赛获奖证明（与指导学生案例分开）、项目成果；学校与专业可选公开。</p>
+        </button>
+        <div class="tl-qual-note-box">
+          <b>公共资料一次维护 · 两类资质分别审核</b>
+          头像、昵称、个人简介与接单状态只维护一份。保研资质审核通过不会自动覆盖竞赛资质审核；未核验内容展示为「辅导者自述」。
+        </div>
+      </div>
+      <div class="v8-step-actions tl-reg-actions">
+        <button type="button" class="v8-btn secondary tl-reg-secondary" onclick="go('#/mentorAuth')">上一步</button>
+        <button type="button" class="v8-btn primary tl-reg-primary" onclick="tlV8ConfirmQualifications()">继续填写 →</button>
+      </div>
+    </div>`;
+  };
+
+  window.tlV8ToggleQualification=function(q){
+    if(q!=='postgrad'&&q!=='competition')return;
+    const d=draft(), cur=quals(d);
+    let next;
+    if(cur.includes(q)){
+      if(cur.length===1){toast('请至少保留一项辅导能力');return;}
+      next=cur.filter(x=>x!==q);
+    }else{
+      next=[...cur,q];
+    }
+    const patch={qualifications:next};
+    if(!next.includes('postgrad')&&d.showSchoolPublicly===undefined)patch.showSchoolPublicly=false;
+    saveMentor(patch);
+    render();
+  };
+  window.tlV8ConfirmQualifications=function(){
+    const d=draft(), cur=quals(d);
+    saveMentor({qualifications:cur});
+    mentorStep=0;try{localStorage.setItem(STEP_KEY,'0');}catch(_){}
+    go('#/mentorProfile');
+  };
+
   const MBTI=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
   const TEACHING_YEARS=['暂无辅导经验（新入驻）','1 年以内','1–2 年','2–3 年','3–5 年','5 年以上'];
-  const CAPABILITY_GROUPS=[
+  const POSTGRAD_CAP_GROUPS=[
     {group:'简历润色',items:['简历结构优化','科研经历表达','竞赛经历表达','个人陈述修改']},
     {group:'面试模拟',items:['综合面试','专业课面试','英语面试','面试复盘']},
     {group:'科研竞赛规划（保研延伸）',items:['已有项目经历梳理','文献阅读复盘','大创经历表达','竞赛经历复盘']},
     {group:'保研规划辅导',items:['院校定位','夏令营申请','预推免申请','全流程规划']}
   ];
-  const mentorSteps=[
-    {title:'基本信息',sub:'上传个人简历或填写个人信息与辅导经验',fields:['name','teachingYears','mbti','specialty','bio']},
-    {title:'学历与入营',sub:'填写教育背景、上传学历证明及入营情况',fields:['school','major','destination','educationProof','summerCamp','preAdmission']},
-    {title:'服务能力',sub:'写明你的能力、可提供的服务与接单条件',fields:['capabilities','services','conditions','slots']},
-    {title:'证书与经验',sub:'补充科研成果、获奖证书与历史辅导经验',fields:['achievements','certificates','certFiles','servedTypes','served','experience','cases']}
+  const COMP_CAP_GROUPS=[
+    {group:'竞赛专项辅导',items:['赛事选题与赛道匹配','建模/算法/代码指导','作品打磨与实验验证','商业计划书与答辩模拟']}
   ];
+
+  function stepsFor(d){
+    const q=quals(d), hasP=q.includes('postgrad'), hasC=q.includes('competition');
+    const step2Fields=[];
+    if(hasP)step2Fields.push('school','major','destination','educationProof','summerCamp','preAdmission');
+    if(hasC){
+      if(!hasP)step2Fields.push('schoolOptional','majorOptional','showSchoolPublicly','identityProof');
+      step2Fields.push('competitionIds','competitionTracks','personalAwards','personalAwardsProof','studentAwardCases','projectShowcase');
+    }
+    return [
+      {title:'基本信息',sub:'公共基础资料（仅维护一份），可同时开通保研与竞赛资质',fields:['qualSwitch','name','teachingYears','mbti','specialty','bio']},
+      {title:hasP&&hasC?'双资质背景':hasC?'竞赛资质':'学历与入营',sub:hasC&&!hasP?'填写可指导赛事、本人获奖与指导案例（学校专业可选公开）':'按所选辅导能力填写对应的专业资质与证明',fields:step2Fields},
+      {title:'服务能力',sub:'写明你能提供的辅导方向、服务说明与接单条件',fields:['capabilities','services','conditions','slots']},
+      {title:'证书与经验',sub:'补充证明材料与脱敏指导案例，提交审核',fields:['achievements','certificates','certFiles','servedTypes','served','experience','cases']}
+    ];
+  }
+
   const fieldMeta={
-    name:['姓名或称呼 *','input','例如：陈同学'],
+    qualSwitch:['已开通辅导能力','qualSwitch',''],
+    name:['姓名或称呼 *','input','例如：陈同学 / 周教练'],
     teachingYears:['辅导经验 *','select',''],
     mbti:['MBTI 性格类型（选填）','select',''],
-    specialty:['个人特长','input','例如：跨专业保研规划、英文面试模拟、科研经历表达'],
-    bio:['个人简介','textarea','简单介绍你的学习经历、辅导风格与优势'],
+    specialty:['个人特长','input','例如：跨专业保研规划、数学建模优化、答辩模拟'],
+    bio:['个人简介','textarea','简单介绍你的学习或参赛经历、辅导风格与优势'],
     school:['本科院校 *','input','例如：天津大学'],
     major:['本科专业 *','input','例如：金融学'],
+    schoolOptional:['院校背景（选填）','input','例如：江城大学（可选择不对外公开）'],
+    majorOptional:['专业方向（选填）','input','例如：应用统计（可选择不对外公开）'],
+    showSchoolPublicly:['公开展示学校与专业','toggle',''],
     destination:['升学去向 / 录取院校与专业','input','例如：复旦大学金融专硕'],
     educationProof:['学历证明 *','proof',''],
+    identityProof:['身份核验材料（竞赛教练后台核验）*','idProof',''],
     summerCamp:['夏令营入营情况','textarea','例如：清华经管夏令营入营、复旦泛海优秀营员（如无可填暂无）'],
     preAdmission:['预推免 / 推免入营情况','textarea','例如：上海交大安泰预推免拟录取、人大财政金融入营'],
+    competitionIds:['可指导赛事（核心，多选）*','compPicker',''],
+    competitionTracks:['擅长赛道与方向说明 *','input','例如：数学建模优化与论文写作、国创赛高教主赛道'],
+    personalAwards:['本人参赛获奖记录（与指导案例分开）','textarea','例如：全国大学生数学建模竞赛国一（2024）、统计建模省一'],
+    personalAwardsProof:['本人竞赛获奖证明上传','awardProof',''],
+    studentAwardCases:['指导学生 / 团队获奖案例（须授权脱敏）','textarea','例如：指导 3 支大二/大三队伍完成国赛数模训练，其中 2 队获省级一等奖（已获学员授权脱敏）'],
+    projectShowcase:['项目成果与指导记录说明（推荐）','textarea','例如：开源建模代码模板、作品原型截图与答辩复盘记录说明'],
     capabilities:['可提供的核心能力与服务 *','capabilities',''],
-    services:['服务内容与能力补充说明','textarea','例如：可提供简历精修、专业课/英语模拟面试、科研项目梳理、夏令营投递规划等'],
-    conditions:['接单条件 / 偏好说明','textarea','例如：擅长经管/计算机方向、大二至大三学生；每周可约晚间及周末沟通'],
+    services:['服务内容与能力补充说明','textarea','例如：可提供简历精修、模拟面试、数模赛前冲刺与论文逐段批注等'],
+    conditions:['接单条件 / 偏好说明','textarea','例如：擅长计算机/数理方向；每周可约晚间及周末沟通'],
     slots:['每周期可接待人数','select',''],
-    achievements:['科研 / 竞赛成果','textarea','请填写项目、论文、竞赛及个人贡献'],
+    achievements:['科研 / 竞赛补充成果','textarea','请填写项目、论文、竞赛及个人贡献'],
     certificates:['荣誉与证书说明','textarea','例如：国家奖学金、美赛 M 奖、雅思 7.5、CCF 认证等'],
     certFiles:['荣誉 / 能力证书上传（选填）','certs',''],
-    servedTypes:['曾服务对象背景（请脱敏）','textarea','例如：统计、计算机等专业；双非/一本背景；大二至大三学生'],
+    servedTypes:['曾服务对象背景（请脱敏）','textarea','例如：统计、计算机等专业；大二至大三学生'],
     served:['历史辅导人数（个人申报）','input','例如：曾辅导 5 位同学'],
     experience:['个人辅导经验','textarea','你通常如何帮助学生？有哪些方法和心得？'],
     cases:['典型服务案例（请脱敏）','textarea','描述学生原始需求、你提供的帮助和交付内容']
   };
+
   function formatFileSize(bytes){
     if(!bytes||bytes<1024)return (bytes||0)+' B';
     if(bytes<1024*1024)return (bytes/1024).toFixed(0)+' KB';
     return (bytes/1024/1024).toFixed(1)+' MB';
   }
-  function proofUploadControl(d){
-    const proof=d.educationProof&&d.educationProof.name?d.educationProof:null;
-    const preview=proof?'<div class="v8-proof-card">'+(proof.preview?'<img class="v8-proof-thumb" src="'+proof.preview+'" alt="学历证明预览" />':'<span class="v8-proof-badge">PDF</span>')+'<div class="v8-proof-meta"><b>'+esc(proof.name)+'</b><small>'+esc(formatFileSize(proof.size))+' · 已上传 · 待审核</small></div><button type="button" class="v8-proof-remove" onclick="tlV8RemoveEduProof()">移除</button></div>':'';
-    return '<div class="v8-field"><span>学历证明 * <em class="v8-field-tip">学信网证明 / 学生证 / 录取通知书</em></span>'+
-      '<label class="v8-proof-upload"><span class="v8-proof-icon" aria-hidden="true">⬆</span><span><b>'+(proof?'重新上传学历证明':'上传学历证明')+'</b><small>支持 JPG / PNG / WEBP / PDF · 单份最大 8 MB</small></span><input type="file" aria-label="上传学历证明" accept="image/*,.pdf" onchange="tlV8UploadEduProof(event)" /></label>'+
+  function proofBox(fieldKey, label, tip, d, uploadFn, removeFn){
+    const proof=d[fieldKey]&&d[fieldKey].name?d[fieldKey]:null;
+    const preview=proof?'<div class="v8-proof-card">'+(proof.preview?'<img class="v8-proof-thumb" src="'+proof.preview+'" alt="材料预览" />':'<span class="v8-proof-badge">PDF</span>')+'<div class="v8-proof-meta"><b>'+esc(proof.name)+'</b><small>'+esc(formatFileSize(proof.size))+' · 已上传 · 待平台核验</small></div><button type="button" class="v8-proof-remove" onclick="'+removeFn+'()">移除</button></div>':'';
+    return '<div class="v8-field"><span>'+label+' <em class="v8-field-tip">'+tip+'</em></span>'+
+      '<label class="v8-proof-upload"><span class="v8-proof-icon" aria-hidden="true">⬆</span><span><b>'+(proof?'重新上传材料':'上传证明材料')+'</b><small>支持 JPG / PNG / WEBP / PDF · 单份最大 8 MB</small></span><input type="file" aria-label="上传'+esc(label.replace(/\s*\*/g,''))+'" accept="image/*,.pdf" onchange="'+uploadFn+'(event)" /></label>'+
       preview+
-      '<small>仅用于服务者资质核验，不对外展示原件敏感信息。</small></div>';
+      '<small>仅用于平台后台资质核验，不对外展示原件敏感信息。</small></div>';
   }
   function certUploadControl(d){
     const list=Array.isArray(d.certFiles)?d.certFiles:[];
@@ -109,8 +189,10 @@
   }
   function capabilityPickerControl(d){
     const selected=Array.isArray(d.capabilities)?d.capabilities:[];
+    const q=quals(d);
+    const groups=[...(q.includes('postgrad')?POSTGRAD_CAP_GROUPS:[]),...(q.includes('competition')?COMP_CAP_GROUPS:[])];
     return '<div class="v8-field"><span>可提供的核心能力与服务 * <em class="v8-field-tip">可多选</em></span>'+
-      '<div class="v8-cap-groups">'+CAPABILITY_GROUPS.map(g=>{
+      '<div class="v8-cap-groups">'+groups.map(g=>{
         const mainOn=selected.includes(g.group);
         return '<div class="v8-cap-group"><button type="button" class="v8-cap-main'+(mainOn?' active':'')+'" aria-pressed="'+mainOn+'" onclick="tlV8ToggleCapability(\''+esc(g.group)+'\')"><span>'+esc(g.group)+'</span><em>'+(mainOn?'✓ 已选':'选择')+'</em></button>'+
           '<div class="v8-cap-chips">'+g.items.map(item=>{
@@ -119,10 +201,37 @@
           }).join('')+'</div></div>';
       }).join('')+'</div></div>';
   }
+  function compPickerControl(d){
+    const selected=Array.isArray(d.competitionIds)?d.competitionIds:[];
+    const items=window.TL_COMPETITIONS?.ITEMS||[];
+    return '<div class="v8-field"><span>可指导赛事（多选，参考 2023 版 84 项目录）*</span>'+
+      '<div class="tl-comp-check-grid">'+items.map(c=>{
+        const on=selected.includes(c.id);
+        return '<label class="tl-comp-check-item'+(on?' is-checked':'')+'"><input type="checkbox" value="'+esc(c.id)+'"'+(on?' checked':'')+' onchange="tlV8ToggleCompetition(\''+esc(c.id)+'\')"><span>'+esc(c.shortName)+'</span></label>';
+      }).join('')+'</div><small>已选 '+selected.length+' 项赛事；学生可在竞赛详情页按赛事直接找到你。</small></div>';
+  }
+
   function mentorControl(id,d){
     const [label,type,placeholder]=fieldMeta[id];
-    const value=d[id]||'';
-    if(type==='proof')return proofUploadControl(d);
+    const keyMap={schoolOptional:'school',majorOptional:'major'};
+    const realKey=keyMap[id]||id;
+    const value=d[realKey]||'';
+    if(type==='qualSwitch'){
+      const q=quals(d), hasP=q.includes('postgrad'), hasC=q.includes('competition');
+      return `<div class="v8-field"><span>已开通辅导能力 <em class="v8-field-tip">同一账号可双选，分别审核</em></span>
+        <div class="v9-multiselect" role="group" aria-label="切换辅导能力">
+          <button type="button" class="${hasP?'active':''}" aria-pressed="${hasP}" onclick="tlV8ToggleQualification('postgrad')">${hasP?'✓ ':''}保研辅导</button>
+          <button type="button" class="${hasC?'active':''}" aria-pressed="${hasC}" onclick="tlV8ToggleQualification('competition')">${hasC?'✓ ':''}竞赛辅导</button>
+        </div></div>`;
+    }
+    if(type==='toggle'){
+      const on=!!d.showSchoolPublicly;
+      return `<label class="tl-privacy-check" style="border-top:0;padding:4px 0"><input type="checkbox" ${on?'checked':''} onchange="tlV8ToggleShowSchool(this.checked)"><span><b>对外主页公开展示学校与专业</b><small>不勾选时前端主页隐藏学校与专业，平台后台仍按规则进行身份核验。</small></span></label>`;
+    }
+    if(type==='proof')return proofBox('educationProof','学历证明 *','学信网证明 / 学生证 / 录取通知书',d,'tlV8UploadEduProof','tlV8RemoveEduProof');
+    if(type==='idProof')return proofBox('identityProof','身份核验材料 *','学生证 / 工作证 / 身份核验件（仅后台可见）',d,'tlV8UploadIdProof','tlV8RemoveIdProof');
+    if(type==='awardProof')return proofBox('personalAwardsProof','本人参赛获奖证明（选填）','个人获奖证书扫描件或 PDF，审核后标注绿色已核验',d,'tlV8UploadAwardProof','tlV8RemoveAwardProof');
+    if(type==='compPicker')return compPickerControl(d);
     if(type==='certs')return certUploadControl(d);
     if(type==='capabilities')return capabilityPickerControl(d);
     if(id==='teachingYears'){
@@ -135,23 +244,24 @@
       const opts=['0','1','2','3','4','5'];
       return '<label class="v8-field"><span>'+label+'</span><select name="slots" onchange="tlV8MentorField(\'slots\',this.value)">'+opts.map(v=>'<option value="'+v+'"'+(String(value||'3')===v?' selected':'')+'>'+v+' 人</option>').join('')+'</select></label>';
     }
-    const attr=' oninput="tlV8MentorField(\''+id+'\',this.value)"';
-    if(type==='textarea')return '<label class="v8-field"><span>'+label+'</span><textarea name="'+id+'" rows="'+(id==='bio'||id==='summerCamp'||id==='preAdmission'?3:4)+'" maxlength="'+(id==='bio'?300:1000)+'" placeholder="'+placeholder+'"'+attr+'>'+esc(value)+'</textarea></label>';
-    return '<label class="v8-field"><span>'+label+'</span><input name="'+id+'" maxlength="120" placeholder="'+placeholder+'" value="'+esc(value)+'"'+attr+' /></label>';
+    const attr=' oninput="tlV8MentorField(\''+realKey+'\',this.value)"';
+    if(type==='textarea')return '<label class="v8-field"><span>'+label+'</span><textarea name="'+realKey+'" rows="'+(realKey==='bio'||realKey==='summerCamp'||realKey==='preAdmission'?3:4)+'" maxlength="'+(realKey==='bio'?300:1000)+'" placeholder="'+placeholder+'"'+attr+'>'+esc(value)+'</textarea></label>';
+    return '<label class="v8-field"><span>'+label+'</span><input name="'+realKey+'" maxlength="120" placeholder="'+placeholder+'" value="'+esc(value)+'"'+attr+' /></label>';
   }
+
   function mentorWizard(){
     if(T.role!=='mentor')return '<div class="page tl-v2-page"><p>请切换到服务者身份后完善资料。</p></div>';
-    const d=draft(), step=mentorSteps[mentorStep]||mentorSteps[0];
+    const d=draft(), steps=stepsFor(d), step=steps[mentorStep]||steps[0];
     const registration=window.TongluRegistration;
-    const intro=mentorStep===3?'<div class="v8-declaration">请确保学历、入营经历、荣誉证书与辅导经验真实准确；涉及过往辅导案例时请做好隐私脱敏。</div>':'';
+    const intro=mentorStep===3?'<div class="v8-declaration">本人参赛获奖与指导学生获奖已如实分开填写；平台仅对审核通过项显示绿色「已核验」，未核验项将标注为「辅导者自述」。</div>':'';
     const files=window.__TLV5?.getState().mentor.files||[];
-    return '<div class="page tl-v2-page v8-mentor-wizard tl-registration tl-reg-wizard">'+registration.stepper(mentorSteps,mentorStep,'tlV8MentorGo')+
+    return '<div class="page tl-v2-page v8-mentor-wizard tl-registration tl-reg-wizard">'+registration.stepper(steps,mentorStep,'tlV8MentorGo')+
       '<section class="tl-reg-panel">'+registration.heading(step.title,mentorStep,step.sub)+
       (mentorStep===0?registration.resumeBar('mentor',files.some(file=>file.ok),window.__TLV5?.getState().mentor.text):'')+
       '<div class="v8-step-fields tl-reg-fields" id="v8-mentor-manual-fields">'+step.fields.map(id=>mentorControl(id,d)).join('')+'</div>'+intro+
-      '<div class="v8-step-actions tl-reg-actions"><button type="button" class="v8-btn secondary tl-reg-secondary" onclick="'+(mentorStep>0?'tlV8MentorGo('+(mentorStep-1)+')':"go(\'#/mentorAuth\')")+'">上一步</button>'+
+      '<div class="v8-step-actions tl-reg-actions"><button type="button" class="v8-btn secondary tl-reg-secondary" onclick="'+(mentorStep>0?'tlV8MentorGo('+(mentorStep-1)+')':"go('#/mentorQualifications')")+'">上一步</button>'+
       (mentorStep<3?'<button type="button" class="v8-btn primary tl-reg-primary" onclick="tlV8MentorGo('+(mentorStep+1)+')">下一步 →</button>':'<button type="button" class="v8-btn primary tl-reg-primary" onclick="tlV8MentorSave()">'+(d.registered?'保存修改':'完成注册并进入')+'</button>')+'</div>'+
-      '<button type="button" class="tl-reg-manual" onclick="go(\'#/choose\')">返回身份选择</button><p class="tl-reg-footnote">请填写真实资料，认证状态以实际审核结果为准。</p></section></div>';
+      '<button type="button" class="tl-reg-manual" onclick="go(\'#/choose\')">返回身份选择</button><p class="tl-reg-footnote">请填写真实资料，认证状态以平台实际分项审核结果为准。</p></section></div>';
   }
 
   window.tlV8FocusMentorManual=function(){
@@ -162,9 +272,20 @@
     if(first)setTimeout(()=>first.focus({preventScroll:true}),240);
   };
   window.tlV8MentorField=function(id,value){
-    if(!fieldMeta[id])return;
+    if(!fieldMeta[id]&&!['school','major'].includes(id))return;
     const patch={};patch[id]=String(value||'').trim().slice(0,id==='bio'?300:1000);
     saveMentor(patch);
+  };
+  window.tlV8ToggleShowSchool=function(checked){
+    saveMentor({showSchoolPublicly:!!checked});
+    render();
+  };
+  window.tlV8ToggleCompetition=function(compId){
+    const d=draft(), cur=Array.isArray(d.competitionIds)?d.competitionIds.slice():[];
+    const idx=cur.indexOf(compId);
+    if(idx>=0)cur.splice(idx,1);else cur.push(compId);
+    saveMentor({competitionIds:cur});
+    render();
   };
   window.tlV8ToggleCapability=function(name){
     const d=draft();
@@ -176,17 +297,17 @@
     saveMentor(patch);
     render();
   };
-  window.tlV8UploadEduProof=function(event){
+  function uploadSingleProof(event, fieldKey, label){
     const input=event.target, f=input&&input.files&&input.files[0];
     if(!f)return;
-    if(f.size>8*1024*1024){toast('学历证明文件不能超过 8 MB');input.value='';return;}
+    if(f.size>8*1024*1024){toast(label+'不能超过 8 MB');input.value='';return;}
     const isImg=/^image\//i.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name);
     const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
-    if(!isImg&&!isPdf){toast('请上传图片（JPG/PNG/WEBP）或 PDF 格式的学历证明');input.value='';return;}
+    if(!isImg&&!isPdf){toast('请上传图片（JPG/PNG/WEBP）或 PDF 格式材料');input.value='';return;}
     const commit=preview=>{
-      saveMentor({educationProof:{name:String(f.name).slice(0,120),size:f.size,type:f.type||(isPdf?'application/pdf':'image/*'),preview:preview||'',uploadedAt:new Date().toISOString()}});
+      saveMentor({[fieldKey]:{name:String(f.name).slice(0,120),size:f.size,type:f.type||(isPdf?'application/pdf':'image/*'),preview:preview||'',uploadedAt:new Date().toISOString()}});
       try{input.value='';}catch(_){}
-      toast('学历证明已上传');
+      toast(label+'已上传');
       render();
     };
     if(isImg&&f.size<=900*1024&&typeof FileReader!=='undefined'){
@@ -195,12 +316,13 @@
       reader.onerror=()=>commit('');
       reader.readAsDataURL(f);
     }else{commit('');}
-  };
-  window.tlV8RemoveEduProof=function(){
-    saveMentor({educationProof:null});
-    toast('已移除学历证明');
-    render();
-  };
+  }
+  window.tlV8UploadEduProof=e=>uploadSingleProof(e,'educationProof','学历证明');
+  window.tlV8RemoveEduProof=()=>{saveMentor({educationProof:null});toast('已移除学历证明');render();};
+  window.tlV8UploadIdProof=e=>uploadSingleProof(e,'identityProof','身份核验材料');
+  window.tlV8RemoveIdProof=()=>{saveMentor({identityProof:null});toast('已移除身份核验材料');render();};
+  window.tlV8UploadAwardProof=e=>uploadSingleProof(e,'personalAwardsProof','本人获奖证明');
+  window.tlV8RemoveAwardProof=()=>{saveMentor({personalAwardsProof:null});toast('已移除本人获奖证明');render();};
   window.tlV8UploadCertFiles=function(event){
     const input=event.target, selected=Array.from(input&&input.files||[]);
     if(!selected.length)return;
@@ -227,9 +349,12 @@
     render();
   };
   function validateMentorStep(n){
-    const d=draft();
+    const d=draft(), q=quals(d), hasP=q.includes('postgrad'), hasC=q.includes('competition');
     if(n===0&&!String(d.name||'').trim()){toast('请先填写姓名或称呼');return false;}
-    if(n===1&&(!String(d.school||'').trim()||!String(d.major||'').trim())){toast('请先填写本科院校和专业');return false;}
+    if(n===1){
+      if(hasP&&(!String(d.school||'').trim()||!String(d.major||'').trim())){toast('开通保研辅导需先填写本科院校和专业');return false;}
+      if(hasC&&!(Array.isArray(d.competitionIds)&&d.competitionIds.length)&&!String(d.competitionTracks||'').trim()){toast('开通竞赛辅导请至少选择一项可指导赛事或填写擅长赛道');return false;}
+    }
     if(n===2&&!(Array.isArray(d.capabilities)&&d.capabilities.length)&&!String(d.services||'').trim()){toast('请至少选择一项服务能力或填写服务说明');return false;}
     return true;
   }
@@ -242,10 +367,16 @@
   };
   window.tlV8ResetMentorStep=function(){mentorStep=0;try{localStorage.setItem(STEP_KEY,'0');}catch(_){}};
   window.tlV8MentorSave=function(){
-    const d=draft();
+    const d=draft(), q=quals(d), hasP=q.includes('postgrad'), hasC=q.includes('competition');
     for(let i=0;i<3;i++){if(!validateMentorStep(i)){mentorStep=i;try{localStorage.setItem(STEP_KEY,String(i));}catch(_){}render();return;}}
-    if(!d.educationProof||!d.educationProof.name){
-      toast('请先在「学历与入营」步骤上传学历证明');
+    if(hasP&&(!d.educationProof||!d.educationProof.name)){
+      toast('开通保研辅导需先上传学历证明');
+      mentorStep=1;try{localStorage.setItem(STEP_KEY,'1');}catch(_){}
+      render();
+      return;
+    }
+    if(hasC&&!hasP&&!d.identityProof?.name&&!d.educationProof?.name&&!d.personalAwardsProof?.name&&!(d.certFiles?.length)){
+      toast('开通竞赛辅导需先上传身份核验材料或本人获奖证明');
       mentorStep=1;try{localStorage.setItem(STEP_KEY,'1');}catch(_){}
       render();
       return;
@@ -253,7 +384,7 @@
     const wasRegistered=!!d.registered;
     const caps=Array.isArray(d.capabilities)?d.capabilities:[];
     const servicesText=String(d.services||'').trim()||caps.join('、');
-    if(!saveMentor({...d,services:servicesText,updatedAt:new Date().toISOString(),declared:true,registered:true}))return;
+    if(!saveMentor({...d,qualifications:q,services:servicesText,updatedAt:new Date().toISOString(),declared:true,registered:true}))return;
     syncDraftMbti();
     toast(wasRegistered?'服务者资料已更新':'服务者注册资料已保存');
     go(wasRegistered?'#/mentorMe':'#/messages');
@@ -283,12 +414,11 @@
   };
   PAGES.mentorProfile=mentorWizard;
 
-  /* 我的：把消息提升为第一组快捷入口，保留原有收藏、投递、规划、经验库与数据管理。 */
   const oldMe=PAGES.me;
   window.tlV8ScrollPlan=function(){
     const cards=[...document.querySelectorAll('.tl-v3-card')];
     const target=cards.find(el=>/MY ROADMAP|我的行动时间线/.test(el.textContent||''))||document.querySelector('.tl-v3-empty-plan');
-    if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else toast('请先完善个人个人资料，生成行动计划');
+    if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else toast('请先完善个人资料，生成行动计划');
   };
   PAGES.me=function(){
     let html=oldMe();
@@ -308,7 +438,8 @@
     else html=html.replace('<div class="page tl-v2-page tl-v3-my">','<div class="page tl-v2-page tl-v3-my">'+banner+shortcuts);
     return html;
   };
-  /* 微信 / 闲鱼式聊天：会话按服务者区分；本机保存，不伪装为真实发送。 */
+
+  /* 聊天会话与安全线索 */
   window.openTongluConversation=function(id){const c=consults().find(x=>x.id===id&&canReadChat(x));if(!c){toast('没有找到该会话');return;}window.TongluMessages?.readChat(id);setActive(id);go('#/conversation');};
   window.startTongluConsult=function(providerId){
     if(T.role!=='student'){toast('请以学生身份开始咨询');return;}
@@ -403,10 +534,10 @@
       '<form class="v8-chat-compose" onsubmit="tlV8SendMessage(event)"><textarea name="message" rows="1" maxlength="500" placeholder="'+placeholder+'" aria-label="发送消息" oninput="this.style.height=&quot;auto&quot;;this.style.height=Math.min(this.scrollHeight,110)+&quot;px&quot;" required></textarea><button type="submit" aria-label="发送">↑</button></form></div>';
   };
 
-  /* 本轮页面使用内置 composer / wizard，隐藏原有页面底部动作栏。 */
   const oldActionbar=actionbar;
-  actionbar=function(name){if(['messages','conversation','mentorProfile'].includes(name))return '';return oldActionbar(name);};
+  actionbar=function(name){if(['messages','conversation','mentorProfile','mentorQualifications'].includes(name))return '';return oldActionbar(name);};
   NAV.messages={title:'消息中心'};
   NAV.conversation={title:'聊天'};
   NAV.mentorProfile={title:'服务者资料'};
+  NAV.mentorQualifications={title:'开通辅导能力'};
 })();

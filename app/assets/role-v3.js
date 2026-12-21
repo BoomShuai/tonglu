@@ -94,22 +94,34 @@
     const note='具体节奏可以结合目标院校的申请要求调整。';
     const lines=g.map((x,i)=>`${g.length>1?'①②③'[i]+' ':''}${x[0]}：${x[1]}`);
     return {text:[intro,...lines,note].join('\n'),advice:{intro,items:g,note},
-      card:nextChips([['看我的成长规划',"go('#/me')"],['看院校资讯',"go('#/school')"]])};
+      card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('advice')"],['看我的成长规划',"go('#/me')"],['看院校资讯',"go('#/school')"]])};
   }
+  const ASK_COMP=/竞赛|比赛|赛事|数学建模|数模|挑战杯|互联网\+|国创赛|蓝桥杯|ICPC|电赛|智能车|市调|大广赛|工创赛/i;
   function confirmedReply(value){
     const v=String(value||'');
+    if(ASK_COMP.test(v)){
+      const matches=window.TL_COMPETITIONS?.matchByText?.(v)||[];
+      const top=matches[0];
+      const names=matches.slice(0,3).map(c=>`《${c.name}》`).join('、');
+      const chips=[];
+      if(top)chips.push([`查看${top.shortName}`,"go('#/competition/"+top.id+"')"]);
+      else chips.push(['查看竞赛辅导目录',"tlMarketLine('competition');go('#/providers')"]);
+      chips.push(['根据本次分析生成需求',"tlCreateDemandFromAI('competition')"]);
+      chips.push(['找辅导者',"go('#/providers')"]);
+      return {text:top?`结合你的提问，推荐重点了解${names}。你可以在竞赛详情页查看适配专业、常见赛道与可辅导该赛事的教练；若暂未找到合适教练，也可一键生成竞赛辅导需求草稿。`:'你可以在「同路集市 → 竞赛辅导」按专业类别筛选 84 项参考目录赛事，查看赛事介绍与对应指导教练。',card:nextChips(chips)};
+    }
     if(ASK_INTERVIEW.test(v))return {text:'面试准备建议先把简历里的每段经历整理成「背景—行动—结果」三句话，再准备 1 分钟自我介绍。各院校复试形式与时间可在院校资讯中查看。',
-      card:nextChips([['看院校资讯',"go('#/school')"],['看保研经验库',"go('#/experience')"]])};
+      card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('interview')"],['看院校资讯',"go('#/school')"],['看经验社区',"go('#/school/experience')"]])};
     if(ASK_MATERIAL.test(v))return {text:'申请材料建议按「成绩单与排名证明 → 简历 → 个人陈述 → 推荐信」的顺序准备，随时可以回到资料页更新或更换简历。',
-      card:nextChips([['修改个人资料',"go('#/profile/basic')"],['看我的成长规划',"go('#/me')"]])};
+      card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('material')"],['修改个人资料',"go('#/profile/basic')"],['看我的成长规划',"go('#/me')"]])};
     if(ASK_TIME.test(v))return {text:'个人准备节奏可以在「我的 · 行动时间线」里按阶段查看；各院校报名截止时间以院校资讯中的最新官方通知为准。',
-      card:nextChips([['看我的成长规划',"go('#/me')"],['看院校资讯',"go('#/school')"]])};
+      card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('timeline')"],['看我的成长规划',"go('#/me')"],['看院校资讯',"go('#/school')"]])};
     if(ASK_SCHOOL.test(v))return {text:'你可以在院校资讯里按院校和类型筛选招生通知，遇到合适的先收藏，再加入投递记录本跟踪进度。',
-      card:nextChips([['打开院校资讯',"go('#/school')"],['看我的投递记录',"go('#/school')"]])};
+      card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('school')"],['打开院校资讯',"go('#/school')"],['看我的投递记录',"go('#/school')"]])};
     if(ASK_PEOPLE.test(v))return {text:'这几位是结合你的背景方向推荐的服务者，点开可查看履历、服务内容与可预约情况。',card:recCardHtml(false)};
     if(ASK_ADVICE.test(v))return adviceReply();
     if(hasBackground(studentBG.raw)&&studentBG.confirmed)return {text:'已记录补充信息。可继续询问下一步准备重点。',
-      card:nextChips([['我现在最该补什么',"tlStart('我现在最该补什么？')"],['看我的成长规划',"go('#/me')"]])};
+      card:nextChips([['我现在最该补什么',"tlStart('我现在最该补什么？')"],['根据本次分析生成需求',"tlCreateDemandFromAI('general')"],['看我的成长规划',"go('#/me')"]])};
     return {text:'档案已更新，以下是与你方向相近的服务者，有新经历也可以随时补充。',card:recCardHtml(false)};
   }
   function inferNextQuestion(lastText){
@@ -398,17 +410,19 @@
         <button type="button" class="tl-my-row" onclick="go('#/school/records')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/school/saved')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>已收藏的招生通知与关注院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的规划导师与前辈</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
-        <button type="button" class="tl-my-row" onclick="go('#/experience')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>保研经验库</b><small>按方向查找准备建议与官方材料指南</small></span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/school/experience')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>经验社区</b><small>已迁移至院校资讯，支持发布经验与官方指南检索</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
         <div class="tl-my-section-title"><h2>需求与订单</h2><span>进度管理</span></div>
-        <button type="button" class="tl-my-row" onclick="go('#/studentDemandList')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>我的发布需求</b><small>查看、修改或发布新的保研需求</small></span><span class="tl-my-row-count">${demands}</span><span class="tl-my-row-arrow">›</span></button>
-        <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已购服务商品与需求承接进度</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/studentDemandList')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>我的发布需求</b><small>查看、修改或发布新的保研/竞赛需求</small></span><span class="tl-my-row-count">${demands}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已购服务商品、分阶段进度与真实评价</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/rights')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>权益与邀请</b><small>AI 问答/定位额度、邀请码、优惠券与流水</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
         <div class="tl-my-section-title"><h2>资料与关于</h2><span>偏好设置</span></div>
+        <button type="button" class="tl-my-row" onclick="openTongluTour()"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>使用指南</b><small>重新查看「带你认识同路」五步新手教程</small></span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/dataCenter')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>资料管理与导出</b><small>查看本设备存储范围、导出或清理记录</small></span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/about')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>关于同路</b><small>了解平台定位、服务边界与说明</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
@@ -582,8 +596,8 @@
   };
 
   const allowedGuest=new Set(['choose','guestHome','guestSchools','guestProviders','guestMe','experience','dataCenter']);
-  const allowedMentor=new Set(['choose','mentorAuth','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','orderDetail','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
-  const studentForbidden=new Set(['mentorAuth','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','guestHome','guestSchools','guestProviders','guestMe']);
+  const allowedMentor=new Set(['choose','mentorAuth','mentorQualifications','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','competition','communityCompose','communityPost','orderDetail','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
+  const studentForbidden=new Set(['mentorAuth','mentorQualifications','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','guestHome','guestSchools','guestProviders','guestMe']);
   const mentorTabs=[['首页','mentorHome',ICON.home],['院校资讯','school',ICON.school],['同路集市','providers',ICON.users],['我的','mentorMe',ICON.me]];
   const guestTabs=[['首页','guestHome',ICON.home],['院校资讯','guestSchools',ICON.school],['同路集市','guestProviders',ICON.users],['登录','guestMe',ICON.me]];
   const studentTabs=[['首页','home',ICON.home],['院校资讯','school',ICON.school],['同路集市','providers',ICON.users],['消息','messages',ICON.messages],['我的','me',ICON.me]];
@@ -607,9 +621,9 @@
     if(role==='mentor'&&key!=='choose'&&window.TongluMarket){
       let auth=null,registered=false;
       try{auth=window.TongluMarket.auth();registered=!!window.TongluMarket.profile().registered;}catch(_){}
-      const target=!auth?(['mentorAuth','mentorProfile'].includes(key)?key:'mentorAuth'):!registered&&key!=='mentorAuth'?'mentorProfile':key;
+      const target=!auth?(['mentorAuth','mentorQualifications','mentorProfile'].includes(key)?key:'mentorAuth'):!registered&&!['mentorAuth','mentorQualifications'].includes(key)?'mentorProfile':key;
       if(target!==key){
-        if(!['mentorAuth','mentorProfile'].includes(key))window.__TLMentorReturn=location.hash;
+        if(!['mentorAuth','mentorQualifications','mentorProfile'].includes(key))window.__TLMentorReturn=location.hash;
         history.replaceState(null,'',location.pathname+location.search+'#/'+target);key=target;
       }
     }
@@ -620,8 +634,8 @@
     const tab=document.getElementById('tabbar');
     if(role && key!=='choose'){
       const tabs=role==='mentor'?mentorTabs:role==='guest'?guestTabs:studentTabs;
-      const activeKey=(key==='sku'||key==='orderPay'||key==='providerDetail'||key==='provider'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
-        (key==='noticeDetail'?'school':((key==='messages'||key==='conversation')?(role==='mentor'?'mentorMe':'messages'):(['workbench','admin','mentorProfile','mentorDemands'].includes(key)?'mentorMe':(['diagnosis','quota','nocandidate','orderDetail'].includes(key)?'me':key))));
+      const activeKey=(key==='sku'||key==='orderPay'||key==='providerDetail'||key==='provider'||key==='competition'||key==='presale'||key==='proposal'||key==='checkout'||key==='delivery')?'providers':
+        ((key==='noticeDetail'||key==='communityCompose'||key==='communityPost')?'school':((key==='messages'||key==='conversation')?(role==='mentor'?'mentorMe':'messages'):(['workbench','admin','mentorProfile','mentorQualifications','mentorDemands'].includes(key)?'mentorMe':(['diagnosis','quota','nocandidate','orderDetail','rights'].includes(key)?'me':key))));
       tab.innerHTML=tabs.map(([title,path,icon])=>`<button class="tab ${path===activeKey?'active':''}" onclick="go('#/${path}')">${icon}<span>${title}</span></button>`).join('');
       tab.className=role==='student'?'tabbar tl-student-tabbar-5':'tabbar';
     }else{tab.className='tabbar hidden';tab.innerHTML='';}
@@ -650,7 +664,7 @@
   };
   back=function(){
     const key=(location.hash.replace(/^#\/?/,'')||'choose').split('/')[0];
-    const backTo={sku:'providers',orderPay:'providers',orderDetail:'studentOrders',providerDetail:'providers',provider:'providers',noticeDetail:'school',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
+    const backTo={sku:'providers',competition:'providers',orderPay:'providers',orderDetail:'studentOrders',providerDetail:'providers',provider:'providers',noticeDetail:'school',communityCompose:'school/experience',communityPost:'school/experience',rights:'me',conversation:'messages',messages:role==='mentor'?'messages':'home',presale:'messages',proposal:'presale',checkout:'proposal',delivery:'messages',mentorQualifications:'mentorAuth',mentorProfile:'mentorMe',mentorDemands:'mentorMe',workbench:'mentorMe',admin:'mentorMe',diagnosis:'me'};
     const home=role==='mentor'?'messages':'home';
     go('#/'+(backTo[key]||home));
   };
@@ -683,7 +697,9 @@
     const guestReply=parse('这里是保研常识：可以提前准备成绩排名证明、个人陈述和目标项目清单；实际时间以院校官方通知为准。游客不提供个人匹配。如需看服务者，请先选择学生身份并填写个人资料。');
     const mentorReply=parse('服务者端可以这样推进：先在「我的」完善服务方向，再到学生需求广场看匿名需求；真实需求匹配和订单管理仍需后端支持。');
     const notice=pendingNotice;pendingNotice=null;
-    const noticeReply=notice?{text:`已引用《${notice.title}》。\n${notice.summary||'请核对学校官方原文。'}\n\n${profileReady()?'当前档案为 '+studentBG.grade+'，关注方向为 '+studentBG.goals.join(' / ')+'。':'补充并确认年级、专业和申请目标后，可逐项对照准备。'}建议重点核对：招生方式、报名资格、目标专业、申请材料与截止时间。`,card:nextChips([['核对个人资料',"go('#/profile/basic')"],['返回招生通知',"go('#/school/notices')"]])}:null;
+    const noticeReply=notice?{text:`已引用《${notice.title}》。\n${notice.summary||'请核对学校官方原文。'}\n\n${profileReady()?'当前档案为 '+studentBG.grade+'，关注方向为 '+studentBG.goals.join(' / ')+'。':'补充并确认年级、专业和申请目标后，可逐项对照准备。'}建议重点核对：招生方式、报名资格、目标专业、申请材料与截止时间。`,card:nextChips([['根据本次分析生成需求',"tlCreateDemandFromAI('notice')"],['核对个人资料',"go('#/profile/basic')"],['返回招生通知',"go('#/school/notices')"]])}:null;
+    if(notice)window.__TL_LAST_AI_NOTICE=notice;
+    if(currentRole==='student'&&window.TongluV12?.consumeAiChat){try{window.TongluV12.consumeAiChat(value.slice(0,40));}catch(_){}}
     const reply=currentRole==='guest'?guestReply:currentRole==='mentor'?mentorReply:noticeReply||parse(handleStudentBG(value));
     messages.push({who:'bot',text:'正在整理…'});
     field.value='';chatBusy=true;
@@ -715,6 +731,41 @@
     },440);
   };
     window.setMentorDemandFilter=function(v){mentorFilter=v;render();};
+  /* AI 对话结果 → 可编辑需求草稿（绝不自动公开个人档案或自动发布，T06/T07） */
+  window.tlCreateDemandFromAI=function(intent){
+    if(role!=='student'){toast('请先切换到学生身份');return;}
+    const lastUser=[...messages].reverse().find(m=>m.who==='me')?.text||'';
+    const lastBot=[...messages].reverse().find(m=>m.who==='bot')?.text||'';
+    const combined=lastUser+' '+lastBot;
+    const compMatches=window.TL_COMPETITIONS?.matchByText?.(combined)||[];
+    const isComp=intent==='competition'||(compMatches.length>0&&/竞赛|比赛|赛事|数模|建模|挑战杯|国创|蓝桥杯/.test(lastUser));
+    const cats=[];
+    if(isComp)cats.push('科研竞赛规划（保研延伸）');
+    else if(intent==='interview'||/面试|复试/.test(lastUser))cats.push('面试模拟');
+    else if(intent==='material'||/简历|个人陈述|文书/.test(lastUser))cats.push('简历润色');
+    else cats.push('保研规划辅导');
+    const disc=/计算机|软件|人工智能|AI|算法/i.test(combined+studentBG.raw)?'计算机类':/金融|经济|商科|管理/.test(combined+studentBG.raw)?'经管类':/数学|统计|建模/.test(combined+studentBG.raw)?'数理统计':/机械|电子|自动化|工程/.test(combined+studentBG.raw)?'工科/机械':/新闻|法学|文学|社科/.test(combined+studentBG.raw)?'人文社科':'通用学科';
+    const explicitDate=(lastUser.match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+    const notice=intent==='notice'?window.__TL_LAST_AI_NOTICE:null;
+    const draftDesc=isComp&&compMatches[0]
+      ?`希望围绕「${compMatches[0].name}」寻找有经验的竞赛教练，梳理选题方向、备赛分工与作品打磨计划。`
+      :notice
+        ?`结合《${notice.title}》的申请条件，希望辅导者协助评估匹配点、梳理材料清单与备考节奏。`
+        :`围绕近期咨询内容（${(lastUser||'保研规划与短板提升').slice(0,60)}），希望辅导者提供针对性的规划梳理与可执行建议。`;
+    window.TongluV12?.setAiDemandDraft?.({
+      businessLine:isComp?'competition':'postgrad',
+      categories:cats,
+      discipline:disc,
+      competitionId:isComp&&compMatches[0]?compMatches[0].id:'',
+      description:draftDesc,
+      expectedTime:explicitDate,
+      noticeTitle:notice?.title||'',
+      noticeSummary:notice?.summary||'',
+      sourcePrompt:lastUser.slice(0,180)
+    });
+    go('#/studentDemand');
+    toast('已根据本次 AI 分析生成可编辑草稿，个人档案默认不公开');
+  };
   window.showTongluDemand=function(id){const d=DEMAND.find(x=>x.id===id);if(!d)return;toast(`${d.major}：${d.about}`);};
   window.saveTongluMentor=function(event){
     event.preventDefault();const f=event.target;

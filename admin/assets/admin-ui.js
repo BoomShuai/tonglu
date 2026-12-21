@@ -928,6 +928,7 @@
           <button type="button" class="${UI.contentTab === 'notices' ? 'active' : ''}" onclick="admSetFilter('contentTab','notices')">招生通知 (${(window.TL_SCHOOL_NEWS?.items?.length || 9689).toLocaleString()})</button>
           <button type="button" class="${UI.contentTab === 'catalogue' ? 'active' : ''}" onclick="admSetFilter('contentTab','catalogue')">院校库 (${window.TL_SCHOOL_CATALOGUE?.schools?.length || 331})</button>
           <button type="button" class="${UI.contentTab === 'guides' ? 'active' : ''}" onclick="admSetFilter('contentTab','guides')">保研经验库</button>
+          <button type="button" class="${UI.contentTab === 'community' ? 'active' : ''}" onclick="admSetFilter('contentTab','community')">经验社区审核</button>
           <button type="button" class="${UI.contentTab === 'training' ? 'active' : ''}" onclick="admSetFilter('contentTab','training')">服务者培训</button>
         </div>
       </div>
@@ -935,6 +936,7 @@
       ${UI.contentTab === 'notices' ? renderNoticesTab()
         : UI.contentTab === 'catalogue' ? renderCatalogueTab()
         : UI.contentTab === 'guides' ? renderGuidesTab()
+        : UI.contentTab === 'community' ? renderCommunityAuditTab()
         : renderTrainingTab()}
     </div>`;
   }
@@ -1096,6 +1098,27 @@
     </div>`;
   }
 
+  function renderCommunityAuditTab() {
+    const posts = A.listCommunityPosts();
+    const canMod = A.hasPermission('content.guide_edit');
+    return `<section class="adm-card">
+      <div class="adm-card-head"><div><h2>经验社区帖子审核（${posts.length} 条）</h2><small>匿名帖子向审核员保留发布主体留痕；下架/恢复实时同步至 /app/ 院校资讯 · 经验社区</small></div></div>
+      ${posts.length ? `<div class="adm-stack">${posts.map(p => `<article class="adm-guide-row" data-adm-post="${esc(p.id)}">
+        <div class="adm-row-between">
+          <div><b>${esc(p.title)}</b> <span class="adm-pill brand">${esc(p.category)}</span> ${p.anonymous ? '<span class="adm-pill">前台匿名 · 真实主体：' + esc(p.realAuthorName || p.authorId) + '</span>' : '<span class="adm-pill">' + esc(p.authorName) + '</span>'}</div>
+          <span class="adm-pill ${p.status === 'published' ? 'ok' : 'danger'}">${p.status === 'published' ? '展示中' : '已下架'}</span>
+        </div>
+        <p style="margin-top:6px">${esc((p.body || '').slice(0, 180))}</p>
+        <small class="adm-muted">举报 ${p.reports?.length || 0} 次 · 赞 ${p.likes?.length || 0} · 评论 ${p.comments?.length || 0}${p.moderationNote ? ' · 审核备注：' + esc(p.moderationNote) : ''}</small>
+        ${canMod ? `<div class="adm-actions-inline" style="margin-top:8px">
+          ${p.status === 'published'
+            ? `<button type="button" class="adm-btn danger-soft xs" onclick="admModCommunityPost('${esc(p.id)}','hide')">下架隐藏</button>`
+            : `<button type="button" class="adm-btn soft xs" onclick="admModCommunityPost('${esc(p.id)}','restore')">恢复上架</button>`}
+        </div>` : ''}
+      </article>`).join('')}</div>` : '<p class="adm-muted">暂无经验社区帖子。</p>'}
+    </section>`;
+  }
+
   function renderTrainingTab() {
     const patches = A.getContentStore().trainingPatches || {};
     const canEdit = A.hasPermission('content.training_edit');
@@ -1121,6 +1144,7 @@
 
     const allTabs = [
       ['config', '业务参数配置'],
+      ['rights', '权益与额度配置'],
       ['announcements', '系统公告推送'],
       ['feedback', '用户反馈工单'],
       ['privacy', '隐私与授权请求'],
@@ -1141,6 +1165,7 @@
       </div>
 
       ${UI.settingsTab === 'config' ? renderConfigSubtab()
+        : UI.settingsTab === 'rights' ? renderRightsSubtab()
         : UI.settingsTab === 'announcements' ? renderAnnouncementsSubtab()
         : UI.settingsTab === 'feedback' ? renderFeedbackSubtab()
         : UI.settingsTab === 'privacy' ? renderPrivacySubtab()
@@ -1180,6 +1205,50 @@
             <p style="margin-top:6px"><b>变更项：</b>${esc(h.diff)}</p>
             <small class="adm-muted">原因：${esc(h.reason)}</small>
           </article>`).join('')}
+        </div>
+      </section>
+    </div>`;
+  }
+
+  function renderRightsSubtab() {
+    const rc = A.getRightsConfig();
+    const ledger = A.getRightsLedger();
+    return `<div class="adm-two-col">
+      <section class="adm-card">
+        <div class="adm-card-head"><div><h2>权益、AI 额度与邀请优惠配置（v${rc.version}）</h2><small>保存后实时同步生效至 /app/ 权益与邀请中心；历史流水可追溯</small></div></div>
+        <form class="adm-form" onsubmit="admSaveRightsConfig(event)">
+          <div class="adm-form-2">
+            <label><span>普通 AI 问答每日额度</span><input name="chatDailyLimit" type="number" min="0" max="500" value="${rc.aiChatQuota.dailyLimit}" required /></label>
+            <label><span>深度定位基础额度</span><input name="positionTotalLimit" type="number" min="0" max="200" value="${rc.aiPositionQuota.totalLimit}" required /></label>
+            <label><span>邀请人奖励定位次数</span><input name="inviterAiBonus" type="number" min="0" max="50" value="${rc.inviteReward.inviterAiBonus}" required /></label>
+            <label><span>被邀请人奖励定位次数</span><input name="inviteeAiBonus" type="number" min="0" max="50" value="${rc.inviteReward.inviteeAiBonus}" required /></label>
+            <label><span>邀请优惠券面额（元）</span><input name="couponAmount" type="number" min="0" max="500" value="${rc.inviteReward.couponAmount}" required /></label>
+            <label><span>优惠券使用门槛（元）</span><input name="couponThreshold" type="number" min="0" max="5000" value="${rc.inviteReward.couponThreshold}" required /></label>
+            <label><span>优惠券有效天数</span><input name="validDays" type="number" min="1" max="365" value="${rc.inviteReward.validDays}" required /></label>
+            <label class="adm-check-field"><input name="refundOnFail" type="checkbox" ${rc.aiPositionQuota.refundOnFail ? 'checked' : ''} /><span>深度定位失败自动返还预占额度</span></label>
+          </div>
+          <label><span>变更原因（必填）</span><textarea name="reason" rows="2" minlength="4" required placeholder="例如：根据运营活动调整深度定位额度与优惠券面额…"></textarea></label>
+          <button type="submit" class="adm-btn primary">保存权益配置并实时生效</button>
+        </form>
+        <hr style="margin:16px 0;border:0;border-top:1px solid var(--adm-line)" />
+        <h3 style="margin:0 0 8px;font-size:14px">发放活动额度奖励</h3>
+        <form class="adm-form" onsubmit="admGrantRightsReward(event)">
+          <div class="adm-form-2">
+            <label><span>奖励类型</span><select name="kind"><option value="position">深度定位额度</option><option value="chat">普通 AI 问答额度</option></select></label>
+            <label><span>发放次数</span><input name="amount" type="number" min="1" max="50" value="3" required /></label>
+          </div>
+          <label><span>活动备注（必填）</span><input name="reason" minlength="4" required placeholder="例如：开学季保研规划活动额外奖励" /></label>
+          <button type="submit" class="adm-btn soft">确认发放并记入流水</button>
+        </form>
+      </section>
+      <section class="adm-card">
+        <div class="adm-card-head"><div><h2>权益变动与配置流水（${ledger.length} 条）</h2><small>不可覆盖，完整可追溯</small></div></div>
+        <div class="adm-stack">
+          ${ledger.slice(0, 20).map(row => `<article class="adm-guide-row">
+            <div class="adm-row-between"><b>${esc(row.label)}</b><span class="adm-pill ${row.delta > 0 ? 'ok' : row.delta < 0 ? 'warn' : 'brand'}">${row.delta > 0 ? '+' + row.delta : row.delta < 0 ? row.delta : '规则'}</span></div>
+            <p style="margin-top:4px">${esc(row.note || '')}</p>
+            <small class="adm-muted">${esc(fmtTime(row.at))}${row.operator ? ' · ' + esc(row.operator) : ''}</small>
+          </article>`).join('') || '<p class="adm-muted">暂无权益流水记录。</p>'}
         </div>
       </section>
     </div>`;
@@ -1379,8 +1448,8 @@
               </select>
             </label>
             <div class="adm-check-grid">
-              <span>精确核验范围（通过时勾选）：</span>
-              ${['本科学历', '升学去向', '获奖证书', '入营经历'].map(sc => `<label class="adm-check-chip"><input type="checkbox" name="scopes" value="${sc}" ${(m.verification.scopes?.length ? m.verification.scopes : ['本科学历', '升学去向']).includes(sc) ? 'checked' : ''} /><span>${sc}</span></label>`).join('')}
+              <span>精确分项核验范围（通过时勾选，保研与竞赛互不自动覆盖）：</span>
+              ${['身份核验', '本科学历', '升学去向', '本人竞赛获奖', '指导案例'].map(sc => `<label class="adm-check-chip"><input type="checkbox" name="scopes" value="${sc}" ${(m.verification.scopes?.length ? m.verification.scopes : ['身份核验', '本科学历', '升学去向']).includes(sc) ? 'checked' : ''} /><span>${sc}</span></label>`).join('')}
             </div>
             <label><span>核验说明 / 驳回修改意见（同步发送至服务者系统消息）</span>
               <textarea name="reason" rows="3" placeholder="通过可简写核对要点；驳回请明确指出缺漏或模糊处…">${esc(m.verification.status === 'rejected' ? m.verification.note : '')}</textarea>
@@ -1415,6 +1484,12 @@
           <div><span>买家留言</span><b>${esc(o.buyerNote || '无')}</b></div>
           <div><span>当前状态</span><b>${esc(o.escrowNote)}</b></div>
         </div>
+        ${Array.isArray(o.milestones) && o.milestones.length ? `<div style="margin-top:12px"><h4>分阶段结算节点（${o.milestones.length} 阶段）</h4><div class="adm-stack">${o.milestones.map((ms, idx) => `<article class="adm-guide-row">
+          <div class="adm-row-between"><b>第 ${idx + 1} 阶段 · ${esc(ms.title)}（${ms.ratio}% · ${fmtYuan(ms.amount)}）</b><span class="adm-pill ${ms.status === 'confirmed' ? 'ok' : ms.status === 'disputed' ? 'danger' : ''}">${esc(ms.status)}</span></div>
+          ${ms.deliveryNote ? `<small>交付记录：${esc(ms.deliveryNote)}</small>` : ''}
+          ${ms.disputeReason ? `<p style="color:#b91c1c;margin-top:4px">异议原因：${esc(ms.disputeReason)}</p>` : ''}
+          ${ms.status === 'disputed' && A.hasPermission('order.dispute_handle') ? `<div class="adm-actions-inline" style="margin-top:6px"><button type="button" class="adm-btn soft xs" onclick="admResolveMilestone('${esc(o.id)}',${idx},'release')">裁决放款</button><button type="button" class="adm-btn danger-soft xs" onclick="admResolveMilestone('${esc(o.id)}',${idx},'refund')">裁决退款</button></div>` : ''}
+        </article>`).join('')}</div></div>` : ''}
         <p class="adm-footnote">历史订单快照受不可回溯规则保护，修改全局配置或商品价格不会改写本记录。</p>
       </div>`;
     } else if (UI.drawer.type === 'notice') {
@@ -1806,6 +1881,49 @@
   window.admRemoveGuide = function (guideId) {
     try { A.removeCustomGuide(guideId); render(); showToast('已从保研经验库下线'); }
     catch (e) { showToast(e.message, 'danger'); }
+  };
+  window.admModCommunityPost = function (postId, action) {
+    try {
+      const reason = action === 'hide' ? '经内容审核存在不合规引导或广告，暂作下架处理' : '复核通过，恢复社区展示';
+      A.moderateCommunityPost(postId, { action, reason });
+      render();
+      showToast(action === 'hide' ? '已下架该帖子并同步 /app/' : '已恢复帖子展示并同步 /app/');
+    } catch (e) { showToast(e.message, 'danger'); }
+  };
+  window.admSaveRightsConfig = function (event) {
+    event.preventDefault();
+    const form = event.target, f = new FormData(form);
+    try {
+      const next = A.saveRightsConfig({
+        chatDailyLimit: f.get('chatDailyLimit'),
+        positionTotalLimit: f.get('positionTotalLimit'),
+        inviterAiBonus: f.get('inviterAiBonus'),
+        inviteeAiBonus: f.get('inviteeAiBonus'),
+        couponAmount: f.get('couponAmount'),
+        couponThreshold: f.get('couponThreshold'),
+        validDays: f.get('validDays'),
+        refundOnFail: form.elements.refundOnFail.checked
+      }, f.get('reason'));
+      render();
+      showToast(`权益配置 v${next.version} 已发布并实时生效`);
+    } catch (e) { showToast(e.message, 'danger'); }
+  };
+  window.admGrantRightsReward = function (event) {
+    event.preventDefault();
+    const f = new FormData(event.target);
+    try {
+      A.grantRightsReward({ kind: f.get('kind'), amount: f.get('amount'), reason: f.get('reason') });
+      event.target.reset();
+      render();
+      showToast('已发放活动额度并记入流水');
+    } catch (e) { showToast(e.message, 'danger'); }
+  };
+  window.admResolveMilestone = function (orderId, idx, decision) {
+    try {
+      A.resolveMilestoneDispute(orderId, idx, decision, decision === 'release' ? '核查交付记录完整有效，支持释放该阶段款项' : '核查该阶段未按约交付，支持阶段退款');
+      render();
+      showToast(decision === 'release' ? '已裁决释放该阶段款项' : '已裁决退款并更新订单状态');
+    } catch (e) { showToast(e.message, 'danger'); }
   };
 
   window.admSaveConfig = function (event) {
