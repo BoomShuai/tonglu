@@ -4,7 +4,7 @@
   const params=new URLSearchParams(location.search);
   if(params.get('empty')==='1'||params.get('preview')==='0')return;
   if(window.TongluPreview)return;
-  const prefix='tonglu-sample-v5:',local=window.localStorage,session=window.sessionStorage;
+  const prefix='tonglu-sample-v6:',local=window.localStorage,session=window.sessionStorage;
   const descriptors={local:Object.getOwnPropertyDescriptor(window,'localStorage'),session:Object.getOwnPropertyDescriptor(window,'sessionStorage')};
   function scoped(native){
     const keys=()=>Array.from({length:native.length},(_,i)=>native.key(i)).filter(k=>k?.startsWith(prefix));
@@ -32,6 +32,7 @@
     const people=[
       {
         id:'preview-mentor-lin',name:'林予安',major:'计算机科学与技术',discipline:'计算机类',focus:'项目经历表达与简历结构',
+        competitiveness:'计科夏令营优营 · 简历项目问答复盘',avgReplyTime:'30 分钟内回复',
         capabilities:['简历润色','面试模拟','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
         summerCamp:'华东某高校计算机学院夏令营优秀营员',preAdmission:'计算机技术专硕预推免拟录取',
@@ -44,6 +45,7 @@
       },
       {
         id:'preview-mentor-zhou',name:'周知夏',major:'金融学',discipline:'经管类',focus:'申请规划与面试复盘',
+        competitiveness:'经管 985 夏令营入营 · 金融案例面试复盘',avgReplyTime:'1 小时内回复',
         capabilities:['面试模拟','保研规划辅导'],teachingYears:'2–3 年',
         qualifications:['postgrad'],showSchoolPublicly:true,
         summerCamp:'上海某 985 经管学院夏令营入营',preAdmission:'金融专硕预推免拟录取',
@@ -53,6 +55,7 @@
       },
       {
         id:'preview-mentor-chen',name:'陈景行',major:'机械工程',discipline:'工科/机械',focus:'工程项目与科研竞赛梳理',
+        competitiveness:'机创赛国二 · 智能制造项目梳理',avgReplyTime:'2 小时内回复',
         capabilities:['简历润色','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
         summerCamp:'工科高校智能制造方向夏令营入营',preAdmission:'机械工程学硕拟录取',
@@ -64,6 +67,7 @@
       },
       {
         id:'preview-mentor-xu',name:'许安然',major:'应用统计',discipline:'数理统计',focus:'建模经历与研究计划',
+        competitiveness:'国赛数模国一 · 统计建模论文精修',avgReplyTime:'1 小时内回复',
         capabilities:['保研规划辅导','科研竞赛规划（保研延伸）','竞赛专项辅导'],teachingYears:'2–3 年',
         qualifications:['postgrad','competition'],showSchoolPublicly:true,
         summerCamp:'统计学院夏令营优秀营员',preAdmission:'应用统计硕士拟录取',
@@ -76,6 +80,7 @@
       },
       {
         id:'preview-mentor-shen',name:'沈屿川',major:'新闻传播学',discipline:'人文社科',focus:'个人陈述与跨方向申请',
+        competitiveness:'人文社科跨专业申请 · PS 结构精修',avgReplyTime:'2 小时内回复',
         capabilities:['简历润色','保研规划辅导'],teachingYears:'1–2 年',
         qualifications:['postgrad'],showSchoolPublicly:true,
         summerCamp:'人文社科跨方向申请经验',preAdmission:'新闻与传播硕士拟录取',
@@ -84,6 +89,7 @@
       },
       {
         id:'preview-mentor-tang',name:'唐沐晴',major:'创新创业指导',discipline:'通用学科',focus:'国创赛与挑战杯答辩打磨',
+        competitiveness:'国创赛省金 · 商业计划书与路演答辩演练',avgReplyTime:'30 分钟内回复',
         capabilities:['竞赛专项辅导','商业计划书与答辩模拟'],teachingYears:'2–3 年',
         qualifications:['competition'],showSchoolPublicly:false,
         summerCamp:'',preAdmission:'',
@@ -102,7 +108,7 @@
       profile:{
         name:p.name,sample:true,school:'江城大学',major:p.major,discipline:p.discipline,
         destination:p.qualifications.includes('postgrad')?(p.major+'方向研究生'):'',
-        teachingYears:p.teachingYears,specialty:p.focus,services:p.focus,capabilities:p.capabilities,
+        teachingYears:p.teachingYears,competitiveness:p.competitiveness||'',avgReplyTime:p.avgReplyTime||'1 小时内回复',specialty:p.focus,services:p.focus,capabilities:p.capabilities,
         qualifications:p.qualifications,showSchoolPublicly:p.showSchoolPublicly,
         summerCamp:p.summerCamp,preAdmission:p.preAdmission,
         competitionIds:p.competitionIds,competitionTracks:p.competitionTracks,
@@ -129,7 +135,7 @@
     ];
     const skus=specs.map(([p,c,title,subtitle,price,capacityLeft,businessLine,competitionIds,milestonesTemplate],i)=>({
       id:'preview-sku-'+(i+1),providerId:people[p].id,providerName:people[p].name,sample:true,
-      providerType:businessLine==='competition'?'竞赛辅导教练':'申请经验前辈',
+      providerType:businessLine==='competition'?'竞赛辅导教练':(people[p].competitiveness||'保研辅导规划师'),
       providerBrief:people[p].showSchoolPublicly?(people[p].major+' · '+people[p].focus):people[p].focus,
       businessLine,competitionIds,milestonesTemplate,
       title,subtitle,
@@ -140,7 +146,7 @@
       deliveryCycle:c===1?'预约后完成，次日提供复盘':'沟通后 3 日内',
       serviceMode:c===1?'线上模拟 + 复盘清单':'线上沟通 + 文档批注',
       complianceNote:'围绕真实经历提供保研申请与竞赛备赛辅导支持，不承诺竞赛奖项或院校录取结果。',
-      salesCount:0,createdAt:at(-7),updatedAt:at(-i%3)
+      salesCount:[6,4,5,3,2,2,4,3,2,1,5,0][i]||0,createdAt:at(-7),updatedAt:at(-i%3)
     }));
     const briefs=[
       ['简历润色','两段课程项目不知道怎样体现个人贡献，希望得到一页简历结构和项目表达的具体反馈。','open','postgrad',''],

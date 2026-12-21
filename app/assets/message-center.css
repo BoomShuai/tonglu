@@ -1,33 +1,503 @@
-/* 系统两行置顶 + 好友会话列表，两端共用同一布局与原紫色主题。 */
-#app > .tl-inbox-page { padding:12px 0 28px; }
-.tl-message-pinned { position:sticky; top:0; z-index:5; overflow:hidden; border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:0 3px 14px rgba(66,45,92,.035); }
-.tl-inbox-page .tl-message-row { display:flex; align-items:center; gap:12px; width:100%; min-height:88px; margin:0; padding:16px 14px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--card); color:var(--ink); text-align:left; }
-.tl-inbox-page .tl-message-row:last-child { border-bottom:0; }
-.tl-message-avatar { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:50%; color:var(--brand); background:linear-gradient(145deg,var(--brand-soft),var(--bg)); font-size:20px; font-weight:700; }
-.tl-message-system-icon { background:var(--brand-soft); }
-.tl-message-system-icon svg { width:24px; height:24px; }
-.tl-message-main { display:flex; flex-direction:column; flex:1; gap:6px; min-width:0; }
-.tl-message-main b { display:block; overflow:hidden; color:var(--ink); font-size:15px; font-weight:650; line-height:1.5; white-space:nowrap; text-overflow:ellipsis; }
-.tl-message-main small { display:block; overflow:hidden; color:var(--ink-2); font-size:12px; line-height:1.6; white-space:nowrap; text-overflow:ellipsis; }
-.tl-message-tail { display:flex; align-self:stretch; flex:none; flex-direction:column; align-items:flex-end; justify-content:space-between; gap:6px; min-width:32px; padding:2px 0; }
-.tl-message-tail time { color:var(--ink-3); font-size:11px; line-height:1.6; white-space:nowrap; }
-.tl-message-chevron { color:var(--ink-3); font-size:19px; line-height:1; }
-.tl-message-unread { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--brand); color:#fff; font-size:10px; font-weight:600; line-height:1; }
-.tl-message-friends { margin-top:20px; }
-.tl-message-friends h2 { margin:0 0 10px; padding:0 2px; color:var(--ink-2); font-size:13px; font-weight:600; }
-.tl-message-friend-list { overflow:hidden; border:1px solid var(--line); border-radius:16px; background:var(--card); }
-.tl-message-empty { padding:30px 18px; color:var(--ink-2); font-size:13px; line-height:1.8; text-align:center; }
-.tl-message-empty b { color:var(--ink); font-size:14px; }
-.tl-message-empty p { margin:8px 0 14px; font-size:12px; }
-.tl-message-empty button,.tl-message-back { min-height:44px; padding:10px 14px; border-radius:12px; color:var(--brand); background:var(--brand-soft); font-size:13px; }
-.tl-message-notice { margin:14px 0; padding:18px 16px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
-.tl-message-notice > div { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
-.tl-message-notice h2 { margin:0; color:var(--ink); font-size:16px; line-height:1.6; }
-.tl-message-notice time { flex:none; padding-top:3px; color:var(--ink-3); font-size:11px; }
-.tl-message-notice p { margin:12px 0 0; color:var(--ink-2); font-size:13px; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
-.tl-message-notice > small { display:block; margin-top:10px; color:var(--ink-3); font-size:12px; line-height:1.7; }
-.tl-message-notice button { min-height:40px; margin-top:12px; padding:8px 0; color:var(--brand); font-size:13px; }
-.tl-student-order-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; font-size:12px; }
-.tl-student-order-heading small { color:var(--ink-2); }
-.tl-student-order-heading span { flex:none; color:var(--brand); }
-@media(max-width:360px) { .tl-inbox-page .tl-message-row { gap:10px; padding-inline:12px; } .tl-message-avatar { width:42px; height:42px; } }
+/* 同路消息中心 UI 2.0：置顶系统/服务通知、我的服务进度三宫格、服务分类筛选会话、真实活跃绿点、底部收藏快捷卡与底栏红点角标。 */
+#app > .tl-inbox-page {
+  padding: 10px 0 28px;
+}
+
+/* 1. 置顶系统消息 & 服务通知 */
+.tl-message-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 16px rgba(66, 45, 92, 0.055);
+}
+.tl-inbox-page .tl-message-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  margin: 0;
+  padding: 13px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.tl-inbox-page .tl-message-row:last-child {
+  border-bottom: 0;
+}
+.tl-message-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--brand);
+  background: linear-gradient(145deg, #efe8ff, #e2d5fc);
+  font-size: 18px;
+  font-weight: 700;
+  overflow: visible;
+}
+.tl-message-avatar > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tl-message-avatar-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid var(--card);
+}
+.tl-message-system-icon {
+  background: var(--brand-soft);
+}
+.tl-message-system-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.tl-message-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.tl-message-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.tl-message-main b {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tl-msg-cat-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--brand-soft);
+  color: var(--brand);
+  white-space: nowrap;
+}
+.tl-msg-cat-tag.is-comp {
+  background: rgba(14, 116, 144, 0.12);
+  color: #0e7490;
+}
+.tl-message-submeta {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tl-message-main small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tl-message-tail {
+  display: flex;
+  align-self: stretch;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 36px;
+  padding: 2px 0;
+}
+.tl-message-tail time {
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tl-message-tail-bottom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tl-msg-state-pill {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tl-msg-state-pill.is-pending {
+  background: #fff3dc;
+  color: #9a5b13;
+}
+.tl-msg-state-pill.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tl-msg-state-pill.is-done {
+  background: #e8f7ee;
+  color: #16794c;
+}
+.tl-message-chevron {
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+}
+.tl-message-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 2. 我的服务进度三宫格卡 */
+.tl-msg-progress-card {
+  margin-top: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(66, 45, 92, 0.04);
+}
+.tl-msg-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, rgba(113, 83, 193, 0.1), rgba(113, 83, 193, 0.03));
+  border-bottom: 1px solid var(--line);
+}
+.tl-msg-progress-head b {
+  font-size: 13px;
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-msg-progress-head button {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.tl-msg-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px 6px;
+}
+.tl-msg-progress-item {
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-right: 1px solid var(--line);
+  cursor: pointer;
+}
+.tl-msg-progress-item:last-child {
+  border-right: 0;
+}
+.tl-msg-progress-item strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.tl-msg-progress-item.is-done strong {
+  color: #16794c;
+}
+.tl-msg-progress-item.is-active strong {
+  color: var(--brand);
+}
+.tl-msg-progress-item small {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+/* 3. 好友消息 + 服务内容分类筛选 */
+.tl-message-friends {
+  margin-top: 16px;
+}
+.tl-msg-friends-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+.tl-message-friends h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tl-msg-sort-btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tl-msg-sort-btn.is-active {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.tl-msg-cat-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 10px;
+  scrollbar-width: none;
+}
+.tl-msg-cat-pills::-webkit-scrollbar {
+  display: none;
+}
+.tl-msg-cat-pills button {
+  flex: none;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-msg-cat-pills button.active {
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+  border-color: transparent;
+  color: #fff;
+}
+.tl-message-friend-list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+/* 4. 底部收藏快捷条 */
+.tl-msg-saved-bar {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(125deg, #5634a6, #7a52d4);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(92, 51, 191, 0.2);
+}
+.tl-msg-saved-bar small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+}
+
+/* 5. 底栏「消息」标准小红点数字角标（不干扰选中态样式与文字） */
+#tabbar .tab {
+  position: relative;
+}
+.tl-tab-reddot {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 22px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  border: 1.5px solid var(--card, #fff);
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+  pointer-events: none;
+}
+
+/* 通知列表与空态 */
+.tl-message-empty {
+  padding: 28px 18px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+}
+.tl-message-empty b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.tl-message-empty p {
+  margin: 8px 0 14px;
+  font-size: 12px;
+}
+.tl-message-empty button,
+.tl-message-back {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-size: 13px;
+}
+.tl-message-notice {
+  margin: 14px 0;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.tl-message-notice > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tl-message-notice h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.tl-message-notice time {
+  flex: none;
+  padding-top: 3px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.tl-message-notice p {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tl-message-notice > small {
+  display: block;
+  margin-top: 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.tl-message-notice button {
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 8px 0;
+  color: var(--brand);
+  font-size: 13px;
+}
+.tl-student-order-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.tl-student-order-heading small {
+  color: var(--ink-2);
+}
+.tl-student-order-heading span {
+  flex: none;
+  color: var(--brand);
+}
+
+/* 深色模式适配 */
+html[data-theme="dark"] .tl-message-avatar {
+  background: linear-gradient(145deg, #3c2b5d, #2b1e46);
+  color: #e3d3ff;
+}
+html[data-theme="dark"] .tl-msg-cat-tag.is-comp {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+html[data-theme="dark"] .tl-msg-state-pill.is-pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+html[data-theme="dark"] .tl-msg-state-pill.is-done,
+html[data-theme="dark"] .tl-msg-progress-item.is-done strong {
+  color: #6ee7b7;
+}
+html[data-theme="dark"] .tl-msg-state-pill.is-done {
+  background: rgba(34, 197, 94, 0.16);
+}
+html[data-theme="dark"] .tl-tab-reddot {
+  border-color: var(--card, #171c2e);
+}
+
+@media (max-width: 360px) {
+  .tl-inbox-page .tl-message-row {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .tl-message-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+}

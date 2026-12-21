@@ -800,6 +800,191 @@
   justify-content: space-between;
 }
 
+/* 群意见补充：服务者竞争力词条、已服务人次与回复时长、活动倒计时胶囊、右下角收藏浮窗 */
+.tl-ui2-service-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.tl-ui2-service-stats span {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--hig-fill, #f4f2f8);
+  color: var(--ink-2, #626171);
+}
+.tl-ui2-service-stats span:first-child {
+  color: var(--market-accent);
+  background: var(--hig-brand-10, #efeaf9);
+  font-weight: 650;
+}
+.tl-ui2-competitiveness {
+  display: inline-block;
+  margin: 4px 0 2px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--hig-brand-10, #efeaf9);
+  color: var(--market-accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.tl-ui2-reply-pill {
+  display: inline-block;
+  margin: 4px 0 2px 5px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: #e8f7ee;
+  color: #16794c;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tl-ui2-hero-cover {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.tl-ui2-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+}
+.tl-ui2-countdown em {
+  font-style: normal;
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #d92d20;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+}
+.tl-fav-fab {
+  position: sticky;
+  bottom: 12px;
+  margin-left: auto;
+  margin-right: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  background: linear-gradient(135deg, rgba(116, 71, 222, 0.94), rgba(92, 51, 191, 0.94));
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgba(92, 51, 191, 0.34);
+  cursor: pointer;
+  z-index: 8;
+}
+.tl-fav-fab em {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-style: normal;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  border: 1.5px solid #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+.tl-fav-drawer-body {
+  max-height: 54vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl-fav-drawer-sec h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.tl-fav-drawer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin-bottom: 6px;
+}
+.tl-fav-drawer-info {
+  min-width: 0;
+  flex: 1;
+}
+.tl-fav-drawer-info b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.tl-fav-drawer-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-fav-drawer-btns {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.tl-fav-drawer-btns button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.tl-fav-drawer-btns button.v9-primary {
+  border: 0;
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+  color: #fff;
+}
+.tl-fav-drawer-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+html[data-theme="dark"] .tl-ui2-service-stats span {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-2);
+}
+html[data-theme="dark"] .tl-ui2-service-stats span:first-child,
+html[data-theme="dark"] .tl-ui2-competitiveness {
+  background: rgba(155, 114, 240, 0.18);
+  color: #dccdff;
+}
+html[data-theme="dark"] .tl-ui2-reply-pill {
+  background: rgba(34, 197, 94, 0.16);
+  color: #8be0a6;
+}
+
 /* 底部固定双操作栏 */
 #actionbar .tl-ui2-sticky {
   display: flex;

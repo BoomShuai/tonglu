@@ -790,6 +790,53 @@ html[data-theme="dark"] .tl-comp-coach-pill.is-empty {
 }
 
 /* 9. 辅导者工作台 6 项经营概览网格 & 权益中心 */
+.tl-avatar-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tl-avatar-upload-preview {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: linear-gradient(145deg, #efe8ff, #dcd0fb);
+  color: var(--brand);
+  font-size: 22px;
+  font-weight: 800;
+  border: 1.5px solid var(--line);
+}
+.tl-avatar-upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tl-sku-cover-upload-box {
+  margin-bottom: 12px;
+}
+.tl-sku-cover-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 11px;
+  text-align: center;
+}
+.tl-sku-cover-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .tl-ops-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -46,6 +46,18 @@
     tabbar?.querySelectorAll('.tab').forEach(node=>{
       node.setAttribute('aria-current',node.classList.contains('active')?'page':'false');
       node.setAttribute('aria-label',node.querySelector('span')?.textContent.trim()||node.textContent.trim());
+      node.querySelector('.tl-tab-reddot')?.remove();
+      const target=node.getAttribute('onclick')?.match(/#\/([^'"\s)]+)/)?.[1];
+      if(target==='messages'&&typeof window.TongluMessages?.totalUnread==='function'){
+        const count=window.TongluMessages.totalUnread();
+        if(count>0){
+          const dot=document.createElement('em');
+          dot.className='tl-tab-reddot';
+          dot.setAttribute('aria-hidden','true');
+          dot.textContent=count>99?'99+':String(count);
+          node.appendChild(dot);
+        }
+      }
     });
     app.querySelectorAll('.page > h1,.page > .v9-heading > h1').forEach(node=>{
       if(node.closest('.tl-mentor-legacy-page'))return;

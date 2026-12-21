@@ -105,6 +105,7 @@
 
   const MBTI=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
   const TEACHING_YEARS=['暂无辅导经验（新入驻）','1 年以内','1–2 年','2–3 年','3–5 年','5 年以上'];
+  const REPLY_TIMES=['30 分钟内回复','1 小时内回复','2 小时内回复','当日内回复'];
   const POSTGRAD_CAP_GROUPS=[
     {group:'简历润色',items:['简历结构优化','科研经历表达','竞赛经历表达','个人陈述修改']},
     {group:'面试模拟',items:['综合面试','专业课面试','英语面试','面试复盘']},
@@ -124,7 +125,7 @@
       step2Fields.push('competitionIds','competitionTracks','personalAwards','personalAwardsProof','studentAwardCases','projectShowcase');
     }
     return [
-      {title:'基本信息',sub:'公共基础资料（仅维护一份），可同时开通保研与竞赛资质',fields:['qualSwitch','name','teachingYears','mbti','specialty','bio']},
+      {title:'基本信息',sub:'公共基础资料（仅维护一份），可同时开通保研与竞赛资质',fields:['qualSwitch','avatarUrl','name','competitiveness','teachingYears','avgReplyTime','mbti','specialty','bio']},
       {title:hasP&&hasC?'双资质背景':hasC?'竞赛资质':'学历与入营',sub:hasC&&!hasP?'填写可指导赛事、本人获奖与指导案例（学校专业可选公开）':'按所选辅导能力填写对应的专业资质与证明',fields:step2Fields},
       {title:'服务能力',sub:'写明你能提供的辅导方向、服务说明与接单条件',fields:['capabilities','services','conditions','slots']},
       {title:'证书与经验',sub:'补充证明材料与脱敏指导案例，提交审核',fields:['achievements','certificates','certFiles','servedTypes','served','experience','cases']}
@@ -133,8 +134,11 @@
 
   const fieldMeta={
     qualSwitch:['已开通辅导能力','qualSwitch',''],
+    avatarUrl:['个人照片 / 头像（选填）','avatar',''],
     name:['姓名或称呼 *','input','例如：陈同学 / 周教练'],
+    competitiveness:['核心竞争力词条（选填）','input','例如：计科夏令营优营 · 项目问答复盘 / 国赛数模国一'],
     teachingYears:['辅导经验 *','select',''],
+    avgReplyTime:['常规回复时长（选填）','select',''],
     mbti:['MBTI 性格类型（选填）','select',''],
     specialty:['个人特长','input','例如：跨专业保研规划、数学建模优化、答辩模拟'],
     bio:['个人简介','textarea','简单介绍你的学习或参赛经历、辅导风格与优势'],
@@ -228,6 +232,16 @@
       const on=!!d.showSchoolPublicly;
       return `<label class="tl-privacy-check" style="border-top:0;padding:4px 0"><input type="checkbox" ${on?'checked':''} onchange="tlV8ToggleShowSchool(this.checked)"><span><b>对外主页公开展示学校与专业</b><small>不勾选时前端主页隐藏学校与专业，平台后台仍按规则进行身份核验。</small></span></label>`;
     }
+    if(type==='avatar'){
+      const src=typeof d.avatarUrl==='string'&&d.avatarUrl?d.avatarUrl:'';
+      return `<div class="v8-field"><span>个人照片 / 头像（选填） <em class="v8-field-tip">展示于规划师卡片、主页与消息列表</em></span>
+        <div class="tl-avatar-upload-row">
+          <span class="tl-avatar-upload-preview">${src?`<img src="${esc(src)}" alt="个人头像预览" />`:`<b>${esc((d.name||'头').slice(0,1))}</b>`}</span>
+          <label class="v8-proof-upload compact" style="flex:1"><span class="v8-proof-icon" aria-hidden="true">📷</span><span><b>${src?'更换个人照片':'上传个人照片'}</b><small>支持 JPG / PNG / WEBP · 自动压缩</small></span><input type="file" aria-label="上传个人头像照片" accept="image/png,image/jpeg,image/webp" onchange="tlV8UploadAvatar(event)" /></label>
+          ${src?'<button type="button" class="v8-proof-remove" onclick="tlV8RemoveAvatar()">移除</button>':''}
+        </div>
+        <small>未上传时默认展示姓氏头像；照片仅保存在本机演示存储中。</small></div>`;
+    }
     if(type==='proof')return proofBox('educationProof','学历证明 *','学信网证明 / 学生证 / 录取通知书',d,'tlV8UploadEduProof','tlV8RemoveEduProof');
     if(type==='idProof')return proofBox('identityProof','身份核验材料 *','学生证 / 工作证 / 身份核验件（仅后台可见）',d,'tlV8UploadIdProof','tlV8RemoveIdProof');
     if(type==='awardProof')return proofBox('personalAwardsProof','本人参赛获奖证明（选填）','个人获奖证书扫描件或 PDF，审核后标注绿色已核验',d,'tlV8UploadAwardProof','tlV8RemoveAwardProof');
@@ -236,6 +250,9 @@
     if(type==='capabilities')return capabilityPickerControl(d);
     if(id==='teachingYears'){
       return '<label class="v8-field"><span>'+label+'</span><select name="teachingYears" onchange="tlV8MentorField(\'teachingYears\',this.value)"><option value="">请选择辅导经验</option>'+TEACHING_YEARS.map(v=>'<option value="'+esc(v)+'"'+(value===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select><small>请按实际情况选择辅导年限，帮助学生了解你。</small></label>';
+    }
+    if(id==='avgReplyTime'){
+      return '<label class="v8-field"><span>'+label+'</span><select name="avgReplyTime" onchange="tlV8MentorField(\'avgReplyTime\',this.value)"><option value="">请选择常规回复时长</option>'+REPLY_TIMES.map(v=>'<option value="'+esc(v)+'"'+(value===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select><small>会展示在你的商品卡片与服务详情中，帮助学生建立响应预期。</small></label>';
     }
     if(id==='mbti'){
       return '<label class="v8-field"><span>'+label+'</span><select name="mbti" onchange="tlV8MentorField(\'mbti\',this.value)"><option value="">暂不填写</option>'+MBTI.map(v=>'<option value="'+v+'"'+(value===v?' selected':'')+'>'+v+'</option>').join('')+'</select><small>仅用于了解沟通偏好，不作为服务能力或推荐排序依据。</small></label>';
@@ -318,6 +335,39 @@
     }else{commit('');}
   }
   window.tlV8UploadEduProof=e=>uploadSingleProof(e,'educationProof','学历证明');
+  window.tlV8UploadAvatar=function(event){
+    const input=event.target, f=input&&input.files&&input.files[0];
+    if(!f)return;
+    if(f.size>5*1024*1024){toast('个人照片不能超过 5 MB');input.value='';return;}
+    if(!/^image\/(png|jpeg|webp)$/i.test(f.type)&&!/\.(png|jpe?g|webp)$/i.test(f.name)){toast('请上传 JPG、PNG 或 WEBP 格式照片');input.value='';return;}
+    const reader=new FileReader();
+    reader.onload=function(){
+      const raw=typeof reader.result==='string'?reader.result:'';
+      if(!raw){toast('照片读取失败');return;}
+      const img=new Image();
+      img.onload=function(){
+        try{
+          const max=320, ratio=Math.min(1,max/Math.max(img.width||1,img.height||1));
+          const w=Math.max(1,Math.round(img.width*ratio)), h=Math.max(1,Math.round(img.height*ratio));
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          const dataUrl=c.toDataURL('image/jpeg',0.82);
+          saveMentor({avatarUrl:dataUrl});
+          try{input.value='';}catch(_){}
+          toast('个人照片已更新');
+          render();
+        }catch(_){
+          if(raw.length<=300000){saveMentor({avatarUrl:raw});toast('个人照片已更新');render();}
+          else toast('照片体积过大，请换一张更小的图片');
+        }
+      };
+      img.onerror=function(){toast('无法解析该图片文件');};
+      img.src=raw;
+    };
+    reader.onerror=function(){toast('照片读取失败');};
+    reader.readAsDataURL(f);
+  };
+  window.tlV8RemoveAvatar=function(){saveMentor({avatarUrl:''});toast('已移除个人照片');render();};
   window.tlV8RemoveEduProof=()=>{saveMentor({educationProof:null});toast('已移除学历证明');render();};
   window.tlV8UploadIdProof=e=>uploadSingleProof(e,'identityProof','身份核验材料');
   window.tlV8RemoveIdProof=()=>{saveMentor({identityProof:null});toast('已移除身份核验材料');render();};
