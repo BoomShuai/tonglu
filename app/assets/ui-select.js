@@ -1,6 +1,6 @@
-/* 同路统一现代下拉浮层组件：
- * - 拦截真实用户点击原生 <select> 的丑陋黑框系统菜单，展示圆角毛玻璃自定义选项菜单
- * - 保留真实 <select> DOM 与 change 事件，确保所有既有筛选逻辑与自动化 .selectOption() 100% 兼容
+/* 同路统一现代下拉组件与浮层菜单：
+ * - 为每个 #app select 注入纯净自定义展示层 (.tl-select-face)，原生 <select> 透明叠盖其上，彻底杜绝任何浏览器/WebView 绘制原生黑三角 ▼
+ * - 拦截真实用户点击/轻触，弹出圆角毛玻璃柔紫选项浮层；同时 100% 兼容真实 DOM onchange 与 Playwright .selectOption()
  */
 (function () {
   'use strict';
@@ -8,20 +8,69 @@
   let activeSelect = null;
   let backdropEl = null;
   let popoverEl = null;
+  let touchStartPos = null;
+  let ignoreNextMouse = false;
 
   const DEFAULT_VALUES = new Set(['', '全部', 'all']);
+  const CARET_SVG = '<svg class="tl-select-caret" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  function syncSelectStates() {
-    document.querySelectorAll('#app select').forEach(sel => {
-      const val = String(sel.value || '');
-      const isDefault = DEFAULT_VALUES.has(val);
-      sel.classList.toggle('tl-select-active', !isDefault && sel.closest('.v9-filter-nav, .tl-comp-major-filter') !== null);
-    });
+  function wrapClassFor(sel) {
+    if (sel.closest('.v9-nav-select')) return 'tl-select-wrap is-nav-inline';
+    if (sel.closest('.v9-subheading, .tl-apply-status, .tl-v3-plan-edit, .tl-demand-sort, .v6-task-edit')) return 'tl-select-wrap is-compact';
+    if (sel.closest('.tl-reg-fields, .tl-demand-field-grid, .v8-field, .v5-step-fields')) return 'tl-select-wrap is-field-lg';
+    return 'tl-select-wrap';
+  }
+
+  function enhanceSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT') return null;
+    let wrap = sel.parentElement;
+    if (!wrap || !wrap.classList.contains('tl-select-wrap')) {
+      wrap = document.createElement('span');
+      wrap.className = wrapClassFor(sel);
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      const face = document.createElement('span');
+      face.className = 'tl-select-face';
+      face.setAttribute('aria-hidden', 'true');
+      face.innerHTML = '<span class="tl-select-value"></span>' + CARET_SVG;
+      wrap.appendChild(face);
+    }
+    syncSelect(sel);
+    return wrap;
+  }
+
+  function syncSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT') return;
+    const wrap = sel.closest('.tl-select-wrap');
+    if (!wrap) return;
+    const valNode = wrap.querySelector('.tl-select-value');
+    const opt = sel.options?.[sel.selectedIndex] || Array.from(sel.options || []).find(o => o.value === sel.value);
+    const labelText = (opt?.textContent || sel.value || '').trim();
+    if (valNode) valNode.textContent = labelText;
+
+    const val = String(sel.value || '');
+    const isFilter = sel.closest('.v9-filter-nav, .tl-comp-major-filter') !== null;
+    const isActive = isFilter && !DEFAULT_VALUES.has(val);
+    wrap.classList.toggle('is-active', isActive);
+    wrap.classList.toggle('is-disabled', !!sel.disabled);
+    const navLabel = sel.closest('.v9-nav-select');
+    if (navLabel) navLabel.classList.toggle('is-active', isActive);
+  }
+
+  function syncAllSelects() {
+    document.querySelectorAll('#app select').forEach(enhanceSelect);
+  }
+
+  function setOpenState(sel, open) {
+    if (!sel) return;
+    sel.classList.toggle('tl-select-open', open);
+    sel.closest('.tl-select-wrap')?.classList.toggle('is-open', open);
+    sel.closest('.v9-nav-select')?.classList.toggle('is-open', open);
   }
 
   function closePopover(restoreFocus = false) {
     if (activeSelect) {
-      activeSelect.classList.remove('tl-select-open');
+      setOpenState(activeSelect, false);
       if (restoreFocus) {
         try { activeSelect.focus({ preventScroll: true }); } catch (_) {}
       }
@@ -35,6 +84,7 @@
 
   function openPopover(select) {
     if (!select || select.disabled) return;
+    enhanceSelect(select);
     if (activeSelect === select) {
       closePopover(false);
       return;
@@ -47,10 +97,11 @@
     if (!options.length) return;
 
     activeSelect = select;
-    select.classList.add('tl-select-open');
+    setOpenState(select, true);
 
+    const anchor = select.closest('.v9-nav-select') || select.closest('.tl-select-wrap') || select;
     const sr = screen.getBoundingClientRect();
-    const tr = select.getBoundingClientRect();
+    const tr = anchor.getBoundingClientRect();
 
     backdropEl = document.createElement('div');
     backdropEl.className = 'tl-select-backdrop';
@@ -58,6 +109,10 @@
       e.preventDefault();
       closePopover(false);
     });
+    backdropEl.addEventListener('touchstart', e => {
+      e.preventDefault();
+      closePopover(false);
+    }, { passive: false });
 
     popoverEl = document.createElement('div');
     popoverEl.id = 'tl-select-popover';
@@ -89,8 +144,8 @@
         if (opt.disabled) return;
         const changed = select.value !== opt.value;
         select.value = opt.value;
+        syncSelect(select);
         closePopover(false);
-        syncSelectStates();
         if (changed) {
           select.dispatchEvent(new Event('input', { bubbles: true }));
           select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -102,8 +157,7 @@
     screen.appendChild(backdropEl);
     screen.appendChild(popoverEl);
 
-    // 精准定位在当前选择框下方（下方空间不足时自动向上翻展）
-    const popW = Math.min(Math.max(Math.round(tr.width), 144), Math.round(sr.width - 24));
+    const popW = Math.min(Math.max(Math.round(tr.width), 152), Math.round(sr.width - 24));
     popoverEl.style.width = popW + 'px';
     const popH = Math.min(popoverEl.scrollHeight + 12, 264);
     const spaceBelow = sr.bottom - tr.bottom - 14;
@@ -131,13 +185,54 @@
     }
   }
 
+  function findTargetSelect(target) {
+    if (!target || typeof target.closest !== 'function') return null;
+    const direct = target.closest('#app select');
+    if (direct) return direct;
+    const navLabel = target.closest('#app label.v9-nav-select');
+    if (navLabel) return navLabel.querySelector('select');
+    return null;
+  }
+
+  document.addEventListener('touchstart', e => {
+    const sel = findTargetSelect(e.target);
+    if (!sel || !e.touches?.length) { touchStartPos = null; return; }
+    touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY, sel };
+  }, { passive: true, capture: true });
+
+  document.addEventListener('touchend', e => {
+    if (!touchStartPos) return;
+    const { x, y, sel } = touchStartPos;
+    touchStartPos = null;
+    const t = e.changedTouches?.[0];
+    if (!t || Math.hypot(t.clientX - x, t.clientY - y) > 10) return;
+    e.preventDefault();
+    ignoreNextMouse = true;
+    setTimeout(() => { ignoreNextMouse = false; }, 450);
+    openPopover(sel);
+  }, { passive: false, capture: true });
+
   document.addEventListener('mousedown', e => {
-    const sel = e.target?.closest?.('#app select');
+    if (ignoreNextMouse) return;
+    const sel = findTargetSelect(e.target);
     if (!sel || e.button !== 0 || e.metaKey || e.ctrlKey) return;
-    // 阻止原生黑框弹出菜单，改用圆角柔紫浮层
     e.preventDefault();
     try { sel.focus({ preventScroll: true }); } catch (_) {}
     openPopover(sel);
+  }, true);
+
+  document.addEventListener('focusin', e => {
+    if (e.target?.matches?.('#app select')) {
+      e.target.closest('.tl-select-wrap')?.classList.add('is-focused');
+      e.target.closest('.v9-nav-select')?.classList.add('is-focused');
+    }
+  }, true);
+
+  document.addEventListener('focusout', e => {
+    if (e.target?.matches?.('#app select')) {
+      e.target.closest('.tl-select-wrap')?.classList.remove('is-focused');
+      e.target.closest('.v9-nav-select')?.classList.remove('is-focused');
+    }
   }, true);
 
   document.addEventListener('keydown', e => {
@@ -155,23 +250,34 @@
   });
 
   document.addEventListener('change', e => {
-    if (e.target?.matches?.('#app select')) syncSelectStates();
+    if (e.target?.matches?.('#app select')) syncSelect(e.target);
   }, true);
 
   window.addEventListener('hashchange', () => {
     closePopover(false);
-    requestAnimationFrame(syncSelectStates);
+    requestAnimationFrame(syncAllSelects);
   });
   window.addEventListener('resize', () => closePopover(false));
-  document.getElementById('app')?.addEventListener('scroll', () => { if (activeSelect) closePopover(false); }, { passive: true });
+  const appEl = document.getElementById('app');
+  appEl?.addEventListener('scroll', () => { if (activeSelect) closePopover(false); }, { passive: true });
+
+  if (appEl && typeof MutationObserver === 'function') {
+    const mo = new MutationObserver(() => {
+      if (appEl.querySelector('select:not(.tl-select-wrap > select)')) {
+        syncAllSelects();
+      }
+    });
+    mo.observe(appEl, { childList: true, subtree: true });
+  }
 
   if (typeof render === 'function') {
     const prevRender = render;
     render = function () {
       closePopover(false);
       prevRender();
-      syncSelectStates();
+      syncAllSelects();
     };
   }
-  requestAnimationFrame(syncSelectStates);
+  syncAllSelects();
+  requestAnimationFrame(syncAllSelects);
 })();

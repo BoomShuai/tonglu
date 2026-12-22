@@ -396,11 +396,17 @@
   function searchBar(saved, kind) {
     const placeholder = kind === 'providers' ? '搜索规划师、院校或关键词' : kind === 'competition' ? '搜索竞赛名称、赛道、教练或关键词' : '搜索服务、老师或关键词';
     const label = kind === 'providers' ? '搜索规划师' : kind === 'competition' ? '搜索竞赛' : '搜索商品';
-    const favAction = kind === 'competition' && window.TL_COMPETITIONS
-      ? `tlCompScope('${filter.compScope === 'saved' ? 'all' : 'saved'}')`
-      : `setProviderView('${saved ? 'all' : 'saved'}')`;
-    const isSavedActive = kind === 'competition' && window.TL_COMPETITIONS ? filter.compScope === 'saved' : saved;
-    return `<div class="tl-ui2-searchrow"><form class="v9-search" onsubmit="tlMarketSearch(event)"><input name="q" aria-label="${label}" placeholder="${placeholder}" value="${E(filter.q)}"><button type="submit">搜索</button></form><button type="button" class="tl-ui2-favorite" aria-pressed="${isSavedActive}" title="${kind === 'competition' && window.TL_COMPETITIONS ? '已收藏的赛事' : '收藏的服务者及其商品'}" onclick="${favAction}">${isSavedActive ? '♥ 已收藏' : '♡ 我的收藏'}</button></div>`;
+    const totalFav = savedMentorList().length + (window.TongluV12?.savedCompetitions?.()?.length || 0);
+    return `<div class="tl-ui2-searchrow"><form class="v9-search" onsubmit="tlMarketSearch(event)"><input name="q" aria-label="${label}" placeholder="${placeholder}" value="${E(filter.q)}"><button type="submit">搜索</button></form><button type="button" class="tl-ui2-favorite" title="打开我的收藏夹" aria-label="打开我的收藏夹" onclick="tlOpenFavDrawer()"><span aria-hidden="true">${totalFav > 0 ? '♥' : '♡'}</span><span>我的收藏</span>${totalFav > 0 ? `<em>${totalFav > 99 ? '99+' : totalFav}</em>` : ''}</button></div>`;
+  }
+  function savedScopeBanner(saved, kind) {
+    if (kind === 'competition' && window.TL_COMPETITIONS && filter.compScope === 'saved') {
+      return `<div class="tl-ui2-saved-banner"><span>♥ 当前仅展示已收藏赛事</span><button type="button" onclick="tlCompScope('all')">查看全部</button></div>`;
+    }
+    if (saved) {
+      return `<div class="tl-ui2-saved-banner"><span>♥ 当前仅展示已收藏规划师及其服务</span><button type="button" onclick="setProviderView('all')">查看全部</button></div>`;
+    }
+    return '';
   }
 
   /* ==================== 学生端同路集市主视图（三栏融合） ==================== */
@@ -421,7 +427,7 @@
           && (filter.discipline === '全部' || p.disciplines.includes(filter.discipline))
           && (!q || [p.name, p.brief, p.school, p.major, p.destination, p.bio, p.services, p.specialty, p.discipline, ...(p.categoryLabels || []), ...(p.capabilities || [])].join(' ').toLowerCase().includes(q)));
       return studentPage('同路集市', `
-        ${modeSwitcher}${searchBar(saved, 'providers')}${marketBanner('providers')}
+        ${modeSwitcher}${searchBar(saved, 'providers')}${savedScopeBanner(saved, 'providers')}${marketBanner('providers')}
         <details class="tl-ui2-planner-filters" ${filter.category !== 'all' || filter.discipline !== '全部' ? 'open' : ''}><summary>筛选规划师</summary>
           <section class="tl-market-filters">
             <b>服务分类</b>${buttons('category', [{ id: 'all', label: '全部方向' }, ...providerCats.map(c => ({ id: c.id, label: c.label }))], '服务分类')}
@@ -454,7 +460,7 @@
         }).filter(item => filter.compScope !== 'saved' || savedSet.has(item.id));
         const catButtons = [{ id: '全部', label: '全部类别' }, ...catalog.CATEGORIES.map(c => ({ id: c, label: c }))];
         return studentPage('同路集市', `
-          ${modeSwitcher}${searchBar(saved, 'competition')}
+          ${modeSwitcher}${searchBar(saved, 'competition')}${savedScopeBanner(saved, 'competition')}
           <section class="tl-market-filters">
             <b>竞赛类别</b>${buttons('compCategory', catButtons, '竞赛类别')}
             <label class="tl-comp-major-filter"><span>适配专业（支持一赛多专业）</span>
@@ -475,7 +481,7 @@
 
       // 无赛事目录时（如独立单元环境），直接展示竞赛/科研专项服务商品
       return studentPage('同路集市', `
-        ${modeSwitcher}${searchBar(saved, 'competition')}
+        ${modeSwitcher}${searchBar(saved, 'competition')}${savedScopeBanner(saved, 'competition')}
         <section class="tl-market-filters">
           <b>服务类型</b>${buttons('category', [{ id: 'all', label: '全部商品' }, ...store.categories.filter(c => studentCategories('competition').includes(c.id)).map(c => ({ id: c.id, label: c.label }))], '服务分类')}
           <b>学科方向</b>${buttons('discipline', [{ id: '全部', label: '全部' }, ...store.disciplines.map(x => ({ id: x, label: x }))], '学科分类')}
@@ -496,7 +502,7 @@
       && (filter.discipline === '全部' || x.discipline === filter.discipline)
       && (!q || [x.title, x.subtitle, x.providerName, x.discipline, x.providerBrief, credentials(profileFor(x.providerId))].join(' ').toLowerCase().includes(q)));
     return studentPage('同路集市', `
-      ${modeSwitcher}${searchBar(saved, 'goods')}
+      ${modeSwitcher}${searchBar(saved, 'goods')}${savedScopeBanner(saved, 'goods')}
       <section class="tl-market-filters">
         <b>服务类型</b>${buttons('category', [{ id: 'all', label: '全部' }, ...store.categories.filter(c => studentCategories('goods').includes(c.id)).map(c => ({ id: c.id, label: c.label }))], '服务分类')}
         <b>学科方向</b>${buttons('discipline', [{ id: '全部', label: '全部' }, ...store.disciplines.map(x => ({ id: x, label: x }))], '学科分类')}
@@ -1290,6 +1296,15 @@
     if (clearBtn) clearBtn.style.display = 'none';
     toast('已恢复默认分类封面');
   };
+  window.tlDrawerUnfavMentor = function (id) {
+    if (typeof toggleMentorFavorite === 'function') toggleMentorFavorite(id);
+    window.tlOpenFavDrawer();
+  };
+  window.tlDrawerUnfavComp = function (id) {
+    window.TongluV12?.toggleSaveCompetition?.(id);
+    render();
+    window.tlOpenFavDrawer();
+  };
   window.tlOpenFavDrawer = function () {
     document.getElementById('tl-fav-drawer-modal')?.remove();
     const savedMentorIds = savedMentorList();
@@ -1297,23 +1312,26 @@
     const savedSkus = store.skus().filter(x => !x.example && x.status === 'on_shelf' && savedMentorIds.includes(x.providerId));
     const savedCompIds = window.TongluV12?.savedCompetitions?.() || [];
     const savedComps = savedCompIds.map(cid => window.TL_COMPETITIONS?.byId(cid)).filter(Boolean);
+    const totalCount = savedPeople.length + savedComps.length;
     const modal = document.createElement('div');
     modal.id = 'tl-fav-drawer-modal';
     modal.className = 'tl-demand-modal-backdrop';
     modal.innerHTML = `<section class="tl-demand-modal tl-fav-drawer" role="dialog" aria-modal="true" aria-labelledby="tl-fav-drawer-title">
       <button type="button" class="tl-demand-modal-close" aria-label="关闭" onclick="document.getElementById('tl-fav-drawer-modal')?.remove()">×</button>
-      <h2 id="tl-fav-drawer-title">我的收藏夹（${savedPeople.length + savedComps.length}）</h2>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--ink-2)">随时对比已选规划师、在售服务与关注竞赛，一键直达详情或发起咨询。</p>
+      <h2 id="tl-fav-drawer-title">我的收藏（${totalCount}）</h2>
+      <p class="tl-fav-drawer-sub">集中查看已收藏规划师、对应在售服务与关注竞赛，点击即可查看详情或发起咨询。</p>
       <div class="tl-fav-drawer-body">
         <div class="tl-fav-drawer-sec">
           <h3>已收藏规划师（${savedPeople.length}）</h3>
           ${savedPeople.length ? savedPeople.map(p => `<div class="tl-fav-drawer-row">
+            <div class="tl-fav-drawer-avatar">${portrait(p)}</div>
             <div class="tl-fav-drawer-info"><b>${E(p.name)}</b><small>${E(p.competitiveness || shortCredentials(p))}</small></div>
             <div class="tl-fav-drawer-btns">
               <button type="button" onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlMarketOpen('#/providerDetail/${encodeURIComponent(p.id)}')">主页</button>
               <button type="button" class="v9-primary" ${p.accepting ? '' : 'disabled'} onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlConsultProvider('${E(p.id)}')">咨询</button>
+              <button type="button" class="tl-fav-drawer-remove" aria-label="取消收藏 ${E(p.name)}" title="取消收藏" onclick="tlDrawerUnfavMentor('${E(p.id)}')">×</button>
             </div>
-          </div>`).join('') : '<p class="tl-fav-drawer-empty">还没有收藏规划师，点击任意卡片上的「♡ 收藏」即可加入。</p>'}
+          </div>`).join('') : '<p class="tl-fav-drawer-empty">还没有收藏规划师，在「规划师」卡片点击「♡ 收藏」即可加入。</p>'}
         </div>
         ${savedSkus.length ? `<div class="tl-fav-drawer-sec">
           <h3>收藏规划师的在售服务（${savedSkus.length}）</h3>
@@ -1325,6 +1343,7 @@
             <div class="tl-fav-drawer-info"><b>${E(c.shortName)}</b><small>${E(c.categories.join(' · '))}</small></div>
             <div class="tl-fav-drawer-btns">
               <button type="button" onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlMarketOpen('#/competition/${encodeURIComponent(c.id)}')">查看赛事 ›</button>
+              <button type="button" class="tl-fav-drawer-remove" aria-label="取消收藏 ${E(c.shortName)}" title="取消收藏" onclick="tlDrawerUnfavComp('${E(c.id)}')">×</button>
             </div>
           </div>`).join('') : '<p class="tl-fav-drawer-empty">暂未收藏竞赛，可在「竞赛辅导」中关注目标赛事。</p>'}
         </div>
