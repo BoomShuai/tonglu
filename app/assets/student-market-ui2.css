@@ -304,10 +304,11 @@
 .tl-ui2-cover {
   position: relative;
   display: block;
-  min-height: 78px;
+  min-height: 92px;
   height: 100%;
-  border-radius: 12px;
-  background: linear-gradient(155deg, #efe7ff, #e2d5fc);
+  border-radius: 13px;
+  border: 1px solid rgba(108, 70, 212, 0.1);
+  background: linear-gradient(155deg, #f3ecff, #e5d8fb);
   color: #653db0;
   overflow: hidden;
 }
@@ -328,13 +329,16 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 62%;
 }
 .tl-ui2-cover > small {
   position: absolute;
   top: 5px;
   left: 5px;
   max-width: calc(100% - 10px);
-  background: rgba(114, 71, 212, 0.92);
+  background: rgba(108, 70, 212, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: #fff;
   border-radius: 6px;
   padding: 2px 6px;

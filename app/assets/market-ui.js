@@ -87,8 +87,9 @@
     goods: '<path d="m2 9 10-5 10 5-10 5L2 9Zm5 3v5q5 4 10 0v-5"/>'
   };
   const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key] || icons.guidance}</svg>`;
+  const defaultCoverCategories = new Set(['resume', 'interview', 'guidance', 'research_ext', 'competition_coaching']);
   function productCover(item) {
-    const src = safeMedia(item.coverImage) || publicMedia('coverUrl', item.id) || (['resume', 'interview'].includes(item.category) ? mediaBase + item.category + '.webp' : '');
+    const src = safeMedia(item.coverImage) || publicMedia('coverUrl', item.id) || (defaultCoverCategories.has(item.category) ? mediaBase + item.category + '.webp?v=20261222-07' : '');
     return `<div class="tl-ui2-cover"><div class="tl-ui2-cover-fallback">${icon(item.category)}</div>${src ? `<img src="${E(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-market-media>` : ''}<small>${E(item.categoryLabel)}</small></div>`;
   }
   document.addEventListener('error', event => {
