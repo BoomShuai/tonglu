@@ -156,7 +156,14 @@
   window.addEventListener('hashchange', restoreMarketScroll);
 
   const detailSelection = new Map();
-  window.addEventListener('hashchange', () => { detailSelection.clear(); document.getElementById?.('tl-fav-drawer-modal')?.remove?.(); });
+  function syncFavFabVisibility() {
+    const app = document.getElementById?.('app');
+    const fab = app?.querySelector?.('.tl-fav-fab');
+    if (!fab || !app) return;
+    fab.classList.toggle('is-revealed', app.scrollTop >= 72);
+  }
+  document.getElementById?.('app')?.addEventListener?.('scroll', syncFavFabVisibility, { passive: true });
+  window.addEventListener('hashchange', () => { detailSelection.clear(); document.getElementById?.('tl-fav-drawer-modal')?.remove?.(); if (typeof setTimeout === 'function') setTimeout(syncFavFabVisibility, 40); });
   function detailTabs(sections) {
     const selected = detailSelection.get(location.hash) || 0;
     return `<div class="tl-ui2-detailtabs"><div class="tl-ui2-tabrow" role="group" aria-label="详情栏目">${sections.map(([name], i) => `<button type="button" data-detail-tab="${i}" aria-pressed="${i === selected}" class="${i === selected ? 'active' : ''}" onclick="tlDetailTab(this,${i})">${E(name)}</button>`).join('')}</div>${sections.map(([name, body], i) => `<section class="v9-provider tl-ui2-panel" data-detail-panel="${i}" aria-label="${E(name)}" ${i !== selected ? 'hidden' : ''}>${body}</section>`).join('')}</div>`;
@@ -503,7 +510,11 @@
 
   PAGES.providers = function () {
     if (window.__TL?.role === 'mentor') return PAGES.mentorMarket();
-    try { return student(); } catch (_) { return studentPage('同路集市', empty('暂时无法读取市集资料，请重试', '重新加载', 'render()')); }
+    try {
+      const html = student();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncFavFabVisibility);
+      return html;
+    } catch (_) { return studentPage('同路集市', empty('暂时无法读取市集资料，请重试', '重新加载', 'render()')); }
   };
 
   /* ==================== 赛事详情页（T02 / T03） ==================== */

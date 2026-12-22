@@ -1,0 +1,327 @@
+/* 同路全局表单组件与下拉选择器精修：
+ * - 彻底去除原生粗黑 ▼ 三角与黑框系统弹出菜单
+ * - 统一苹果级轻盈下拉框、柔紫勾选浮层、精致胶囊筛选栏与搜索条
+ * - 严格保留学生/服务者注册向导样式一致性与深浅双主题适配
+ */
+
+/* 1. 统一美化所有原生 <select> 外观（自定义细线紫灰箭头 + 选中态柔紫高亮） */
+#app select,
+#app select:focus {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--hig-fill, #f4f2f8);
+  border: 1px solid rgba(108, 70, 212, 0.12);
+  border-radius: 11px;
+  color: var(--ink, #251e35);
+  font-weight: 500;
+  padding-right: 26px !important;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23786894' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 12px 12px !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#app select:hover {
+  border-color: rgba(108, 70, 212, 0.28);
+  background-color: #f0ecf8;
+}
+
+#app select.tl-select-active,
+#app select.tl-select-open,
+#app select.tl-select-active:focus,
+#app select.tl-select-open:focus {
+  background-color: rgba(108, 70, 212, 0.09);
+  border-color: rgba(108, 70, 212, 0.36);
+  color: var(--brand, #6c46d4);
+  font-weight: 600;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%236c46d4' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 12px 12px !important;
+}
+
+#app select.tl-select-open {
+  box-shadow: 0 0 0 3px rgba(108, 70, 212, 0.16);
+}
+
+html[data-theme="dark"] #app select,
+html[data-theme="dark"] #app select:focus {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23b7adc9' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 12px 12px !important;
+}
+
+html[data-theme="dark"] #app select.tl-select-active,
+html[data-theme="dark"] #app select.tl-select-open,
+html[data-theme="dark"] #app select.tl-select-active:focus,
+html[data-theme="dark"] #app select.tl-select-open:focus {
+  background-color: rgba(155, 114, 240, 0.18);
+  border-color: rgba(167, 139, 250, 0.42);
+  color: #e4d8ff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23dccdff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 12px 12px !important;
+}
+
+/* 2. 院校资讯四列/双列筛选框精修（替代原生沉重黑三角与粗糙间距） */
+#app .v9-filter-nav {
+  padding: 10px 10px 11px;
+  gap: 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(108, 70, 212, 0.1);
+  background: var(--card, #ffffff);
+  box-shadow: 0 4px 14px rgba(32, 20, 60, 0.04);
+  margin-bottom: 10px;
+}
+
+#app .v9-nav-select {
+  gap: 5px;
+}
+
+#app .v9-nav-select > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3, #877c99);
+  padding-left: 2px;
+  line-height: 1.2;
+}
+
+#app .v9-nav-select select,
+#app .v9-nav-select select:focus,
+#app .v9-nav-select select.tl-select-active,
+#app .v9-nav-select select.tl-select-open {
+  height: 34px;
+  padding: 0 22px 0 9px !important;
+  font-size: 12px;
+  border-radius: 10px;
+  background-position: right 7px center !important;
+  background-size: 11px 11px !important;
+}
+
+#app .tl-comp-major-filter select {
+  height: 34px;
+  padding: 0 26px 0 10px !important;
+  font-size: 12px;
+  border-radius: 10px;
+}
+
+/* 3. 自定义圆角轻盈下拉选项浮层（彻底替代浏览器生硬黑框菜单） */
+.tl-select-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  background: transparent;
+}
+
+.tl-select-popover {
+  position: absolute;
+  z-index: 76;
+  min-width: 132px;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgba(108, 70, 212, 0.14);
+  box-shadow:
+    0 18px 42px rgba(24, 16, 48, 0.16),
+    0 4px 12px rgba(24, 16, 48, 0.06);
+  animation: tlSelectPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+}
+
+.tl-select-popover.is-up {
+  transform-origin: bottom center;
+}
+
+@keyframes tlSelectPopIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tl-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink, #251e35);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tl-select-option:hover,
+.tl-select-option:focus-visible {
+  background: var(--hig-fill, #f4f2f8);
+  outline: none;
+}
+
+.tl-select-option.is-selected {
+  background: rgba(108, 70, 212, 0.1);
+  color: var(--brand, #6c46d4);
+  font-weight: 650;
+}
+
+.tl-select-option-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-select-option-check {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--brand, #6c46d4);
+}
+
+html[data-theme="dark"] .tl-select-popover {
+  background: rgba(34, 29, 48, 0.96);
+  border-color: rgba(196, 181, 253, 0.2);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .tl-select-option {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .tl-select-option:hover,
+html[data-theme="dark"] .tl-select-option:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .tl-select-option.is-selected {
+  background: rgba(155, 114, 240, 0.22);
+  color: #e4d8ff;
+}
+
+html[data-theme="dark"] .tl-select-option-check {
+  color: #c4b5fd;
+}
+
+/* 4. 院校资讯与通用搜索框、分类胶囊、重置按钮细节精修 */
+#app .v9-search {
+  border: 1px solid rgba(108, 70, 212, 0.13);
+  border-radius: 13px;
+  padding: 4px 4px 4px 12px;
+  box-shadow: 0 3px 10px rgba(32, 20, 60, 0.04);
+}
+
+#app .v9-search input {
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+#app .v9-search button {
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #7447de, #5c33bf);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(92, 51, 191, 0.2);
+}
+
+#app .v10-category-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  padding: 2px 0 4px;
+  margin-bottom: 4px;
+}
+
+#app .v10-category-filters::-webkit-scrollbar {
+  display: none;
+}
+
+#app .v10-category-filters button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 29px;
+  padding: 3px 11px;
+  font-size: 12px;
+  border-color: rgba(108, 70, 212, 0.12);
+}
+
+#app .v9-results button {
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(108, 70, 212, 0.08);
+  color: var(--brand, #6c46d4);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background-color 0.14s ease;
+}
+
+#app .v9-results button:hover {
+  background: rgba(108, 70, 212, 0.14);
+}
+
+html[data-theme="dark"] #app .v9-results button {
+  background: rgba(155, 114, 240, 0.18);
+  color: #dccdff;
+}
+
+html[data-theme="dark"] #app .v9-news,
+html[data-theme="dark"] #app .v9-college,
+html[data-theme="dark"] #app .v9-empty {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* 通用表单输入框精修（保持与双端注册向导一致的微边界清晰感） */
+#app .tl-demand-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+#app .tl-demand-form textarea,
+#app .tl-sku-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+#app .tl-sku-form textarea,
+#app .v8-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+#app .v8-form textarea {
+  border: 1px solid rgba(108, 70, 212, 0.11);
+}
+
+@media (max-width: 360px) {
+  #app .v9-filter-nav {
+    padding: 8px 7px 9px;
+    gap: 5px;
+  }
+  #app .v9-nav-select select {
+    height: 32px;
+    padding: 0 18px 0 7px !important;
+    font-size: 11px;
+    background-position: right 5px center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-select-popover {
+    animation: none;
+  }
+}
