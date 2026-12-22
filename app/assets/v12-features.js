@@ -16,111 +16,321 @@
   const actorId = () => T.role === 'mentor' ? (market?.auth?.()?.mentorId || 'mentor-local') : 'student-local';
   const actorName = () => T.role === 'mentor' ? (market?.profile?.()?.name || T.mentorDraft?.name || '同路辅导者') : (T.bg?.name || '同路同学');
 
-  /* ==================== 1. 「带你认识同路」半透明分步新手引导 ==================== */
+  /* ==================== 1. 「带你认识同路」聚光灯交互式新手引导 ==================== */
   const TOUR_STEPS = [
     {
       stepLabel: '第一步 · 共 5 步',
-      title: '认识自己',
-      body: '在左下角点击「上传简历」或「修改资料」，上传简历即可自动提取关键经历，或手动填写四步档案，让同路 AI 了解你的专业、年级与目标。'
+      scene: '首页 · 个人档案',
+      hash: '#/home',
+      selectors: ['.tl-v3-form-tools button:first-child', '.tl-v3-quick-item:nth-child(4)', '.tl-v3-form'],
+      placement: 'top',
+      pad: 6,
+      radius: 999,
+      tapHint: '👆 点亮按钮试试',
+      title: '先让同路认识你',
+      body: '点击白色高亮的「＋ 修改资料 / 上传简历」按钮，就会进入四步个人档案与简历导入页：上传简历可自动提取专业、排名与科研经历，后续分析才会贴合你的真实情况。',
+      resultHint: '点击出现 → 四步建档与简历自动解析'
     },
     {
       stepLabel: '第二步 · 共 5 步',
-      title: '像熟悉的 AI 助手一样使用同路',
-      body: '直接在下方输入框提问，支持多轮连续追问：无论是保研时间线、材料准备，还是适合参加什么竞赛，都可以随时聊。'
+      scene: '首页 · AI 对话',
+      hash: '#/home',
+      selectors: ['.tl-v3-form', '#tl-v2-chat-input'],
+      placement: 'top',
+      pad: 6,
+      radius: 22,
+      tapHint: '👆 点此继续体验',
+      title: '像熟悉的 AI 助手一样连续提问',
+      body: '点击高亮的输入框直接提问（如保研时间线、材料准备或竞赛选择）并发送，页面就会实时生成多轮诊断分析，并在回复下方给出下一步建议与需求草稿入口。',
+      resultHint: '点击出现 → AI 多轮诊断与行动建议'
     },
     {
       stepLabel: '第三步 · 共 5 步',
-      title: '做院校定位（结果非录取保证）',
-      body: '在「院校资讯」查看真实招生通知，点击「帮我定位」即可把通知带入 AI 对话，结合你的个人档案分析匹配点与短板（不构成录取保证）。'
+      scene: '院校资讯 · 三大板块',
+      hash: '#/school/notices',
+      selectors: ['.v9-section-tabs', '.v9-news-open', '#tabbar button[onclick*="#/school"]'],
+      placement: 'bottom',
+      pad: 6,
+      radius: 999,
+      tapHint: '👆 点此切到下一步',
+      title: '查招生通知、找专业服务者、逛经验社区',
+      body: '进入「院校资讯」后，高亮的三个栏目分别对应：「招生通知」点进详情可一键「帮我定位」；「院校库」点开具体专业直接看到匹配服务者；「经验社区」可看复盘帖与发帖互动。',
+      resultHint: '点击出现 → 招生通知 · 专业匹配服务者 · 经验社区'
     },
     {
       stepLabel: '第四步 · 共 5 步',
+      scene: '同路集市 · 辅导与赛事',
+      hash: '#/providers',
+      selectors: ['.tl-market-mode-tabs', '.tl-ui2-list-card', '#tabbar button[onclick*="#/providers"]'],
+      placement: 'bottom',
+      pad: 6,
+      radius: 18,
+      tapHint: '👆 点此继续体验',
       title: '在集市找保研辅导或竞赛教练',
-      body: '「同路集市」已拆分为两条业务线：保研辅导先看学长学姐的背景与核验资质；竞赛辅导先按专业选赛事，再挑能指导该赛事的教练。'
+      body: '「同路集市」顶部三栏分别对应：「保研辅导」选专项服务，「竞赛辅导」按专业筛选 84 项参考赛事再找教练，「规划师」横向对比核验资质、竞争力词条与真实订单评价。',
+      resultHint: '点击出现 → 专项服务 · 84 项赛事目录 · 核验规划师'
     },
     {
       stepLabel: '第五步 · 共 5 步',
-      title: '一键生成需求，等待辅导者联系',
-      body: '如果暂未找到合适服务，可以直接点击 AI 回复下方的「根据本次分析生成需求」，系统将预填可编辑草稿，个人档案默认不公开，由你逐项确认后发布。'
+      scene: '首页 · 发布需求',
+      hash: '#/home',
+      selectors: ['.tl-v3-quick-item.is-primary', '.tl-v3-form-tools button:nth-child(2)', '.tl-v3-form'],
+      placement: 'top',
+      pad: 6,
+      radius: 999,
+      tapHint: '👆 点此直达发需求',
+      title: '一键发布需求，等待合适老师联系',
+      body: '暂未找到完全匹配的服务？点击高亮的「✦ 发布我的需求」（或 AI 回复下的「根据本次分析生成需求」），个人档案默认不公开、逐项确认后发布，坐等合适辅导者响应。',
+      resultHint: '点击出现 → 隐私可控的需求发布表单',
+      onSpotlightFinish: () => {
+        if (typeof window.openStudentDemand === 'function') window.openStudentDemand();
+        else go('#/studentDemand');
+      }
     }
   ];
 
   let tourStep = 0;
   let tourOpen = false;
+  let tourLitEl = null;
+  let tourRaf = 0;
+  let tourTimer = 0;
+
+  function clearTourLit() {
+    if (tourLitEl) {
+      tourLitEl.classList.remove('tl-tour-target-lit');
+      tourLitEl = null;
+    }
+  }
 
   function removeTourDom() {
+    if (tourRaf) { cancelAnimationFrame(tourRaf); tourRaf = 0; }
+    if (tourTimer) { clearTimeout(tourTimer); tourTimer = 0; }
+    clearTourLit();
     document.getElementById('tl-tour-overlay')?.remove();
   }
 
+  function findTourTarget(step) {
+    const screen = document.querySelector('.screen');
+    if (!screen || !step?.selectors) return null;
+    for (const sel of step.selectors) {
+      const el = screen.querySelector(sel);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return el;
+      }
+    }
+    return null;
+  }
+
+  function positionTourSpotlight() {
+    if (!tourOpen) return;
+    const overlay = document.getElementById('tl-tour-overlay');
+    const spot = document.getElementById('tl-tour-spotlight');
+    const card = document.getElementById('tl-tour-card');
+    const arrow = document.getElementById('tl-tour-arrow');
+    const hint = document.getElementById('tl-tour-tap-hint');
+    const screen = document.querySelector('.screen');
+    if (!overlay || !spot || !card || !screen) return;
+
+    const item = TOUR_STEPS[tourStep] || TOUR_STEPS[0];
+    const app = document.getElementById('app');
+    if (app && item.placement === 'bottom' && app.scrollTop > 0) app.scrollTop = 0;
+
+    clearTourLit();
+    const target = findTourTarget(item);
+    const sr = screen.getBoundingClientRect();
+    const cw = Math.min(342, Math.max(264, sr.width - 24));
+    card.style.width = cw + 'px';
+
+    if (!target) {
+      overlay.classList.add('is-fallback');
+      spot.hidden = true;
+      card.style.left = Math.round((sr.width - cw) / 2) + 'px';
+      card.style.top = Math.max(24, Math.round((sr.height - (card.offsetHeight || 260)) / 2)) + 'px';
+      if (arrow) arrow.hidden = true;
+      return;
+    }
+
+    overlay.classList.remove('is-fallback');
+    spot.hidden = false;
+    target.classList.add('tl-tour-target-lit');
+    tourLitEl = target;
+
+    const tr = target.getBoundingClientRect();
+    const pad = Number(item.pad) || 6;
+    const x = Math.max(6, Math.round(tr.left - sr.left - pad));
+    const y = Math.max(6, Math.round(tr.top - sr.top - pad));
+    const w = Math.min(Math.round(sr.width - 12), Math.round(tr.width + pad * 2));
+    const h = Math.min(Math.round(sr.height - 12), Math.round(tr.height + pad * 2));
+    const computedRadius = parseFloat(getComputedStyle(target).borderRadius || '0');
+    const radius = Number.isFinite(item.radius) ? Math.min(item.radius, Math.round(Math.min(w, h) / 2) + 8) : Math.max(12, Math.round(computedRadius + 4));
+
+    spot.style.left = x + 'px';
+    spot.style.top = y + 'px';
+    spot.style.width = w + 'px';
+    spot.style.height = h + 'px';
+    spot.style.borderRadius = radius + 'px';
+    spot.setAttribute('aria-label', `${item.title}，点击高亮区域体验下一步`);
+
+    const cardH = card.offsetHeight || 248;
+    const spaceAbove = y - 16;
+    const spaceBelow = sr.height - (y + h) - 16;
+    let place = item.placement || (spaceAbove >= spaceBelow ? 'top' : 'bottom');
+    if (place === 'top' && spaceAbove < cardH + 14 && spaceBelow > spaceAbove) place = 'bottom';
+    if (place === 'bottom' && spaceBelow < cardH + 14 && spaceAbove > spaceBelow) place = 'top';
+
+    const targetCenterX = x + w / 2;
+    const cardLeft = Math.max(12, Math.min(sr.width - cw - 12, Math.round(targetCenterX - cw / 2)));
+    let cardTop;
+    if (place === 'top') {
+      cardTop = Math.max(12, Math.round(y - cardH - 16));
+    } else {
+      cardTop = Math.min(sr.height - cardH - 12, Math.round(y + h + 16));
+    }
+    card.style.left = cardLeft + 'px';
+    card.style.top = cardTop + 'px';
+    card.dataset.place = place;
+
+    if (arrow) {
+      arrow.hidden = false;
+      arrow.className = 'tl-tour-arrow ' + (place === 'top' ? 'is-bottom' : 'is-top');
+      const arrowLeft = Math.max(22, Math.min(cw - 22, Math.round(targetCenterX - cardLeft)));
+      arrow.style.left = arrowLeft + 'px';
+    }
+    if (hint) {
+      hint.textContent = item.tapHint || '👆 点此高亮处';
+      hint.className = 'tl-tour-tap-hint ' + (place === 'top' ? 'is-below' : 'is-above');
+    }
+  }
+
+  function scheduleTourPosition() {
+    positionTourSpotlight();
+    if (tourRaf) cancelAnimationFrame(tourRaf);
+    tourRaf = requestAnimationFrame(() => {
+      positionTourSpotlight();
+      tourRaf = 0;
+    });
+    if (tourTimer) clearTimeout(tourTimer);
+    tourTimer = setTimeout(() => {
+      positionTourSpotlight();
+      tourTimer = 0;
+    }, 90);
+  }
+
   function renderTourOverlay() {
-    removeTourDom();
-    if (!tourOpen || T.role !== 'student') return;
+    if (!tourOpen || T.role !== 'student') { removeTourDom(); return; }
     const screen = document.querySelector('.screen');
     if (!screen) return;
     const item = TOUR_STEPS[tourStep] || TOUR_STEPS[0];
-    const overlay = document.createElement('div');
-    overlay.id = 'tl-tour-overlay';
-    overlay.className = 'tl-tour-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-labelledby', 'tl-tour-title');
-    overlay.innerHTML = `<div class="tl-tour-card">
-      <div class="tl-tour-top">
-        <span class="tl-tour-brand">✦ 带你认识同路</span>
-        <button type="button" class="tl-tour-skip" onclick="closeTongluTour('skipped')">跳过教程</button>
-      </div>
-      <div class="tl-tour-dots" aria-hidden="true">${TOUR_STEPS.map((_, i) => `<span class="${i === tourStep ? 'is-active' : i < tourStep ? 'is-done' : ''}"></span>`).join('')}</div>
-      <div class="tl-tour-step-tag">${E(item.stepLabel)}</div>
-      <h2 id="tl-tour-title">${E(item.title)}</h2>
-      <p>${E(item.body)}</p>
-      <div class="tl-tour-actions">
-        ${tourStep > 0 ? `<button type="button" class="tl-tour-prev" onclick="stepTongluTour(-1)">上一步</button>` : `<button type="button" class="tl-tour-prev" onclick="closeTongluTour('skipped')">稍后再看</button>`}
-        ${tourStep < TOUR_STEPS.length - 1
-          ? `<button type="button" class="tl-tour-next" onclick="stepTongluTour(1)">下一步（第 ${tourStep + 2} 步）→</button>`
-          : `<button type="button" class="tl-tour-next" onclick="closeTongluTour('completed')">开始使用同路</button>`}
-      </div>
-    </div>`;
-    overlay.addEventListener('click', e => { if (e.target === overlay) window.closeTongluTour('skipped'); });
-    screen.appendChild(overlay);
+
+    let overlay = document.getElementById('tl-tour-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'tl-tour-overlay';
+      overlay.className = 'tl-tour-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'tl-tour-title');
+      overlay.innerHTML = `<button type="button" class="tl-tour-spotlight" id="tl-tour-spotlight" onclick="tlTourClickSpotlight()">
+          <span class="tl-tour-ripple" aria-hidden="true"></span>
+          <span class="tl-tour-tap-hint" id="tl-tour-tap-hint">👆 点此高亮处</span>
+        </button>
+        <div class="tl-tour-card" id="tl-tour-card"></div>`;
+      screen.appendChild(overlay);
+    }
+
+    const card = document.getElementById('tl-tour-card');
+    if (card) {
+      card.innerHTML = `<span class="tl-tour-arrow" id="tl-tour-arrow" aria-hidden="true"></span>
+        <div class="tl-tour-top">
+          <span class="tl-tour-brand">✦ 带你认识同路</span>
+          <span class="tl-tour-scene">${E(item.scene || '')}</span>
+          <button type="button" class="tl-tour-skip" onclick="closeTongluTour('skipped')">跳过教程</button>
+        </div>
+        <div class="tl-tour-dots" aria-hidden="true">${TOUR_STEPS.map((_, i) => `<span class="${i === tourStep ? 'is-active' : i < tourStep ? 'is-done' : ''}"></span>`).join('')}</div>
+        <div class="tl-tour-step-tag">${E(item.stepLabel)}</div>
+        <h2 id="tl-tour-title">${E(item.title)}</h2>
+        <p>${E(item.body)}</p>
+        ${item.resultHint ? `<div class="tl-tour-result-pill">${E(item.resultHint)}</div>` : ''}
+        <div class="tl-tour-actions">
+          ${tourStep > 0 ? `<button type="button" class="tl-tour-prev" onclick="stepTongluTour(-1)">上一步</button>` : `<button type="button" class="tl-tour-prev" onclick="closeTongluTour('skipped')">稍后再看</button>`}
+          ${tourStep < TOUR_STEPS.length - 1
+            ? `<button type="button" class="tl-tour-next" onclick="stepTongluTour(1)">下一步（第 ${tourStep + 2} 步）→</button>`
+            : `<button type="button" class="tl-tour-next" onclick="closeTongluTour('completed')">开始使用同路</button>`}
+        </div>`;
+    }
+    scheduleTourPosition();
   }
+
+  function applyTourStep(index) {
+    tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, index));
+    const item = TOUR_STEPS[tourStep];
+    if (item?.hash && location.hash !== item.hash) {
+      go(item.hash);
+    }
+    renderTourOverlay();
+  }
+
+  window.tlTourClickSpotlight = function () {
+    if (!tourOpen) return;
+    const item = TOUR_STEPS[tourStep];
+    if (tourStep < TOUR_STEPS.length - 1) {
+      applyTourStep(tourStep + 1);
+    } else {
+      tourOpen = false;
+      removeTourDom();
+      V12.markOnboarding('completed');
+      toast('已完成同路引导，为你打开需求发布页');
+      if (typeof item?.onSpotlightFinish === 'function') item.onSpotlightFinish();
+    }
+  };
 
   window.openTongluTour = function () {
     if (T.role !== 'student') { toast('新手引导适用于学生端使用说明'); return; }
-    tourStep = 0;
     tourOpen = true;
-    const route = (location.hash.replace(/^#\/?/, '') || 'choose').split('/')[0];
-    if (route !== 'home') {
-      go('#/home');
-      setTimeout(renderTourOverlay, 120);
-    } else {
-      renderTourOverlay();
-    }
+    applyTourStep(0);
   };
   window.stepTongluTour = function (delta) {
-    tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, tourStep + delta));
-    renderTourOverlay();
+    if (!tourOpen) return;
+    applyTourStep(tourStep + delta);
   };
   window.closeTongluTour = function (status) {
+    const wasAway = tourOpen && location.hash !== '#/home';
     tourOpen = false;
     removeTourDom();
     V12.markOnboarding(status === 'completed' ? 'completed' : 'skipped');
+    if (wasAway) go('#/home');
     if (status === 'completed') toast('已完成同路引导，可随时在「我的 → 使用指南」重看');
   };
 
+  window.addEventListener('resize', () => { if (tourOpen) scheduleTourPosition(); });
+
   function maybeAutoShowTour() {
     const route = (location.hash.replace(/^#\/?/, '') || 'choose').split('/')[0];
-    if (route !== 'home' || T.role !== 'student') {
+    if (T.role !== 'student') {
       if (tourOpen) { tourOpen = false; removeTourDom(); }
       return;
     }
+    if (tourOpen) {
+      const expected = TOUR_STEPS[tourStep]?.hash || '#/home';
+      const expectedRoute = expected.replace(/^#\/?/, '').split('/')[0];
+      if (route === expectedRoute) {
+        renderTourOverlay();
+      } else {
+        tourOpen = false;
+        removeTourDom();
+      }
+      return;
+    }
+    if (route !== 'home') return;
     const params = new URLSearchParams(location.search);
-    // 自动化空白测试入口（?empty=1）或已有手动消息时不自动弹出遮挡；首次正常进入展示引导（允许跳过）
+    // 自动化空白测试入口（?empty=1）或禁用参数时不自动弹出遮挡；首次正常进入展示引导（允许跳过）
     if (params.get('empty') === '1' || params.get('notour') === '1') return;
     const st = V12.getOnboardingState();
-    if (!st.completed && !st.skipped && !tourOpen) {
+    if (!st.completed && !st.skipped) {
       tourStep = 0;
       tourOpen = true;
-      setTimeout(renderTourOverlay, 240);
+      renderTourOverlay();
     }
   }
 

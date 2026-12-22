@@ -485,88 +485,186 @@ html[data-theme="dark"] .tl-comp-coach-pill.is-empty {
   color: var(--brand);
 }
 
-/* 6. AI 首页半透明分步新手引导「带你认识同路」 */
+/* 6. 聚光灯交互式新手引导「带你认识同路」（灰底遮罩 + 白色高亮镂空 + 动态移动） */
 .tl-tour-overlay {
   position: absolute;
   inset: 0;
   z-index: 60;
-  background: rgba(18, 15, 29, 0.58);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 20px 16px;
-  animation: tlTourFadeIn 0.28s ease;
+  overflow: hidden;
+  background: transparent;
+  animation: tlTourFadeIn 0.24s ease;
+}
+.tl-tour-overlay.is-fallback {
+  background: rgba(16, 13, 28, 0.72);
 }
 @keyframes tlTourFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.tl-tour-card {
-  width: 100%;
-  max-width: 340px;
-  border-radius: 22px;
-  background: var(--card);
-  color: var(--ink);
-  padding: 20px 18px 16px;
-  border: 1px solid var(--line);
-  box-shadow: 0 20px 50px rgba(15, 10, 30, 0.35);
-  animation: tlTourSlideUp 0.26s ease;
+.tl-tour-target-lit {
+  filter: brightness(1.06) contrast(1.03);
 }
-@keyframes tlTourSlideUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.tl-tour-spotlight {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 2.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 0 0 9999px rgba(16, 13, 28, 0.72),
+    0 0 0 3px rgba(255, 255, 255, 0.96),
+    0 0 26px 6px rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  z-index: 61;
+  transition:
+    left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tl-tour-spotlight:focus-visible {
+  outline: 3px solid #c4b5fd;
+  outline-offset: 4px;
+}
+.tl-tour-ripple {
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  animation: tlTourPulse 1.75s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes tlTourPulse {
+  0% { transform: scale(1); opacity: 0.9; }
+  70% { transform: scale(1.06, 1.18); opacity: 0; }
+  100% { transform: scale(1.06, 1.18); opacity: 0; }
+}
+.tl-tour-tap-hint {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #5528bd;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(15, 10, 30, 0.32);
+  pointer-events: none;
+  animation: tlTourBounce 1.4s ease-in-out infinite;
+}
+.tl-tour-tap-hint.is-below {
+  top: calc(100% + 8px);
+}
+.tl-tour-tap-hint.is-above {
+  bottom: calc(100% + 8px);
+}
+@keyframes tlTourBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.tl-tour-card {
+  position: absolute;
+  z-index: 62;
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--card, #ffffff);
+  color: var(--ink, #1f192d);
+  padding: 16px 16px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 18px 46px rgba(10, 7, 22, 0.45);
+  transition:
+    left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tl-tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--card, #ffffff);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.tl-tour-arrow.is-bottom {
+  bottom: -7px;
+  border-right: 1px solid rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.85);
+}
+.tl-tour-arrow.is-top {
+  top: -7px;
+  border-left: 1px solid rgba(255, 255, 255, 0.85);
+  border-top: 1px solid rgba(255, 255, 255, 0.85);
 }
 .tl-tour-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 .tl-tour-brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
+}
+.tl-tour-scene {
+  font-size: 11px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
 }
 .tl-tour-skip {
   border: 0;
   background: transparent;
   color: var(--ink-2);
   font-size: 12px;
-  padding: 4px 6px;
+  padding: 4px 4px;
   cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 .tl-tour-step-tag {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--brand);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 .tl-tour-card h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 6px;
+  font-size: 16.5px;
   line-height: 1.35;
   color: var(--ink);
 }
 .tl-tour-card p {
-  margin: 0 0 14px;
-  font-size: 13.5px;
-  line-height: 1.65;
+  margin: 0 0 10px;
+  font-size: 12.8px;
+  line-height: 1.62;
   color: var(--ink-2);
+}
+.tl-tour-result-pill {
+  margin: 0 0 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11.8px;
+  font-weight: 650;
+  line-height: 1.45;
 }
 .tl-tour-dots {
   display: flex;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 5px;
+  margin-bottom: 11px;
 }
 .tl-tour-dots span {
   flex: 1;
@@ -587,13 +685,14 @@ html[data-theme="dark"] .tl-comp-coach-pill.is-empty {
   gap: 8px;
 }
 .tl-tour-actions button {
-  min-height: 42px;
+  min-height: 40px;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 .tl-tour-prev {
-  flex: 0 0 88px;
+  flex: 0 0 82px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink-2);
@@ -601,8 +700,12 @@ html[data-theme="dark"] .tl-comp-coach-pill.is-empty {
 .tl-tour-next {
   flex: 1;
   border: 0;
-  background: var(--brand);
+  background: linear-gradient(135deg, #7447de, #5c33bf);
   color: #fff;
+}
+html[data-theme="dark"] .tl-tour-card,
+html[data-theme="dark"] .tl-tour-arrow {
+  border-color: rgba(196, 181, 253, 0.35);
 }
 
 /* 7. AI 需求草稿预填与隐私授权盒 */
@@ -1014,5 +1117,6 @@ html[data-theme="dark"] .v9-exp-filters button.active {
   .tl-comp-check-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tl-tour-overlay, .tl-tour-card { animation: none; }
+  .tl-tour-overlay, .tl-tour-card, .tl-tour-spotlight, .tl-tour-ripple, .tl-tour-tap-hint { animation: none; transition: none; }
+  .tl-tour-ripple { display: none; }
 }
