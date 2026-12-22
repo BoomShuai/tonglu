@@ -336,9 +336,10 @@
       ${window.__TL?.role === 'mentor' && item.acceptStatus === 'open' ? `<button type="button" class="tl-demand-primary full" ${market.workbench().accepting ? '' : 'disabled'} onclick="acceptStudentDemand('${escapeHtml(item.id)}')">${market.workbench().accepting ? '接单' : '已暂停接单'}</button>` : '<button type="button" class="tl-demand-primary full" onclick="closeStudentDemandDetail()">关闭</button>'}
     </section>`;
     modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
-    document.body.appendChild(modal);
+    (document.querySelector('.screen') || document.body).appendChild(modal);
   };
   window.closeStudentDemandDetail = function () { document.getElementById('tl-demand-detail-modal')?.remove(); };
+  window.addEventListener?.('hashchange', () => document.getElementById?.('tl-demand-detail-modal')?.remove?.());
 
   PAGES.mentorDemands = function () {
     market.requireMentor(true);

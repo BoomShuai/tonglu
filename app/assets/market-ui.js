@@ -163,7 +163,7 @@
     fab.classList.toggle('is-revealed', app.scrollTop >= 72);
   }
   document.getElementById?.('app')?.addEventListener?.('scroll', syncFavFabVisibility, { passive: true });
-  window.addEventListener('hashchange', () => { detailSelection.clear(); document.getElementById?.('tl-fav-drawer-modal')?.remove?.(); if (typeof setTimeout === 'function') setTimeout(syncFavFabVisibility, 40); });
+  window.addEventListener('hashchange', () => { detailSelection.clear(); document.getElementById?.('tl-fav-drawer-modal')?.remove?.(); document.getElementById?.('tl-trade-guide-modal')?.remove?.(); if (typeof setTimeout === 'function') setTimeout(syncFavFabVisibility, 40); });
   function detailTabs(sections) {
     const selected = detailSelection.get(location.hash) || 0;
     return `<div class="tl-ui2-detailtabs"><div class="tl-ui2-tabrow" role="group" aria-label="详情栏目">${sections.map(([name], i) => `<button type="button" data-detail-tab="${i}" aria-pressed="${i === selected}" class="${i === selected ? 'active' : ''}" onclick="tlDetailTab(this,${i})">${E(name)}</button>`).join('')}</div>${sections.map(([name, body], i) => `<section class="v9-provider tl-ui2-panel" data-detail-panel="${i}" aria-label="${E(name)}" ${i !== selected ? 'hidden' : ''}>${body}</section>`).join('')}</div>`;
@@ -1350,7 +1350,7 @@
       </div>
     </section>`;
     modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-    document.body.appendChild(modal);
+    (document.querySelector('.screen') || document.body).appendChild(modal);
   };
   window.tlShowTradeGuide = function () {
     document.getElementById('tl-trade-guide-modal')?.remove();
@@ -1365,7 +1365,7 @@
       <button type="button" class="tl-demand-primary full" onclick="document.getElementById('tl-trade-guide-modal')?.remove()">我知道了</button>
     </section>`;
     modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-    document.body.appendChild(modal);
+    (document.querySelector('.screen') || document.body).appendChild(modal);
   };
 
   /* ==================== 底部固定操作栏（SKU 咨询/购买、规划师咨询、分阶段下单） ==================== */
