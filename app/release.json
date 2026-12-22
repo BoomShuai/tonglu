@@ -1,7 +1,7 @@
 {
-  "id": "20261222.5",
+  "id": "20261222.6",
   "channel": "web",
-  "builtAt": "2026-12-22T08:30:01.406Z",
+  "builtAt": "2026-12-22T08:44:56.110Z",
   "capabilities": {
     "crossDeviceSync": false,
     "onlinePayments": false,
@@ -43,7 +43,7 @@
     "app/assets/resume-fields.js": "681c12b8aaad203346cb0dacae9d6e51eaa460bd2d74f791d1fa715bc07684a3",
     "app/assets/role-v2.css": "a65f6337350a6ef320aa2cc1cc0f1c361ceb04cb6c01e139499b0da12d68f61d",
     "app/assets/role-v3.css": "a9cdb03939abdcbf5726f9d2eccc9c7232bf757987a656256094215592ab6065",
-    "app/assets/role-v3.js": "abbe0c8a5312ca57d85ae4a4ffde3a05779d1331c95c3c00baf5d57f0926d1b1",
+    "app/assets/role-v3.js": "7e8edd3884114ee641a94ff34b0c941b2a6ecca1782a2e9c35134f7f4cc5861e",
     "app/assets/school-news.js": "8fb0aefd027f881d19bb41a23cbf123c602ca0c093eb5b1e67aca12e7ab8604f",
     "app/assets/student-demand.css": "4ada6ae8de04821c2cb9be938165db7b945a0e950cd1dc0507be847beef7bbca",
     "app/assets/student-demand.js": "3336345fe28e0712d9d3872e6e489512f3aab43eab30866d5c9ebaa56b8561f0",
@@ -74,7 +74,7 @@
     "app/assets/v9-core.js": "c36b78d9d98f5ec6550a3513a4ed2da157d9565f02d24979efdc38530eb3dcad",
     "app/assets/v9.css": "078389de70c31a631d46f91a4bc9e609bb8d9b94744fa17e4ae9287cf045c47d",
     "app/assets/v9.js": "1fd4aca7171e4046a2e3ef1f2e73eba03c9a34385594688fd52588fc6934a1d1",
-    "app/index.html": "cde4445cad82b767840dddd9ec11364c81a5c57ecb9c9f193f32473687f74a72",
+    "app/index.html": "4649c1ba08bb00fa8309645822d255d1616bba435abc4005bb4e2f9638536536",
     "assets/logo.svg": "5d15bd209ba46528d0c042293ccfa408a6daa1508b8bfefca087869cd1d48b4c",
     "assets/site.css": "32380a353f173f48d2e5c4b1af531e894ba1214d4b7e2120eb4d15177698bdd6",
     "assets/site.js": "5063fe44c2ae3a54d9ae18ac4f90d256f1039d06772f3791d54961ef6f79247c",

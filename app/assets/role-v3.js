@@ -410,7 +410,6 @@
         <button type="button" class="tl-my-row" onclick="go('#/school/records')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/school/saved')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>已收藏的招生通知与关注院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的规划导师与前辈</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
-        <button type="button" class="tl-my-row" onclick="go('#/school/experience')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>经验社区</b><small>已迁移至院校资讯，支持发布经验与官方指南检索</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
