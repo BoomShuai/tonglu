@@ -413,8 +413,7 @@
       </section>
 
       <section class="tl-my-group">
-        <div class="tl-my-section-title"><h2>需求与订单</h2><span>进度管理</span></div>
-        <button type="button" class="tl-my-row" onclick="go('#/studentDemandList')"><span class="tl-my-row-icon">${myIcon('profile')}</span><span class="tl-my-row-copy"><b>我的发布需求</b><small>查看、修改或发布新的保研/竞赛需求</small></span><span class="tl-my-row-count">${demands}</span><span class="tl-my-row-arrow">›</span></button>
+        <div class="tl-my-section-title"><h2>订单与权益</h2><span>服务进度</span></div>
         <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已购服务商品、分阶段进度与真实评价</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/rights')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>权益与邀请</b><small>AI 问答/定位额度、邀请码、优惠券与流水</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>

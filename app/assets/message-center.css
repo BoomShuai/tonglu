@@ -2,6 +2,42 @@
 #app > .tl-inbox-page {
   padding: 10px 0 28px;
 }
+.tl-msg-mode-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 0 0 12px !important;
+  padding: 4px !important;
+}
+.tl-msg-mode-tabs button {
+  width: 100% !important;
+  min-width: 0;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.tl-msg-tab-count {
+  font-style: normal;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(108, 70, 212, 0.14);
+  color: var(--brand, #6c46d4);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.tl-msg-mode-tabs button.active .tl-msg-tab-count {
+  background: rgba(108, 70, 212, 0.16);
+  color: var(--brand, #6c46d4);
+}
+html[data-theme="dark"] .tl-msg-tab-count {
+  background: rgba(155, 114, 240, 0.24);
+  color: #e4d8ff;
+}
 
 /* 1. 置顶系统消息 & 服务通知 */
 .tl-message-pinned {

@@ -199,6 +199,14 @@
     </section>`;
   }
 
+  window.tlStudentMessageTabs = function (active) {
+    let openCount = 0;
+    try {
+      openCount = (store.demands ? store.demands() : []).filter(item => item.status === 'published' && item.acceptStatus === 'open').length;
+    } catch (_) {}
+    return `<nav class="v9-section-tabs tl-msg-mode-tabs" role="tablist" aria-label="消息与发布需求切换"><button type="button" role="tab" aria-selected="${active === 'messages'}" aria-current="${active === 'messages' ? 'page' : 'false'}" class="${active === 'messages' ? 'active' : ''}" onclick="go('#/messages')">消息会话</button><button type="button" role="tab" aria-selected="${active === 'demands'}" aria-current="${active === 'demands' ? 'page' : 'false'}" class="${active === 'demands' ? 'active' : ''}" onclick="go('#/studentDemandList')">我的发布需求${openCount ? `<em class="tl-msg-tab-count">${openCount > 99 ? '99+' : openCount}</em>` : ''}</button></nav>`;
+  };
+
   function messagesPage() {
     const allList = visibleChats().slice().sort((a, b) => stamp(lastMessage(b)?.at || b.updatedAt) - stamp(lastMessage(a)?.at || a.updatedAt));
     const catMeta = [
@@ -226,6 +234,7 @@
 
     return `<div class="page v8-message-page tl-inbox-page">
       <h1>消息中心</h1>
+      ${!mentor() ? window.tlStudentMessageTabs('messages') : ''}
       <section class="tl-message-pinned" aria-label="系统消息">
         ${pinnedRow('platform', '系统消息', '平台通知与资料保护提醒', 'bell')}
         ${pinnedRow('service', '服务通知', '需求承接与服务进度会显示在这里', 'service')}
@@ -298,7 +307,8 @@
   NAV.studentOrders = { title: '订单管理' };
   const previousBack = back;
   back = function () {
-    if (key() === 'messageNotice') return go('#/messages');
+    if (key() === 'messageNotice' || key() === 'studentDemandList') return go('#/messages');
+    if (key() === 'studentDemand') return go('#/studentDemandList');
     if (key() === 'studentOrders') return go('#/me');
     return previousBack();
   };

@@ -244,6 +244,7 @@
     const filtered = studentDemandFilter === 'all' ? items : items.filter(item => demandState(item) === studentDemandFilter);
     const orderMap = studentDemandOrderMap();
     return `<div class="page tl-demand-page tl-demand-list-redesign">
+      ${typeof window.tlStudentMessageTabs === 'function' ? window.tlStudentMessageTabs('demands') : ''}
       <div class="tl-demand-owner-heading"><div><span class="tl-demand-eyebrow">MY REQUESTS</span><h1>我的发布需求</h1><p>查看、管理和跟踪你发布的保研与竞赛辅导需求。</p></div></div>
       <div class="tl-demand-owner-stats" aria-label="需求状态统计">
         <button type="button" class="tl-demand-owner-stat is-open ${studentDemandFilter === 'open' ? 'is-selected' : ''}" onclick="setMyStudentDemandFilter('${studentDemandFilter === 'open' ? 'all' : 'open'}')"><span class="tl-demand-owner-stat-icon">▤</span><b>${counts.open}</b><small>招募中</small></button>
@@ -565,7 +566,11 @@
     if (window.__TL?.role === 'student' && ['studentDemand', 'studentDemandList'].includes(key)) {
       const tabs = document.getElementById('tabbar');
       const buttons = tabs ? Array.from(tabs.querySelectorAll('.tab')) : [];
-      buttons.forEach((button, index) => button.classList.toggle('active', index === 0));
+      buttons.forEach(button => {
+        const isMessages = /#\/messages\b/.test(button.getAttribute('onclick') || '');
+        button.classList.toggle('active', isMessages);
+        button.setAttribute('aria-current', isMessages ? 'page' : 'false');
+      });
     }
   }
   render = function () {
