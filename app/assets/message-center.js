@@ -78,7 +78,7 @@
   function friendName(chat) {
     return mentor()
       ? (chat.studentName || '学生咨询')
-      : (M.providers.find(p => p.id === chat.providerId)?.name || chat.skuSnapshot?.providerName || providerInfo(chat.providerId)?.name || '服务者');
+      : (M.providers.find(p => p.id === chat.providerId)?.name || chat.skuSnapshot?.providerName || providerInfo(chat.providerId)?.name || chat.providerName || '服务者');
   }
   function chatCategory(chat) {
     const snap = chat.skuSnapshot;
@@ -86,6 +86,14 @@
     if (snap?.category === 'resume') return { id: 'resume', label: '简历润色', isComp: false };
     if (snap?.category === 'interview') return { id: 'interview', label: '面试模拟', isComp: false };
     if (snap?.category === 'guidance' || snap?.category === 'research_ext') return { id: 'postgrad', label: '保研辅导', isComp: false };
+    const dSnap = chat.demandSnapshot;
+    if (dSnap) {
+      if (dSnap.businessLine === 'competition') return { id: 'competition', label: '竞赛辅导', isComp: true };
+      const cats = Array.isArray(dSnap.categories) ? dSnap.categories : [];
+      if (cats.includes('简历润色')) return { id: 'resume', label: '简历润色', isComp: false };
+      if (cats.includes('面试模拟')) return { id: 'interview', label: '面试模拟', isComp: false };
+      return { id: 'postgrad', label: '保研辅导', isComp: false };
+    }
     const p = providerInfo(chat.providerId);
     if (p?.qualifications?.includes('competition') && !p.qualifications.includes('postgrad')) return { id: 'competition', label: '竞赛辅导', isComp: true };
     if (p?.qualifications?.includes('postgrad')) return { id: 'postgrad', label: '保研辅导', isComp: false };
@@ -243,8 +251,8 @@
           const avatarSrc = p ? safeAvatar(p.avatarUrl || window.TongluAdapters?.marketMedia?.avatarUrl?.(p.id)) : '';
           const online = !mentor() && isRecentlyActive(chat.providerId);
           const sub = mentor()
-            ? (chat.skuSnapshot?.title || '')
-            : (chat.skuSnapshot?.title || p?.brief || '');
+            ? (chat.skuSnapshot?.title || (chat.demandSnapshot ? '需求咨询 · ' + chat.demandSnapshot.title : ''))
+            : (chat.skuSnapshot?.title || (chat.demandSnapshot ? '需求咨询 · ' + chat.demandSnapshot.title : (p?.brief || '')));
           return `<button type="button" class="tl-message-row v8-thread" data-conversation-id="${E(chat.id)}" onclick="openTongluConversation('${E(chat.id)}')">
             <span class="tl-message-avatar"><span>${E(name.slice(0, 1))}</span>${avatarSrc ? `<img${avatarSrc.includes('assets/avatars/pixel-') ? ' class="tl-pixel-img"' : ''} src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>` : ''}${online ? '<i class="tl-message-avatar-dot" aria-hidden="true"></i>' : ''}</span>
             <span class="tl-message-main">
