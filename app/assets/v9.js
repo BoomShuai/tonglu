@@ -9,7 +9,8 @@
   const schools=D.schools,schoolMap=new Map(schools.map(s=>[s.name,s])),schoolByName=name=>schoolMap.get(name);
   const sync=window.TL_SCHOOL_NEWS?.sync;
   const years=C.recentYears();
-  const filters={news:{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:''},library:{type:'全部',city:'全部'}};
+  const initialFilters=()=>({major:[],type:[],city:[],year:[],category:[],q:''});
+  const filters={news:initialFilters(),library:initialFilters()};
   let programmeQuery='',rosterYear='',providerReturn='',noticeContext=null;
   let experienceQuery='',experienceCategory='全部',experienceOpen='';
   let newsLimit=40,libraryLimit=40,newsCacheKey='',newsCache=[],libraryKey='';
@@ -18,10 +19,194 @@
   const cities=[...new Set(schools.map(s=>s.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh'));
   const schoolMeta=s=>[s?.type,s?.city].filter(Boolean).join(' · ')||'院校信息请以官网为准';
   function credits(){return sync?`<details class="v11-source-panel"><summary>来源：深研派开源合集 · MIT · 同步于 ${E(new Date(sync.syncedAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'}))}</summary><p>标题、截止时间与原文链接按开源仓库收录。合集年度与公告发布日期分别保留，学校最新要求以原文为准。</p>${sync.repositories.map(r=>`<div>${link(r.url,r.year+' '+r.collection)}${link(new URL(r.licenseUrl,location.href).href,'MIT 许可')}</div>`).join('')}</details>`:'';}
-  function select(scope,key,label,choices){
-    const value=filters[scope][key];
-    return `<label class="v9-nav-select"><span>${label}</span><select aria-label="${label}" onchange="v9Filter('${scope}','${key}',this.value)">${['全部',...choices].map(v=>`<option value="${E(v)}"${v===value?' selected':''}>${E(v==='211'?'211（非985）':v)}</option>`).join('')}</select></label>`;
+  // 仅用于筛选。按教育部第二轮名单区分本地院校库中的非 985、211 高校。
+  // https://www.moe.gov.cn/srcsite/A22/s7065/202202/t20220211_598710.html
+  const doubleFirst=new Set([
+    '北京协和医学院','首都师范大学','外交学院','天津工业大学','天津中医药大学','山西大学',
+    '上海海洋大学','上海中医药大学','上海体育大学','上海科技大学','南京邮电大学','南京林业大学',
+    '南京信息工程大学','南京医科大学','南京中医药大学','宁波大学','河南大学','湘潭大学',
+    '华南农业大学','广州医科大学','广州中医药大学','南方科技大学','西南石油大学','成都理工大学',
+    '成都中医药大学','中国科学院大学'
+  ]);
+  const schoolType=s=>s?.type==='普通本科'&&doubleFirst.has(s.name)?'双一流':s?.type||'未标注';
+  const typeNames={'211':'211（非985）','双一流':'双一流（非985、211）'};
+  const quickCategories=['夏令营','预推免','博士招生'];
+  const pinnedCities=['北京','上海','杭州','广州','深圳'];
+  const fields={
+    major:['专业',Object.keys(C.MAJORS)],
+    type:['院校类型',['985','211','双一流','普通本科','未标注']],
+    city:['城市',[...pinnedCities.filter(v=>cities.includes(v)),...cities.filter(v=>!pinnedCities.includes(v))]],
+    year:['年份',years],
+    category:['更多',C.CATEGORIES.filter(v=>!quickCategories.includes(v))]
+  };
+  const optionLabel=(key,value)=>key==='type'?typeNames[value]||value:value;
+  const terms=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
+  const accepts=(values,value)=>!values.length||values.includes(value);
+  const matchesSchool=(s,f)=>accepts(f.type,schoolType(s))&&accepts(f.city,s?.city);
+  function noticePredicate(f){
+    const words=terms(f.q);
+    return n=>{
+      if(!matchesSchool(schoolByName(n.school),f))return false;
+      if(f.category.length&&!f.category.some(v=>v==='博士招生'
+        ?/博士|直博|硕博连读/.test(n.title)&&!/博士后/.test(n.title)
+        :C.noticeCategory(n)===v||n.collectionTypes?.includes(v)))return false;
+      if(f.year.length&&!f.year.some(year=>C.newsMatches(n,{year})))return false;
+      if(f.major.length&&!f.major.some(major=>C.newsMatches(n,{major})))return false;
+      return words.every(q=>C.newsMatches(n,{q}));
+    };
   }
+
+  const magnifier='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6.2"/><path d="m13 13 5 5"/></svg>';
+  const down='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.4 3.5-3.4"/></svg>';
+  function filterHeader(scope,count){
+    const f=filters[scope],lib=scope==='library';
+    const keys=lib?['type','city']:['major','type','city','year'];
+    const placeholder=lib?'搜索院校/机构':'搜索院校、学院、专业或通知';
+    const searchBox=`<form class="sf-search" role="search">
+      <button type="submit" class="sf-icon" aria-label="搜索${lib?'院校':'通知'}">${magnifier}</button>
+      <input name="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${placeholder}" placeholder="${placeholder}" value="${E(f.q)}" maxlength="100">
+      <button type="button" data-action="clear-query" aria-label="清除搜索" ${f.q?'':'hidden'}>×</button>
+      ${lib?'':'<button type="submit" class="sf-go">搜索</button>'}
+    </form>`;
+    const trigger=key=>{
+      const [label,options]=fields[key],num=f[key].filter(v=>options.includes(v)).length;
+      return `<button class="sf-trigger" data-key="${key}" aria-expanded="false" aria-controls="sf-${key}" aria-label="${label}${num?'，已选 '+num+' 项':''}">${label}<b ${num?'':'hidden'}>${num}</b>${down}</button>`;
+    };
+    const tags=[...keys,...(lib?[]:['category'])].flatMap(key=>f[key].map((v,i)=>
+      `<button data-remove="${key}" data-index="${i}" aria-label="移除${E(optionLabel(key,v))}">${E(optionLabel(key,v))} <span aria-hidden="true">×</span></button>`));
+    return `<section class="sf ${lib?'sf-library':'sf-news'}" data-scope="${scope}" aria-label="${lib?'院校库':'招生通知'}筛选">
+      ${lib?'':searchBox}
+      <div class="sf-controls">${keys.map(trigger).join('')}${lib?searchBox:''}</div>
+      <div class="sf-panels">${keys.map(key=>`<div id="sf-${key}" class="sf-panel" hidden></div>`).join('')}</div>
+      ${tags.length?`<div class="sf-tags">${tags.join('')}<button data-action="clear"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M6 2h4M4 4l.7 10h6.6L12 4M7 7v4m2-4v4"/></svg>清空</button></div>`:''}
+      ${lib?'':`<div class="sf-categories" role="group" aria-label="通知类别">
+        ${['全部',...quickCategories].map((v,i)=>{
+          const on=i?f.category.includes(v):!f.category.length;
+          return `<button data-category="${v}" aria-pressed="${on}">${v}${on&&i?'<span aria-hidden="true">✓</span>':''}</button>`;
+        }).join('')}${trigger('category')}
+      </div><div id="sf-category" class="sf-panel" hidden></div>
+      <div class="sf-total" role="status">共 ${count.toLocaleString('zh-CN')} 条${tags.length||f.q?'相关':''}通知</div>`}
+    </section>`;
+  }
+  function panelContents(key,selected){
+    const [label,choices]=fields[key],hint=key==='category'?'通知类别':label;
+    return `<label class="sf-find">${magnifier}<input type="search" aria-label="搜索${hint}" placeholder="搜索${hint}" autocomplete="off"></label>
+      <div class="sf-options" role="group" aria-label="${hint}选项">
+        ${['',...choices].map(v=>`<label><input type="checkbox" value="${E(v)}" ${(v?selected.includes(v):!selected.length)?'checked':''}>${E(optionLabel(key,v)||'全部')}</label>`).join('')}
+        <div class="sf-none" hidden>没有匹配项</div>
+      </div>
+      <div class="sf-actions"><button data-action="reset">重置</button><button data-action="apply">确定</button></div>`;
+  }
+  const panelSelection=panel=>Array.from(panel.querySelectorAll('input:checked'),el=>el.value).filter(Boolean);
+  function setFilterCount(panel,count){
+    const button=panel.closest('.sf').querySelector(`[aria-controls="${panel.id}"]`);
+    const badge=button.querySelector('b');
+    badge.hidden=!count;
+    badge.textContent=count;
+    const label=fields[button.dataset.key][0];
+    button.setAttribute('aria-label',count?label+'，已选 '+count+' 项':label);
+  }
+  function updatePanel(panel){
+    const count=panelSelection(panel).length;
+    setFilterCount(panel,count);
+    panel.querySelector('input[value=""]').checked=!count;
+    panel.querySelector('[data-action="apply"]').textContent=count?'确定 ('+count+')':'确定';
+  }
+  function closePanel(panel){
+    panel.hidden=true;
+    const root=panel.closest('.sf'),key=panel.id.slice(3);
+    setFilterCount(panel,filters[root.dataset.scope][key].filter(v=>fields[key][1].includes(v)).length);
+    root.querySelector(`[aria-controls="${panel.id}"]`).setAttribute('aria-expanded','false');
+    panel.replaceChildren();
+  }
+  function togglePanel(root,button){
+    const key=button.dataset.key, panel=root.querySelector('#sf-'+key);
+    if(!panel.hidden)return closePanel(panel);
+    if(root.dataset.scope==='news')root.querySelectorAll('.sf-panel:not([hidden])').forEach(closePanel);
+    panel.innerHTML=panelContents(key,filters[root.dataset.scope][key].filter(v=>fields[key][1].includes(v)));
+    panel.hidden=false;
+    button.setAttribute('aria-expanded','true');
+    updatePanel(panel);
+  }
+  function applyPanel(root,panel){
+    const scope=root.dataset.scope,key=panel.id.slice(3),f=filters[scope];
+    f.q=root.querySelector('[name="q"]').value.trim();
+    const other=root.querySelector('.sf-panel:not([hidden]):not(#'+panel.id+')');
+    f[key]=[...f[key].filter(v=>!fields[key][1].includes(v)),...panelSelection(panel)];
+    render();
+    // 院校库允许两个面板同时打开，保留另一列还未确认的勾选。
+    if(other){
+      const next=document.getElementById(other.id);
+      next.closest('.sf').querySelector('[aria-controls="'+other.id+'"]').setAttribute('aria-expanded','true');
+      next.replaceWith(other);
+      updatePanel(other);
+    }
+  }
+  document.addEventListener('input',event=>{
+    const input=event.target,root=input.closest('.sf');
+    if(!root||input.type!=='search')return;
+    if(input.name==='q'){
+      root.querySelector('[data-action="clear-query"]').hidden=!input.value;
+      return;
+    }
+    const panel=input.closest('.sf-panel'),word=input.value.trim().toLowerCase();
+    const labels=[...panel.querySelectorAll('.sf-options label')];
+    labels.forEach((el,i)=>el.hidden=!!word&&(!i||!el.textContent.toLowerCase().includes(word)));
+    panel.querySelector('.sf-none').hidden=labels.some(el=>!el.hidden);
+  });
+  document.addEventListener('change',event=>{
+    const input=event.target,panel=input.closest('.sf-panel');
+    if(!panel||input.type!=='checkbox')return;
+    if(!input.value)panel.querySelectorAll('input:checked').forEach(el=>el.checked=false);
+    updatePanel(panel);
+  });
+  document.addEventListener('submit',event=>{
+    if(!event.target.matches('.sf-search'))return;
+    event.preventDefault();
+    filters[event.target.closest('.sf').dataset.scope].q=event.target.elements.q.value.trim();
+    render();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const root=event.target.closest('.sf');
+    if(!root)return;
+    const panel=event.target.closest('.sf-panel')||root.querySelector('.sf-panel:not([hidden])');
+    if(panel){
+      event.preventDefault();
+      closePanel(panel);
+      root.querySelector('[aria-controls="'+panel.id+'"]').focus();
+    }
+  });
+  document.addEventListener('click',event=>{
+    const root=event.target.closest('.sf');
+    if(!root){
+      document.querySelectorAll('.sf-panel:not([hidden])').forEach(closePanel);
+      return;
+    }
+    const button=event.target.closest('button');
+    if(!button||(button.type==='submit'&&button.form))return;
+    const scope=root.dataset.scope,f=filters[scope],panel=button.closest('.sf-panel');
+    const {key,remove,index,category,action}=button.dataset;
+    if(key)return togglePanel(root,button);
+    if(action==='apply')return applyPanel(root,panel);
+    if(action==='reset'){
+      panel.querySelectorAll('input:checked').forEach(el=>el.checked=false);
+      const search=panel.querySelector('input[type="search"]');
+      search.value='';
+      search.dispatchEvent(new Event('input',{bubbles:true}));
+      return updatePanel(panel);
+    }
+    f.q=root.querySelector('[name="q"]').value.trim();
+    if(action==='clear-query')f.q='';
+    else if(action==='clear')return v9Reset(scope);
+    else if(remove)f[remove].splice(Number(index),1);
+    else if(category){
+      if(category==='全部')f.category=[];
+      else if(f.category.includes(category))f.category=f.category.filter(v=>v!==category);
+      else f.category.push(category);
+    }else return;
+    render();
+  });
   function search(scope,value,placeholder){return `<form class="v9-search" onsubmit="v9Search(event,'${scope}')"><input name="q" aria-label="${placeholder}" type="search" value="${E(value)}" placeholder="${placeholder}" oninput="v9KeepQuery('${scope}',this.value)" maxlength="100"><button type="submit">搜索</button></form>`;}
   function empty(title,detail,button='重置筛选',handler='v9Reset(\'news\')'){return `<div class="v9-empty"><b>${E(title)}</b><p>${E(detail)}</p><button type="button" onclick="${handler}">${E(button)}</button></div>`;}
   function schoolTabs(active){return `<nav class="v9-section-tabs" aria-label="院校资讯栏目">${[['notices','招生通知'],['library','院校库'],['experience','经验社区']].map(([key,label])=>`<button type="button" aria-current="${active===key?'page':'false'}" class="${active===key?'active':''}" onclick="v9SchoolTab('${key}')">${label}</button>`).join('')}</nav>`;}
@@ -113,19 +298,18 @@
   }
   function noticesPage(){
     const f=filters.news,key=JSON.stringify(f);
-    if(key!==newsCacheKey){newsCacheKey=key;newsLimit=40;newsCache=news().filter(n=>C.newsMatches(n,f,schoolByName(n.school)));newsCache.sort(noticeOrder);}
+    if(key!==newsCacheKey){newsCacheKey=key;newsLimit=40;newsCache=news().filter(noticePredicate(f));newsCache.sort(noticeOrder);}
     const list=newsCache;
-    return schoolTabs('notices')+`<div class="page v9-page"><div class="v9-heading"><h1>招生通知</h1><span>${list.length} 条</span></div>${search('news',f.q,'搜索院校、学院、专业或通知')}
-      <nav class="v9-filter-nav" aria-label="招生通知筛选">${select('news','major','专业',Object.keys(C.MAJORS))}${select('news','type','院校类型',['985','211','普通本科'])}${select('news','city','城市',cities)}${select('news','year','年份',years)}</nav>
-      <div class="v10-category-filters" role="group" aria-label="通知类别">${['全部',...C.CATEGORIES].map(v=>`<button type="button" aria-pressed="${f.category===v}" class="${f.category===v?'active':''}" onclick="v9Filter('news','category','${v}')">${v}</button>`).join('')}</div>
-      <div class="v9-results"><span>${f.category==='全部'?'全部通知':E(f.category)} · ${list.length.toLocaleString('zh-CN')} 条</span><button onclick="v9Reset('news')">重置筛选</button></div>${list.length?list.slice(0,newsLimit).map(newsCard).join(''):empty('暂无符合条件的通知','换个条件试试，或清空关键词。')}
+    return schoolTabs('notices')+`<div class="page v9-page"><div class="v9-heading"><h1>招生通知</h1><span>${news().length} 条</span></div>${filterHeader('news',list.length)}
+      ${list.length?list.slice(0,newsLimit).map(newsCard).join(''):empty('暂无符合条件的通知','换个条件试试，或清空关键词。')}
       ${list.length>newsLimit?`<button class="v11-load-more" onclick="v9MoreNews()">加载更多 <span>已显示 ${newsLimit} / ${list.length}</span></button>`:''}
       <p class="v9-footnote">开源通知按合集年度筛选；其他公告按发布日期筛选。倒计时按北京时间和收录的截止时间计算，实际报名时间以院校原文为准。</p>${credits()}</div>`;
   }
   function libraryPage(){
-    const f=filters.library,list=schools.filter(s=>(f.type==='全部'||s.type===f.type)&&(f.city==='全部'||s.city===f.city));
+    const f=filters.library,words=terms(f.q);
+    const list=schools.filter(s=>matchesSchool(s,f)&&words.every(q=>s.name.toLowerCase().includes(q)));
     const key=JSON.stringify(f);if(key!==libraryKey){libraryLimit=40;libraryKey=key;}
-    return schoolTabs('library')+`<div class="page v9-page"><div class="v9-heading"><h1>院校库</h1><span>${list.length} 个院校与机构</span></div><nav class="v9-filter-nav v9-two" aria-label="院校库筛选">${select('library','type','院校类型',['985','211','普通本科'])}${select('library','city','城市',cities)}</nav>
+    return schoolTabs('library')+`<div class="page v9-page"><div class="v9-heading"><h1>院校库</h1><span>${list.length} 个院校与机构</span></div>${filterHeader('library',list.length)}
       ${list.length?list.slice(0,libraryLimit).map(s=>`<button class="v9-university" onclick="v9OpenUniversity('${s.id}')"><span class="v9-school-mark">${E(s.name.slice(0,1))}</span><span class="v9-grow"><b>${E(s.name)}</b><small>${E(schoolMeta(s))}</small><span class="v9-library-caption">${s.colleges.length?s.colleges.length+' 个已整理学院 · ':''}${s.noticeCount||0} 条招生通知</span></span><span class="v9-arrow">›</span></button>`).join(''):empty('暂无符合条件的院校','调整院校类型或城市。','重置筛选',"v9Reset('library')")}
       ${list.length>libraryLimit?`<button class="v11-load-more" onclick="v9MoreLibrary()">加载更多 <span>已显示 ${libraryLimit} / ${list.length}</span></button>`:''}
       <p class="v9-footnote">城市依教育部学校所在地整理，多校区以学校官网为准。其他院校信息请以官网为准。</p>${credits()}</div>`;
@@ -355,8 +539,12 @@
     button?.closest('.v9-exp-card')?.scrollIntoView({block:'nearest'});
   };
   window.v9ResetExperience=function(){experienceQuery='';experienceCategory='全部';experienceOpen='';render();};
-  window.v9Filter=function(scope,key,value){if(!filters[scope]||!(key in filters[scope]))return;filters[scope][key]=value;render();};
-  window.v9Reset=function(scope){newsLimit=40;libraryLimit=40;if(scope==='providers'){window.tlMarketReset?.();return;}else if(scope==='library')Object.assign(filters.library,{type:'全部',city:'全部'});else Object.assign(filters.news,{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:''});render();};
+  window.v9Reset=function(scope){
+    newsLimit=40;libraryLimit=40;
+    if(scope==='providers')window.tlMarketReset?.();
+    else filters[scope==='library'?'library':'news']=initialFilters();
+    render();
+  };
   function showMore(kind){const app=document.getElementById('app'),scroll=app.scrollTop;if(kind==='news')newsLimit+=40;else libraryLimit+=40;render();document.getElementById('app').scrollTop=scroll;}
   window.v9MoreNews=function(){showMore('news');};
   window.v9MoreLibrary=function(){showMore('library');};
@@ -368,7 +556,7 @@
   window.v9OpenMajor=function(id){rosterYear='';route('school/major/'+id);};
   window.v9PreviewMajor=function(id){route('school/major/'+id);};
   window.v9RosterYear=function(year){rosterYear=year;render();};
-  window.v9UniversityNotices=function(id){const s=schools.find(s=>s.id===id);if(!s)return;Object.assign(filters.news,{category:'全部',major:'全部',type:'全部',city:'全部',year:'全部',q:s.name});v9SchoolTab('notices');};
+  window.v9UniversityNotices=function(id){const s=schools.find(s=>s.id===id);if(!s)return;filters.news={...initialFilters(),q:s.name};v9SchoolTab('notices');};
   window.v9OpenNotice=function(id){S.currentNoticeId=id;const url=new URL(location.href);url.searchParams.set('notice',id);history.replaceState(null,'',url.pathname+url.search+url.hash);route('noticeDetail');};
   window.v9OpenProvider=function(id,fromProgramme){providerReturn=fromProgramme?location.hash:'';v4Open(id);};
   window.v9AllProviders=function(){S.providerView='all';render();};

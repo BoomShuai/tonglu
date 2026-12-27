@@ -330,3 +330,121 @@ body{background:radial-gradient(ellipse at 25% 15%,#ebe7f4,#dddde8 60%,#d3d4df);
   .tl-countdown { padding: 3px 6px; font-size: 10px; }
   .tl-deadline-row { font-size: 10px; }
 }
+
+/* 院校资讯顶部筛选，仅限招生通知与院校库 */
+.sf {
+  --sf-ink: #5532ad;
+  --sf-tint: #eee9fc;
+  --sf-line: #e9e5f4;
+  --sf-brand: #6840cb;
+  --sf-muted: #777387;
+  --sf-paper: #fff;
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.sf [hidden] { display: none !important; }
+.sf button, .sf-search, .sf-find, .sf-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+.sf button {
+  background: var(--sf-paper);
+  border: none;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  min-height: 34px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sf button:focus-visible { outline: 2px solid var(--sf-brand); outline-offset: 1px; }
+.sf .sf-search, .sf .sf-find {
+  padding: 0 0 0 5px;
+  border-radius: 13px;
+  background: var(--sf-paper);
+  box-shadow: 0 2px 10px #37215e08, inset 0 0 0 1px var(--sf-line);
+  color: var(--sf-muted);
+  gap: 0;
+}
+.sf .sf-search:focus-within,.sf .sf-find:focus-within { box-shadow: 0 0 0 2px #7850d342; }
+.sf .sf-icon { padding: 0 6px; background: transparent; color: var(--sf-muted); }
+#app .sf input[type="search"]:not([type="checkbox"]):not([type="radio"]) {
+  flex: 1; min-width: 0; width: 0; height: 40px;
+  background: transparent; border: none; box-shadow: none;
+  color: var(--ink); padding: 0 3px; font-size: 13px; outline: none;
+}
+.sf input::placeholder { color: #817b8c; font-weight: 400; }
+.sf input::-webkit-search-cancel-button { display: none; }
+.sf .sf-go, .sf .sf-actions [data-action="apply"] {
+  background: linear-gradient(115deg,#7950db,#6135c4);
+  color: white; border-radius: 11px;
+}
+.sf .sf-go { min-height: 40px; padding: 0 17px; margin-left: 5px; }
+.sf [data-action="clear-query"] { padding: 0 7px; font-size: 18px; color: #8f899d; background: transparent; }
+.sf-controls,.sf-categories,.sf-panels { display: grid; gap: 6px; }
+.sf-news .sf-controls { grid-template-columns: 1fr 1.42fr 1fr 1fr; margin-top: 12px; }
+.sf .sf-trigger { background: var(--sf-tint); color: var(--sf-ink); padding: 0 3px; gap: 4px; }
+.sf-trigger b {
+  display: grid; place-items: center;
+  min-width: 15px; height: 15px; padding: 0 3px;
+  color: #fff; background: #8865dc; border-radius: 5px; font-size: 10px;
+}
+.sf .sf-trigger[aria-expanded="true"] { background: #e2d8fc; }
+.sf-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sf-library .sf-controls { grid-template-columns: 1.02fr .78fr 1.36fr; }
+.sf-library .sf-search { padding: 0 3px; border-radius: 22px; }
+.sf-library .sf-search .sf-icon { padding: 0 2px 0 5px; }
+.sf-library .sf-search .sf-icon svg { width: 14px; }
+#app .sf-library .sf-search input[type="search"]:not([type="checkbox"]):not([type="radio"]) { height: 35px; font-size: 12px; }
+.sf-library .sf-panels { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.sf-library .sf-panels:has(> .sf-panel[hidden]) { grid-template-columns: minmax(0,1fr); }
+.sf .sf-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sf-tags button { min-height: 27px; background: var(--sf-tint); color: var(--sf-ink); font-size: 12px; }
+.sf-tags button span { opacity: .75; font-size: 15px; }
+.sf-tags [data-action="clear"] { margin-left: auto; color: var(--sf-muted); background: transparent; }
+.sf-categories { grid-template-columns: .78fr 1fr 1fr 1.22fr 1fr; margin-top: 12px; }
+.sf-categories button { padding: 0 2px; font-size: 12px; gap: 2px; }
+.sf-categories .sf-trigger:has(b[hidden]) { background: var(--sf-paper); color: var(--ink-2); }
+.sf-categories button[aria-pressed="true"] { background: #e6ddff; color: #542cb1; }
+.sf-total { margin: 13px 1px 0; color: var(--ink-2); font-size: 12px; font-weight: 550; }
+.sf-panel {
+  margin-top: 7px; min-width: 0; padding: 10px;
+  background: var(--sf-paper); border: 1px solid var(--sf-line);
+  box-shadow: 0 6px 18px #39206c0a; border-radius: 15px;
+}
+.sf .sf-find { border-radius: 9px; padding: 0 8px; gap: 3px; background: #f8f7fb; box-shadow: none; }
+.sf-find svg { width: 14px; }
+#app .sf .sf-find input[type="search"]:not([type="checkbox"]):not([type="radio"]) { height: 32px; font-size: 12px; }
+.sf-options {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(135px,100%),1fr));
+  max-height: 176px; overflow-y: auto; gap: 0 5px; margin: 6px 0;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cfc8dd transparent;
+}
+.sf-options label {
+  min-height: 34px; justify-content: flex-start; line-height: 1.4;
+  padding: 3px; gap: 7px; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.sf-options label:has(:checked) { color: var(--sf-ink); font-weight: 650; }
+#app .sf .sf-options input[type="checkbox"] {
+  appearance: auto; accent-color: var(--sf-brand); margin: 0; flex: none;
+  width: 15px; height: 15px; min-height: 0; padding: 0;
+}
+.sf-none { color: var(--sf-muted); padding: 16px 4px; }
+.sf-actions { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
+.sf-actions button { border-radius: 10px; background: #f3f2f7; font-size: 12px; padding: 0 3px; }
+@media (max-width: 370px) {
+  .sf { font-size: 12px; }
+  .sf-controls,.sf-categories,.sf-panels { gap: 4px; }
+  .sf .sf-trigger { gap: 2px; }
+  .sf .sf-trigger b { min-width: 13px; height: 13px; font-size: 9px; }
+  .sf .sf-trigger:has(b:not([hidden])) svg { display: none; }
+  .sf-library .sf-controls { grid-template-columns: 1fr .72fr 1.38fr; }
+  .sf-panel { padding: 7px; }
+  .sf-categories button { font-size: 11px; }
+}
