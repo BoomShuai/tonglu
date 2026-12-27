@@ -30,18 +30,74 @@
   const sourceUnavailable=n=>window.TL_NEWS_ARTICLES?.items?.[n.id]?.httpStatus===404;
   const noticeYear=n=>n.informationYears?.length?Math.max(...n.informationYears):Number(String(n.publishedAt).slice(0,4))||0;
   const noticeOrder=(a,b)=>(Number(sourceUnavailable(a))-Number(sourceUnavailable(b)))||((a.days??Infinity)-(b.days??Infinity))||(noticeYear(b)-noticeYear(a))||String(b.publishedAt||b.deadline||'').localeCompare(String(a.publishedAt||a.deadline||''));
+  // 截止时间按北京时间解释。只给日期时，次日零点才算过期。
+  const dayMs=86400000, chinaOffset=8*3600000;
+  const chinaDay=ms=>Math.floor((ms+chinaOffset)/dayMs);
+  function deadlineInfo(n){
+    const raw=String(n.deadline||'').trim();
+    const match=/^(\d{4}-\d{2}-\d{2})(?:[T ]([01]\d|2[0-3]):([0-5]\d))?$/.exec(raw);
+    if(!match)return {label:'截止时间未公布',closed:n.expiredUpstream};
+    const start=Date.parse(match[1]+'T00:00:00Z');
+    if(!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==match[1]){
+      return {label:'截止时间待确认',closed:n.expiredUpstream};
+    }
+    const time=match[2]?(Number(match[2])*60+Number(match[3]))*60000:dayMs;
+    return {label:'截止 '+raw.replace('T',' '),closed:n.expiredUpstream,day:start/dayMs,end:start-chinaOffset+time};
+  }
+  function deadlineState(info,now){
+    if(info.closed||now>=info.end)return {status:'已截止',tone:'closed'};
+    if(!info.end)return {status:'',tone:'unknown'};
+    const days=info.day-chinaDay(now);
+    return {
+      status:'正在进行',
+      tone:days<=3?'urgent':days<=14?'soon':'open',
+      text:days===0?'今天截止':days===1?'明天截止':days+' 天后截止'
+    };
+  }
+  const clockIcon='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.5 1.5"/></svg>';
+  function noticeTiming(n){
+    const info=deadlineInfo(n),state=deadlineState(info,Date.now());
+    const countdown=state.text?`<span class="tl-countdown" data-tone="${state.tone}" data-end="${info.end}" data-day="${info.day}">${clockIcon}<b>${state.text}</b></span>`:'';
+    const status=state.status?`<span class="tl-deadline-state" data-closed="${state.tone==='closed'}">${state.status}</span>`:'';
+    const footer=`<div class="tl-deadline-row"><span class="tl-deadline-date">${E(info.label)}</span>${status}</div>`;
+    return {countdown,footer};
+  }
+  // 只刷新仍在倒计时的标签，保留滚动位置、表单输入和焦点。
+  function refreshDeadlines(){
+    const now=Date.now();
+    document.querySelectorAll('.tl-countdown[data-end]').forEach(badge=>{
+      const state=deadlineState({end:Number(badge.dataset.end),day:Number(badge.dataset.day)},now);
+      if(!state.text){
+        const status=badge.closest('.v9-news,.v10-notice-detail').querySelector('.tl-deadline-state');
+        status.dataset.closed='true';
+        status.textContent=state.status;
+        badge.remove();
+      }else if(badge.querySelector('b').textContent!==state.text){
+        badge.dataset.tone=state.tone;
+        badge.querySelector('b').textContent=state.text;
+      }
+    });
+  }
+  let deadlineTimer;
+  function syncDeadlines(){
+    clearTimeout(deadlineTimer);
+    if(document.hidden)return;
+    refreshDeadlines();
+    deadlineTimer=setTimeout(syncDeadlines,60000-Date.now()%60000+25);
+  }
+  document.addEventListener('visibilitychange',syncDeadlines);
+  window.addEventListener('pageshow',syncDeadlines);
+  syncDeadlines();
   function newsCard(n){
     const s=schoolByName(n.school);
     const year=noticeYear(n);
     const yearLabel=year?`${year} 年度`:'年度未标注';
-    const deadlineLabel=n.deadline?(n.deadlineText||n.deadline):'';
+    const {countdown,footer}=noticeTiming(n);
     const saved=isSchoolSaved(n.id);
-    const secondary=deadlineLabel?`截止 ${deadlineLabel}`:(n.college||(n.sourceRecords?.length?'深研派开源收录':'研究生招生'));
-    const statusText=String(n.status||'');
     return `<article class="v9-news">
-      <button type="button" class="v9-news-open" onclick="v9OpenNotice('${E(n.id)}')" aria-label="查看通知：${E(n.title)}">
+      <button type="button" class="v9-news-open" onclick="v9OpenNotice('${E(n.id)}')">
         <div class="v9-news-meta">
-          ${categoryBadge(n)}
+          ${categoryBadge(n)}${countdown}
           <time>${E(yearLabel)}</time>
         </div>
         <h2>${E(n.title)}</h2>
@@ -50,10 +106,7 @@
           <span>${E(n.school||'院校信息待补充')}</span>
           <small>${E(schoolMeta(s))}</small>
         </div>
-        <div class="v9-news-foot">
-          <span>${E(secondary)}</span>
-          <span class="${n.status==='已截止'?'closed':'notice-status'}">${E(statusText)}</span>
-        </div>
+        ${footer}
       </button>
       <button type="button" class="v9-notice-save${saved?' is-saved':''}" onclick="toggleSchoolFavorite('${E(n.id)}')" aria-label="${saved?'取消收藏通知':'收藏通知'}" aria-pressed="${saved?'true':'false'}" title="${saved?'已收藏':'收藏通知'}">${saved?'♥':'♡'}</button>
     </article>`;
@@ -67,7 +120,7 @@
       <div class="v10-category-filters" role="group" aria-label="通知类别">${['全部',...C.CATEGORIES].map(v=>`<button type="button" aria-pressed="${f.category===v}" class="${f.category===v?'active':''}" onclick="v9Filter('news','category','${v}')">${v}</button>`).join('')}</div>
       <div class="v9-results"><span>${f.category==='全部'?'全部通知':E(f.category)} · ${list.length.toLocaleString('zh-CN')} 条</span><button onclick="v9Reset('news')">重置筛选</button></div>${list.length?list.slice(0,newsLimit).map(newsCard).join(''):empty('暂无符合条件的通知','换个条件试试，或清空关键词。')}
       ${list.length>newsLimit?`<button class="v11-load-more" onclick="v9MoreNews()">加载更多 <span>已显示 ${newsLimit} / ${list.length}</span></button>`:''}
-      <p class="v9-footnote">开源通知按合集年度筛选；其他公告按发布日期筛选。时间与要求以原文为准。</p>${credits()}</div>`;
+      <p class="v9-footnote">开源通知按合集年度筛选；其他公告按发布日期筛选。倒计时按北京时间和收录的截止时间计算，实际报名时间以院校原文为准。</p>${credits()}</div>`;
   }
   function libraryPage(){
     const f=filters.library,list=schools.filter(s=>(f.type==='全部'||s.type===f.type)&&(f.city==='全部'||s.city===f.city));
@@ -265,11 +318,12 @@
   PAGES.noticeDetail=function(){
     const n=news().find(n=>n.id===S.currentNoticeId);
     if(!n)return empty('未找到通知','请返回招生通知重新选择。','招生通知',"v9SchoolTab('notices')");
+    const {countdown,footer}=noticeTiming(n);
     const original=window.tlOriginalNotice?.(n);
     const originalUrl=safeUrl(n.url);
     const meta=window.TL_NEWS_ARTICLES?.items?.[n.id];
     const unavailable=!originalUrl?'暂未提供原文链接，请稍后重试或前往院校官网查询。':meta?.status==='verification-required'?'原站需要访问验证，暂时无法转载正文。':meta?.status==='access-restricted'?'原站限制访问，暂时无法转载正文。':meta?.status==='login-required'?'原站需要登录后查看正文。':meta?.status==='source-removed'?'原站通知已移除，暂时无法读取正文。':sourceUnavailable(n)?'学校原网页暂时无法打开，请稍后重试。':'原站正文暂时无法读取。';
-    return `<div class="page v9-page v10-notice-detail"><button class="v9-back-link" onclick="v9SchoolTab('notices')">‹ 招生通知</button><div class="v10-detail-category">${categoryBadge(n)}<span>${E(n.school)}</span></div><h1 class="v9-notice-title">${E(n.title)}</h1><p class="v9-eyebrow">${E(n.sourceLabel||n.school)}</p><div class="v9-notice-dates"><span>发布 ${E(n.publishedText||n.publishedAt||'未标注')}</span><span>截止 ${E(n.deadlineText||'待公布')}</span></div>
+    return `<div class="page v9-page v10-notice-detail"><button class="v9-back-link" onclick="v9SchoolTab('notices')">‹ 招生通知</button><div class="v10-detail-category">${categoryBadge(n)}<span>${E(n.school)}</span></div><h1 class="v9-notice-title">${E(n.title)}</h1><p class="v9-eyebrow">${E(n.sourceLabel||n.school)}</p><div class="v9-notice-dates"><span>发布 ${E(n.publishedText||n.publishedAt||'未标注')}</span>${countdown}</div>${footer}
       ${original||`<p class="v12-body-unavailable">${E(unavailable)}${originalUrl?'可点击下方按钮查看。':''}</p>`}
       <footer class="v10-original-footer">${originalUrl?link(originalUrl,'查看官网'):'<button type="button" disabled>暂无原文链接</button>'}</footer>
       </div>`;

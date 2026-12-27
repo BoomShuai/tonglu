@@ -190,34 +190,6 @@ body{background:radial-gradient(ellipse at 25% 15%,#ebe7f4,#dddde8 60%,#d3d4df);
   font-size: 11px;
   font-weight: 700;
 }
-.v9-news .v9-news-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid #f0edf4;
-  color: #8b8494;
-  font-size: 10px;
-  line-height: 1.5;
-}
-.v9-news .v9-news-foot > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  color: #8b8494;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v9-news .v9-news-foot > span:last-child {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: #8b8494;
-  white-space: nowrap;
-}
-.v9-news .v9-news-foot > span.closed { color: #aaa2ae; }
-.v9-news .v9-news-foot > span.notice-status { color: #8b6bb1; }
 .v9-news .v9-notice-save {
   position: absolute;
   top: 11px;
@@ -245,5 +217,116 @@ body{background:radial-gradient(ellipse at 25% 15%,#ebe7f4,#dddde8 60%,#d3d4df);
   .v9-news-open { padding: 13px 12px 11px; }
   .v9-news h2 { font-size: 13px; line-height: 1.55; margin: 9px 0 10px; }
   .v9-news .v10-school-line > small { font-size: 9px; }
-  .v9-news .v9-news-foot { font-size: 9px; }
+}
+
+/* 招生通知 · 截止提醒 */
+/* 滚动时隔开半透明的分段导航和下方通知，不影响消息页的同款导航。 */
+.v9-section-tabs:has(+ .v9-page .v9-news)::before,
+.v9-section-tabs:has(+ .v9-page .v9-news)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.v9-section-tabs:has(+ .v9-page .v9-news)::before {
+  inset: -1px -7px -7px;
+  background: var(--bg);
+}
+.v9-section-tabs:has(+ .v9-page .v9-news)::after {
+  inset: -1px;
+  border: inherit;
+  border-radius: inherit;
+  background: inherit;
+}
+.v9-news .v9-news-meta {
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-right: 30px;
+}
+.v9-news .v9-news-meta time { color: #777188; font-weight: 500; }
+.v9-news .v9-news-open h2 { font-size: 15px; line-height: 1.5; margin: 11px 0; }
+.v9-news .v10-school-line, .v9-news .v10-school-line > small { font-size: 11px; }
+.tl-countdown {
+  --ink: #6741c7;
+  --wash: #f6f3ff;
+  --edge: #dfd4ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--wash);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tl-countdown b { color: inherit; font-weight: 650; }
+.tl-countdown[data-tone="soon"] { --ink: #a45206; --wash: #fff7e7; --edge: #f9dbac; }
+.tl-countdown[data-tone="urgent"] { --ink: #bf3743; --wash: #fff2f2; --edge: #ffcdd0; }
+.tl-deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  margin-top: 11px;
+  border-top: 1px solid #efedf5;
+  color: #706b7f;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.tl-deadline-date { display: inline-flex; align-items: center; gap: 6px; }
+.tl-deadline-date::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='black' stroke-width='1.5' stroke-linecap='round' fill='none'%3E%3Crect x='1.75' y='3' width='12.5' height='11.25' rx='2'/%3E%3Cpath d='M5 1.5v3m6-3v3M2 7h12M5 10h2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.tl-deadline-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: #14785f;
+  font-weight: 600;
+}
+.tl-deadline-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px #e8f7f1;
+}
+.tl-deadline-state[data-closed="true"] { color: #787383; }
+.tl-deadline-state[data-closed="true"]::before { background: #a09baa; box-shadow: 0 0 0 3px #f2f1f5; }
+.v10-notice-detail .v9-notice-dates {
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 0;
+  border: 0;
+  font-size: 11px;
+}
+.v10-notice-detail .tl-deadline-row {
+  margin: 10px 0 16px;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: #f7f5fc;
+}
+@media (max-width: 560px) {
+  .v9-news .v9-news-open h2 { font-size: 14px; }
+  .v9-news .v10-school-line > small { font-size: 10px; }
+}
+@media (max-width: 359px) {
+  .v9-news .v9-news-meta { gap: 4px; }
+  .tl-countdown { padding: 3px 6px; font-size: 10px; }
+  .tl-deadline-row { font-size: 10px; }
 }
