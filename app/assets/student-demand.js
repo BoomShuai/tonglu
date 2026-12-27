@@ -10,8 +10,8 @@
   const CATEGORIES = [
     { name: '简历润色', desc: '优化简历结构、科研竞赛经历与个人陈述', items: ['简历结构优化', '科研经历表达', '竞赛经历表达', '个人陈述修改'] },
     { name: '面试模拟', desc: '针对目标项目进行模拟问答与复盘', items: ['综合面试', '专业课面试', '英语面试', '面试复盘'] },
-    { name: '科研竞赛规划（保研延伸）', desc: '围绕已有项目与竞赛经历，整理保研申请表达与准备计划', items: ['科研项目梳理', '论文阅读', '大创项目', '学科竞赛'] },
-    { name: '保研规划辅导', desc: '围绕院校定位、夏令营与预推免提供经验指导', items: ['院校定位', '夏令营申请', '预推免申请', '申请材料准备', '保研经验分享'] }
+    { name: '保研辅导', desc: '围绕院校定位、夏令营与预推免提供经验指导', items: ['院校定位', '夏令营申请', '预推免申请', '申请材料准备', '保研经验分享'] },
+    { name: '科研辅导', desc: '围绕科研入门、课题研究、论文阅读与学术能力提升提供指导', items: ['科研入门', '课题研究', '论文阅读与写作', '研究方法'] }
   ];
 
   let editingId = '';
@@ -32,10 +32,18 @@
     }[ch]));
   };
 
+  const lineNames = {postgrad: '保研辅导', competition: '竞赛辅导', research: '科研辅导'};
+  const lineName = key => lineNames[key] || '保研辅导';
+  function priceLabel({minPrice: min, maxPrice: max}) {
+    if (Number.isFinite(min) && Number.isFinite(max)) return '¥' + min + ' — ¥' + max;
+    if (Number.isFinite(min)) return '¥' + min + ' 起';
+    return Number.isFinite(max) ? '最高 ¥' + max : '';
+  }
+
   function readDemands() {
     return market.demands().map(item => ({
       ...item,
-      categories: (item.categories || []).map(name => name === '竞赛科研辅导' ? '科研竞赛规划（保研延伸）' : name === '保研辅导' ? '保研规划辅导' : name)
+      categories: (item.categories || []).map(name => name === '竞赛科研辅导' ? '科研竞赛规划（保研延伸）' : name === '保研规划辅导' ? '保研辅导' : name)
     }));
   }
 
@@ -86,7 +94,9 @@
   }
 
   function categoryOptions(selected) {
-    return CATEGORIES.map(category => {
+    const options = CATEGORIES.slice();
+    if (selected.includes('科研竞赛规划（保研延伸）')) options.push({name:'科研竞赛规划（保研延伸）'});
+    return options.map(category => {
       const checked = selected.includes(category.name) ? 'checked' : '';
       return `<label class="tl-demand-chip ${checked ? 'is-selected' : ''}">
         <input type="checkbox" name="categories" value="${escapeHtml(category.name)}" ${checked}>
@@ -106,7 +116,7 @@
     const aiDraft = !existing ? (window.TongluV12?.getAiDemandDraft?.() || null) : null;
     const businessLine = existing?.businessLine || aiDraft?.businessLine || 'postgrad';
     const competitionId = existing?.competitionId || aiDraft?.competitionId || '';
-    const selected = existing ? (existing.categories || []) : (aiDraft?.categories || []);
+    const selected = (existing?.categories || aiDraft?.categories || []).map(name => name === '保研规划辅导' ? '保研辅导' : name);
     const discipline = existing?.discipline || aiDraft?.discipline || '通用学科';
     const majorVal = existing ? (existing.major || '') : '';
     const expectedTime = existing?.expectedTime || aiDraft?.expectedTime || '';
@@ -129,8 +139,8 @@
           <div class="tl-demand-category-grid tl-demand-chip-grid">${categoryOptions(selected)}</div>
           <small class="tl-demand-error" id="tl-demand-category-error" aria-live="polite"></small>
         </div>
-        <div class="tl-demand-field-grid">
-          <label><span>业务线</span><select name="businessLine" onchange="document.getElementById('tl-demand-comp-row').style.display=this.value==='competition'?'block':'none'"><option value="postgrad" ${businessLine === 'postgrad' ? 'selected' : ''}>保研辅导</option><option value="competition" ${businessLine === 'competition' ? 'selected' : ''}>竞赛辅导</option></select></label>
+        <div class="tl-demand-field-grid tl-demand-publish-grid">
+          <label><span>业务线</span><select name="businessLine" onchange="document.getElementById('tl-demand-comp-row').style.display=this.value==='competition'?'block':'none'"><option value="postgrad" ${businessLine === 'postgrad' ? 'selected' : ''}>保研辅导</option><option value="competition" ${businessLine === 'competition' ? 'selected' : ''}>竞赛辅导</option><option value="research" ${businessLine === 'research' ? 'selected' : ''}>科研辅导</option></select></label>
           <label><span>学科分类</span><select name="discipline">${market.disciplines.map(x => `<option ${x === discipline ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select></label>
           <label id="tl-demand-comp-row" class="tl-demand-span-full" style="display:${businessLine === 'competition' ? 'block' : 'none'}"><span>关联竞赛赛事（选填）</span>
             <select name="competitionId">
@@ -141,16 +151,27 @@
           <label><span>本科专业（选填）</span><input name="major" maxlength="80" value="${escapeHtml(majorVal)}" placeholder="例如：计算机科学"></label>
           <label><span>期望开始时间（选填）</span><input type="date" name="expectedTime" value="${escapeHtml(expectedTime)}"></label>
         </div>
+        <div class="tl-demand-price-wrap">
+          <span class="tl-demand-field-label">理想价格区间（选填）</span>
+          <div class="tl-demand-price-grid">
+            <label class="tl-demand-price-input"><span aria-hidden="true">¥</span><input type="number" name="minPrice" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(existing?.minPrice ?? '')}" placeholder="最低价格（元）" aria-label="最低价格（元）"></label>
+            <span class="tl-demand-price-separator">—</span>
+            <label class="tl-demand-price-input"><span aria-hidden="true">¥</span><input type="number" name="maxPrice" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(existing?.maxPrice ?? '')}" placeholder="最高价格（元）" aria-label="最高价格（元）"></label>
+          </div>
+          <small class="tl-demand-error" id="tl-demand-price-error" aria-live="polite"></small>
+        </div>
         <label class="tl-demand-textarea-wrap"><span>具体需求说明（可编辑）</span><textarea name="description" rows="5" maxlength="800" minlength="10" required placeholder="例如：希望梳理两段课程项目并优化简历结构，或制定数学建模备赛计划，10—800 字。">${escapeHtml(description)}</textarea></label>
 
         <section class="tl-privacy-auth-box" data-privacy-auth-panel>
-          <h3>个人档案与定位摘要授权（默认全部不公开）</h3>
-          <p>生成需求草稿不代表同意公开个人档案。未勾选的字段不会发送给辅导者；简历原件与证明材料永远不会随公开需求发送。</p>
+          <label class="tl-demand-opt"><span>个人档案与定位摘要授权</span><input type="checkbox" name="profileConsent" role="switch" aria-controls="tl-demand-sharing" ${authSet.size?'checked':''} onchange="const fields=this.form.elements.sharing;fields.disabled=fields.hidden=!this.checked"></label>
+          <p>默认全部不公开。开启后仅展示下方勾选的字段，简历原件与证明材料不会随需求发送。</p>
+          <fieldset id="tl-demand-sharing" name="sharing" ${authSet.size?'':'hidden disabled'}>
           <label class="tl-privacy-check"><input type="checkbox" name="shareSchool" value="1" ${authSet.has('school') ? 'checked' : ''}><span><b>授权公开本科院校</b><small>预览：${escapeHtml(bg.school || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareGrade" value="1" ${authSet.has('grade') ? 'checked' : ''}><span><b>授权公开当前年级</b><small>预览：${escapeHtml(bg.grade || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareRank" value="1" ${authSet.has('rank') ? 'checked' : ''}><span><b>授权公开成绩排名</b><small>预览：${escapeHtml(bg.rank || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareTarget" value="1" ${authSet.has('target') ? 'checked' : ''}><span><b>授权公开意向院校与目标专业</b><small>预览：${escapeHtml([bg.targetSchool, bg.targetMajor].filter(Boolean).join(' · ') || '档案未填写')}</small></span></label>
           ${noticePreview ? `<label class="tl-privacy-check"><input type="checkbox" name="shareNotice" value="1" ${authSet.has('noticeSummary') ? 'checked' : ''}><span><b>授权附带本次 AI 定位摘要 / 引用通知</b><small>预览：${escapeHtml(noticePreview)}</small></span></label><input type="hidden" name="noticePreview" value="${escapeHtml(noticePreview)}">` : ''}
+          </fieldset>
         </section>
 
         <p class="v9-market-footnote">公开需求会自动隐藏手机号、证件号与邮箱，请勿在描述中填写姓名或其他隐私信息。</p>
@@ -175,7 +196,7 @@
     const categories = (item.categories || []).map(name => `<span class="tl-demand-tag">${escapeHtml(name)}</span>`).join('');
     const lineTag = item.businessLine === 'competition'
       ? `<span class="tl-badge-line is-comp">竞赛辅导${item.competitionId ? ' · ' + escapeHtml(compName(item.competitionId)) : ''}</span>`
-      : '<span class="tl-badge-line">保研辅导</span>';
+      : `<span class="tl-badge-line">${lineName(item.businessLine)}</span>`;
     const background = [item.school, item.major, item.grade].filter(Boolean).join(' · ');
     const target = [item.targetSchool, item.targetMajor].filter(Boolean).join(' · ');
     const providerName = item.acceptedBy?.mentorName || order?.providerName || '服务者';
@@ -216,6 +237,7 @@
         <span class="tl-demand-status is-${state}">${demandStateLabel(state)}</span>
       </div>
       <p class="tl-demand-owner-description">${escapeHtml(item.description || '暂无需求描述')}</p>
+      ${priceLabel(item) ? `<p class="tl-demand-owner-meta">理想价格　${priceLabel(item)}</p>` : ''}
       ${background ? `<p class="tl-demand-owner-meta"><span>⌂</span>${escapeHtml(background)}</p>` : ''}
       ${target ? `<p class="tl-demand-owner-meta"><span>◎</span>${escapeHtml(target)}</p>` : ''}
       ${statusPanel}
@@ -304,6 +326,19 @@
     }
     if (error) error.textContent = '';
     const data = new FormData(form);
+    const parsePrice = key => data.get(key) === '' ? null : Number(data.get(key));
+    const minPrice = parsePrice('minPrice'), maxPrice = parsePrice('maxPrice');
+    const priceError = form.querySelector('#tl-demand-price-error');
+    priceError.textContent = '';
+    if ([minPrice,maxPrice].some(v => v !== null && (!Number.isFinite(v) || v < 0))) {
+      priceError.textContent = '请填写非负价格。';
+      return;
+    }
+    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+      priceError.textContent = '最高价格不能低于最低价格。';
+      form.elements.maxPrice.focus();
+      return;
+    }
     const description = String(data.get('description') || '').trim();
     if (description.length < 10) { toast('请至少用 10 个字描述你的需求'); return; }
     const items = readDemands();
@@ -325,7 +360,8 @@
 
     const record = {
       id: current ? current.id : `sd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      businessLine: data.get('businessLine') === 'competition' ? 'competition' : 'postgrad',
+      businessLine: ['research','competition'].includes(data.get('businessLine')) ? data.get('businessLine') : 'postgrad',
+      minPrice, maxPrice, profileConsent: authorizedFields.length > 0,
       competitionId: data.get('businessLine') === 'competition' ? String(data.get('competitionId') || '').trim() : '',
       source: data.get('fromAiDraft') === '1' ? 'ai_draft' : (current?.source || 'manual'),
       authorizedFields,
@@ -425,7 +461,7 @@
     const items = ranked
       .filter(item => providerFilter === '全部' || (item.categories || []).includes(providerFilter))
       .filter(item => disciplineFilter === '全部' || item.discipline === disciplineFilter);
-    const filters = ['全部', ...CATEGORIES.map(item => item.name)];
+    const filters = ['全部', ...CATEGORIES.map(item => item.name), ...(current.some(item => item.categories.includes('科研竞赛规划（保研延伸）')) ? ['科研竞赛规划（保研延伸）'] : [])];
     let accepting = false, myMentorId = '';
     try {
       accepting = !!market.workbench().accepting;
@@ -446,7 +482,7 @@
       const primaryLabel = acceptedByMe ? '进入聊天' : existingChat ? '继续聊一聊' : '聊一聊';
       return `<article class="tl-demand-provider-card tl-demand-provider-card-v2" data-demand-id="${escapeHtml(item.id)}">
         <div class="tl-demand-provider-card-top">
-          <span class="tl-demand-anonymous"><span class="tl-demand-anonymous-icon">🎓</span>匿名学生 · ${item.businessLine === 'competition' ? '竞赛辅导' : '保研辅导'} · ${escapeHtml(item.discipline || '通用学科')}</span>
+          <span class="tl-demand-anonymous"><span class="tl-demand-anonymous-icon">🎓</span>匿名学生 · ${lineName(item.businessLine)} · ${escapeHtml(item.discipline || '通用学科')}</span>
           <time>${escapeHtml(formatDate(item.createdAt))}</time>
         </div>
         <div class="tl-demand-provider-card-main">
@@ -458,12 +494,15 @@
           <span class="tl-demand-provider-state ${state === 'open' && accepting ? (existingChat ? 'is-chatting' : 'is-ready') : state === 'completed' ? 'is-done' : 'is-muted'}">${status}</span>
         </div>
         <p class="tl-demand-provider-description">${escapeHtml(publicText(item.description).trim())}</p>
+        ${priceLabel(item) ? `<small class="tl-demand-budget">理想价格　${priceLabel(item)}</small>` : ''}
         ${item.matchMeta?.reasons?.length ? `<small class="tl-demand-match-reasons">${escapeHtml(item.matchMeta.reasons.join(' · '))}</small>` : ''}
-        <div class="tl-demand-provider-actions">
+        <div class="tl-demand-provider-actions${state === 'open' ? ' tl-demand-card-actions' : ''}">
           <button type="button" class="tl-demand-secondary" onclick="viewStudentDemand('${escapeHtml(item.id)}')">查看完整需求</button>
-          ${canChat
-            ? `<button type="button" class="tl-demand-primary" onclick="tlChatWithDemand('${escapeHtml(item.id)}')">${primaryLabel}</button>`
-            : `<button type="button" class="tl-demand-primary" disabled>${state === 'open' ? '已暂停接单' : status}</button>`}
+          ${state === 'open' ? `
+            <button type="button" class="tl-demand-chat" ${accepting?'':'disabled'} onclick="tlChatWithDemand('${escapeHtml(item.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg><span>${primaryLabel}</span></button>
+            <button type="button" class="tl-demand-primary" ${accepting?'':'disabled'} onclick="acceptStudentDemand('${escapeHtml(item.id)}')">接单</button>`
+            : canChat ? `<button type="button" class="tl-demand-primary" onclick="tlChatWithDemand('${escapeHtml(item.id)}')">${primaryLabel}</button>`
+            : `<button type="button" class="tl-demand-primary" disabled>${status}</button>`}
         </div>
       </article>`;
     };
@@ -476,7 +515,7 @@
         <label class="tl-demand-sort"><span>学科</span><select aria-label="需求学科筛选" onchange="setDemandDiscipline(this.value)">${['全部', ...market.disciplines].map(value => `<option value="${escapeHtml(value)}" ${value === disciplineFilter ? 'selected' : ''}>${escapeHtml(value)}</option>`).join('')}</select></label>
         <label class="tl-demand-sort"><span>排序</span><select aria-label="需求排序" onchange="setDemandSort(this.value)"><option value="recommended" ${sortMode === 'recommended' ? 'selected' : ''}>推荐排序</option><option value="latest" ${sortMode === 'latest' ? 'selected' : ''}>最新发布</option></select></label>
       </div>
-      <p class="tl-demand-provider-feedback" role="status">${rankLoading ? '正在整理需求…' : rankError || '先沟通了解诉求，确认服务范围与周期后再在聊天页或详情页接单。'}</p>
+      <p class="tl-demand-provider-feedback" role="status">${rankLoading ? '正在整理需求…' : rankError || '先沟通了解诉求，确认服务范围与周期后再接单。'}</p>
       ${items.length ? `<div class="tl-demand-provider-list">${items.map(card).join('')}</div>` : `<div class="tl-demand-empty"><h3>暂时没有匹配的需求</h3><p>试试切换服务方向或学科筛选，也可以稍后再来查看。</p></div>`}
       <p class="tl-demand-provider-privacy">需求列表仅展示匿名公开信息；沟通中请勿交换站外联系方式或私下交易。</p>
     </section>`;
@@ -529,8 +568,9 @@
     modal.innerHTML = `<section class="tl-demand-modal" role="dialog" aria-modal="true" aria-labelledby="tl-demand-modal-title">
       <button type="button" class="tl-demand-modal-close" aria-label="关闭" onclick="closeStudentDemandDetail()">×</button>
       <span class="tl-demand-eyebrow">ANONYMOUS STUDENT REQUEST</span><h2 id="tl-demand-modal-title">学生需求详情</h2>
-      <div class="tl-demand-tags"><span class="tl-badge-line ${item.businessLine === 'competition' ? 'is-comp' : ''}">${item.businessLine === 'competition' ? '竞赛辅导' : '保研辅导'}</span>${(item.categories || []).map(name => `<span class="tl-demand-tag">${escapeHtml(name)}</span>`).join('')}</div>
+      <div class="tl-demand-tags"><span class="tl-badge-line ${item.businessLine === 'competition' ? 'is-comp' : ''}">${lineName(item.businessLine)}</span>${(item.categories || []).map(name => `<span class="tl-demand-tag">${escapeHtml(name)}</span>`).join('')}</div>
       <dl class="tl-demand-detail-grid">
+        ${priceLabel(item) ? `<div><dt>理想价格</dt><dd>${priceLabel(item)}</dd></div>` : ''}
         ${item.competitionId ? `<div><dt>目标赛事</dt><dd>${escapeHtml(compName(item.competitionId))}</dd></div>` : ''}
         <div><dt>本科院校</dt><dd>${escapeHtml(publicText(item.school) || '未授权公开')}</dd></div>
         <div><dt>专业 / 年级</dt><dd>${escapeHtml(publicText([item.major, item.grade].filter(Boolean).join(' · ')) || '未授权公开')}</dd></div>
@@ -560,6 +600,11 @@
     const accepting = market.workbench().accepting;
     return `<div class="page tl-demand-page tl-published-demands tl-demand-provider-page">${tlPublicationTabs('demands')}${!accepting ? '<p class="tl-work-status">当前已暂停接单。<button type="button" onclick="go(\'#/workbench\')">前往工作台恢复 ›</button></p>' : ''}${dynamicProviderDemandSection()}</div>`;
   };
+
+  // The initial route may render before the demand module registers its pages.
+  window.addEventListener('DOMContentLoaded', () => {
+    if (['#/mentorDemands', '#/studentDemand', '#/studentDemandList'].includes(location.hash.split('?')[0])) render();
+  }, {once:true});
 
   function syncStudentDemandTab() {
     const key = (location.hash.replace(/^#\/?/, '') || 'choose').split('/')[0];

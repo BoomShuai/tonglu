@@ -640,7 +640,7 @@
     const canAcceptInChat=T.role==='mentor'&&dState==='open'&&!!window.TongluMarket?.workbench?.().accepting;
     const demandBar=dSnap?`<section class="v9-provider tl-chat-sku-bar tl-chat-demand-bar" data-chat-demand-id="${esc(c.demandId)}">
       <div class="tl-chat-demand-info">
-        <small>${esc(dStateText)} · ${dSnap.businessLine==='competition'?'竞赛辅导':'保研辅导'} · ${esc(dSnap.discipline||'通用学科')}</small>
+        <small>${esc(dStateText)} · ${dSnap.businessLine==='competition'?'竞赛辅导':dSnap.businessLine==='research'?'科研辅导':'保研辅导'} · ${esc(dSnap.discipline||'通用学科')}</small>
         <b>${esc(dSnap.title||'学生匿名需求')}</b>
         <p>${esc(dSnap.description||'')}</p>
       </div>

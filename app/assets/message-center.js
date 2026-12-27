@@ -88,6 +88,7 @@
     if (snap?.category === 'guidance' || snap?.category === 'research_ext') return { id: 'postgrad', label: '保研辅导', isComp: false };
     const dSnap = chat.demandSnapshot;
     if (dSnap) {
+      if (dSnap.businessLine === 'research') return { id: 'research', label: '科研辅导', isComp: false };
       if (dSnap.businessLine === 'competition') return { id: 'competition', label: '竞赛辅导', isComp: true };
       const cats = Array.isArray(dSnap.categories) ? dSnap.categories : [];
       if (cats.includes('简历润色')) return { id: 'resume', label: '简历润色', isComp: false };

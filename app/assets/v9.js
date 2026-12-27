@@ -146,29 +146,42 @@
   function pinnedCard(provider,label,isMarket){
     const avatarSrc=safeAvatarUrl(provider.avatarUrl);
     const pixelCls=avatarSrc&&avatarSrc.includes('assets/avatars/pixel-')?' class="tl-pixel-img"':'';
-    const verified=provider.verification?.status==='verified'||provider.verifications?.postgrad?.status==='verified'||provider.verifications?.identity?.status==='verified';
+    const verified=provider.verified===true||provider.verification?.status==='verified'||provider.verifications?.postgrad?.status==='verified'||provider.verifications?.identity?.status==='verified';
     const sub=provider.competitiveness||provider.brief||[provider.major,provider.specialty].filter(Boolean).join(' · ')||'同路平台服务者';
     const meta=[provider.teachingYears?'辅导 '+provider.teachingYears:'',provider.avgReplyTime||'',provider.minPrice!==null&&provider.minPrice!==undefined?'参考 ¥'+provider.minPrice+' 起':''].filter(Boolean).join(' · ');
     const openDetail=isMarket?`go('#/providerDetail/${encodeURIComponent(provider.id)}')`:`v9OpenProvider('${E(provider.id)}',true)`;
     const openChat=isMarket?`tlConsultProvider('${E(provider.id)}')`:`startTongluConsult('${E(provider.id)}')`;
     const accepting=isMarket?provider.accepting!==false:true;
-    return `<article class="v9-pinned">
-      <div class="v9-pin-head">
-        <span class="v9-pin-label">${E(label)}</span>
-        ${verified?'<span class="v9-pin-verified">✓ 平台已核验</span>':''}
-        ${isMarket?`<span class="v9-pin-status ${accepting?'is-open':'is-paused'}">${accepting?'可接单':'暂停接单'}</span>`:''}
-      </div>
-      <div class="v9-pinned-person">
-        <span class="v9-avatar"><span>${E((provider.name||'服').slice(0,1))}</span>${avatarSrc?`<img${pixelCls} src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>`:''}</span>
-        <div class="v9-pinned-copy">
-          <b>${E(provider.name)}</b>
-          <p>${E(sub)}</p>
-          ${meta?`<small class="v9-pinned-meta">${E(meta)}</small>`:''}
+    const id=E(provider.id);
+    const saved=Array.isArray(T.savedMentors)&&T.savedMentors.includes(provider.id);
+    const tags=isMarket ? [provider.businessLines?.includes('postgrad')?'保研辅导':provider.businessLines?.includes('competition')?'竞赛辅导':'专业辅导'] : (provider.tags||[]).slice(0,2);
+    const service=Array.isArray(provider.services)?provider.services[0]:null;
+    const price=Number(service?.price);
+    const priceText=Number.isFinite(price)&&price>0?`参考 ¥${price} 起`:'价格以服务方案为准';
+
+    return `<article class="v9-provider-card">
+      <div class="v9-provider-topline">
+        <span class="v9-provider-label">${E(label||'专业相关服务者')}</span>
+        <div class="v9-provider-tools">
+          ${isMarket?`<span class="v9-pin-status ${accepting?'is-open':'is-paused'}">${accepting?'可接单':'暂停接单'}</span>`:''}
+          ${verified?'<span class="v9-provider-verified">✓ 平台已核验</span>':''}
+          <button type="button" class="v9-provider-favorite${saved?' is-saved':''}" onclick="toggleMentorFavorite('${id}')" aria-pressed="${saved?'true':'false'}" aria-label="${saved?'取消收藏':'收藏'}${E(provider.name)}">
+            <span aria-hidden="true">${saved?'♥':'♡'}</span><span>${saved?'已收藏':'收藏'}</span>
+          </button>
         </div>
       </div>
-      <div class="v9-pinned-actions">
-        <button type="button" onclick="${openDetail}">查看主页</button>
-        <button type="button" ${accepting?'':'disabled'} onclick="${openChat}">${accepting?'发起咨询':'暂不接单'}</button>
+      <div class="v9-provider-main">
+        <span class="v9-avatar v9-provider-avatar"><span>${E((provider.name||'服').slice(0,1))}</span>${avatarSrc?`<img${pixelCls} src="${E(avatarSrc)}" alt="" loading="lazy" data-market-media>`:''}</span>
+        <div class="v9-provider-info">
+          <div class="v9-provider-name-row"><b>${E(provider.name)}</b>${tags.map(tag=>`<span class="v9-provider-tag">${E(tag)}</span>`).join('')}</div>
+          <p class="v9-provider-brief">${E(sub)}</p>
+          ${service?.name?`<p class="v9-provider-service">${E(service.name)}${service.desc?` · ${E(service.desc)}`:''}</p>`:''}
+          <p class="v9-provider-meta">${E(meta||priceText)}</p>
+        </div>
+      </div>
+      <div class="v9-provider-actions">
+        <button type="button" class="v9-provider-profile" onclick="${openDetail}">查看主页</button>
+        <button type="button" class="v9-provider-consult" ${accepting?'':'disabled'} onclick="${openChat}">${accepting?'发起咨询':'暂不接单'}</button>
       </div>
     </article>`;
   }
@@ -178,35 +191,42 @@
     const available=[...new Set(D.admissions.filter(r=>r.programId===id).map(r=>String(r.year)))].sort().reverse();
     const year=rosterYear||available[0]||years[0];
     const partition=C.partitionAdmissions(D.admissions,D.providerAdmissions||[],M.providers,id,year);
+    const matchedProviders=[...new Map(partition.pins.map(x=>x.provider).filter(Boolean).map(provider=>[provider.id,provider])).values()];
     const officialRows=[...partition.pins.map(x=>({...x.record,pinned:true,provider:x.provider})),...partition.others];
     const schoolSources=news().filter(n=>n.school===school.name&&n.category==='名单公示'&&/拟录取.*名单|录取名单/.test(n.title)&&!/问题|统计|调档/.test(n.title));
     const pinIds=new Set(partition.pins.map(x=>x.provider.id));
     const {matched,fallback}=matchMajorProviders(school,college,programme,pinIds);
     const directCards=[
-      ...partition.pins.map(({provider})=>pinnedCard(provider,'平台入驻辅导员 · 置顶',false)),
+      ...matchedProviders.map(provider=>pinnedCard(provider,'平台入驻辅导员 · 置顶',false)),
       ...matched.map(({provider,matchLabel})=>pinnedCard(provider,matchLabel,true)),
       ...fallback.map(({provider,matchLabel})=>pinnedCard(provider,matchLabel,true))
     ];
     const providerNote=partition.pins.length
       ?'已优先置顶本专业已核验授权的平台辅导员，并展示相关学科方向的可咨询服务者。'
       :matched.length
-        ?`已按「${programme.name}」所属学科方向直接匹配平台可咨询服务者（仅按学科方向匹配，不代表本专业录取关联）。`
+        ?`按学科方向推荐，不代表该专业录取经历。`
         :'暂未有该细分专业直属服务者入驻，以下展示可提供通用申请规划的服务者，也可直接发布需求等待匹配。';
-    return schoolTabs('library')+`<div class="page v9-page"><button class="v9-back-link" onclick="v9OpenUniversity('${school.id}')">‹ ${E(school.name)}</button><p class="v9-eyebrow">${E(college.name)}</p><div class="v9-heading"><h1>${E(programme.name)}</h1><span>${E(programme.code)}</span></div>
-      <section class="v9-major-providers" aria-label="匹配服务者">
-        <div class="v9-subheading"><h2>匹配服务者（${directCards.length}）</h2><button type="button" onclick="go('#/providers')">逛同路集市 ›</button></div>
+    const roster=`<section class="v9-roster-card">
+      <div class="v9-roster-heading"><div><span class="v9-roster-icon">▤</span><h2>往年录取公示参考</h2><span class="v9-roster-count">${E(year)} 级 · ${officialRows.length} 条</span></div><span class="v9-roster-note">${officialRows.length?'官方公示整理':''}</span></div>
+      <div class="v9-roster-toolbar"><label for="v9-roster-year">选择公示年份</label><select id="v9-roster-year" aria-label="录取年份" onchange="v9RosterYear(this.value)">${[...new Set([...years,...available])].sort().reverse().map(y=>`<option${y===year?' selected':''}>${y}</option>`).join('')}</select></div>
+      ${officialRows.length?`<div class="v9-roster-table"><div class="v9-roster-row v9-roster-head"><span>姓名（脱敏）</span><span>类型</span><span>状态</span></div>${officialRows.map(r=>`<div class="v9-roster-row${r.pinned?' is-pinned':''}"><span>${E(r.name)}${r.pinned?' · 平台辅导员':''}</span><span>${E(r.degree)}</span><span>${E(r.status)}</span></div>`).join('')}</div>
+      <div class="v9-source-link">${link(officialRows[0].sourceUrl,'查看该专业公示原表')}</div>`:
+        `<div class="v9-empty"><b>${E(year)} 年暂未收录名单</b><p>暂无可展示的个人记录，先查看学校官方公示。</p></div>${schoolSources.map(n=>`<div class="v9-official-link">${link(n.url,n.title)}</div>`).join('')}`}
+    </section>`;
+    return schoolTabs('library')+`<div class="page v9-page v9-major-page">
+      <button class="v9-back-link" onclick="v9OpenUniversity('${school.id}')">‹ ${E(school.name)}</button>
+      <div class="v9-major-intro">
+        <p class="v9-eyebrow">${E(college.name)}</p>
+        <div class="v9-heading v9-major-heading"><h1>${E(programme.name)}</h1><span>${E(programme.code)}</span></div>
+      </div>
+      <section class="v9-matched-section">
+        <div class="v9-matched-heading"><div><span class="v9-matched-icon">◎</span><h2>匹配服务者</h2><span class="v9-matched-count">(${directCards.length})</span></div><button type="button" onclick="go('#/providers')">逛同路集市 ›</button></div>
         <p class="v9-major-provider-note">${E(providerNote)}</p>
         ${directCards.length?directCards.join(''):`<div class="v9-empty"><b>当前暂无该方向入驻服务者</b><p>平台坚持真实供给，不虚构服务者。你可以前往同路集市筛选或发布你的专属需求。</p><button type="button" onclick="go('#/providers')">去同路集市看看 ›</button></div>`}
       </section>
-      <details class="v9-roster-details">
-        <summary><span>往年录取公示参考（${E(year)} 级${officialRows.length?' · '+officialRows.length+' 条':' · 暂未收录'}）</span><small>展开查看</small></summary>
-        <div class="v9-roster-body">
-          <div class="v9-subheading" style="margin-top:8px"><h3>选择公示年份</h3><select aria-label="录取年份" onchange="v9RosterYear(this.value)">${[...new Set([...years,...available])].sort().reverse().map(y=>`<option${y===year?' selected':''}>${y}</option>`).join('')}</select></div>
-          ${officialRows.length?`<div class="v9-roster-caption">${E(year)} 级 · 官方拟录取公示 · 已整理 ${officialRows.length} 条</div><div class="v9-roster-table"><div class="v9-roster-row v9-roster-head"><span>姓名（脱敏）</span><span>类型</span><span>状态</span></div>${officialRows.map(r=>`<div class="v9-roster-row${r.pinned?' is-pinned':''}"><span>${E(r.name)}${r.pinned?' · 平台辅导员':''}</span><span>${E(r.degree)}</span><span>${E(r.status)}</span></div>`).join('')}</div><div class="v9-source-link">${link(officialRows[0].sourceUrl,'查看该专业公示原表')}</div>`:
-            `<div class="v9-empty"><b>${E(year)} 年暂未收录名单</b><p>暂无可展示的个人记录，先查看学校官方公示。</p></div>${schoolSources.map(n=>`<div class="v9-official-link">${link(n.url,n.title)}</div>`).join('')}`}
-        </div>
-      </details>
-      <div class="v9-source-link">${link(programme.sourceUrl,'专业资料来源')}</div></div>`;
+      ${roster}
+      <div class="v9-source-link">${link(programme.sourceUrl,'专业资料来源')}</div>
+    </div>`;
   }
   PAGES.school=function(){
     const p=parts(),mode=p[1]||S.schoolView||'notices';

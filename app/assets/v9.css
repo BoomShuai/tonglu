@@ -194,3 +194,82 @@ nav.v9-section-tabs button{min-width:0;width:100%;text-align:center;font-size:13
 .v9-exp-detail b{font-size:11px;color:#60458e}.v9-exp-detail p{font-size:11px;line-height:1.7;color:#5e5867;margin:6px 0}.v9-exp-detail small{display:block;font-size:9px;line-height:1.6;color:#9991a2}.v9-exp-detail a{display:inline-block;margin-top:7px;font-size:10px}
 @media(min-width:640px){.v9-exp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.v9-experience-page{max-width:980px;margin:0 auto}}
 @media(max-width:360px){nav.v9-section-tabs button{font-size:12px}.v9-exp-grid{gap:8px}.v9-exp-copy{padding:8px}.v9-exp-copy b{font-size:11px}}
+
+/* UI 2.0 · 院校专业详情与匹配服务者 */
+.v9-major-page { padding-top: 14px; }
+.v9-major-intro { padding: 3px 2px 8px; }
+.v9-major-intro .v9-eyebrow { margin: 8px 0 5px; color: #8d8299; font-size: 12px; font-weight: 600; }
+.v9-major-heading { align-items: flex-end; margin: 0 0 18px; }
+.v9-major-heading h1 { color: #211d2b; font-size: 25px; letter-spacing: -.6px; }
+.v9-major-heading > span { flex: 0 0 auto; padding: 5px 9px; border-radius: 10px; background: #f1eafa; color: #9179ae; font-size: 11px; font-weight: 650; }
+.v9-matched-section { margin: 8px 0 22px; }
+.v9-matched-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 12px; }
+.v9-matched-heading > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.v9-matched-heading h2 { margin: 0; color: #292435; font-size: 16px; font-weight: 750; }
+.v9-matched-count { color: #81748f; font-size: 14px; font-weight: 700; }
+.v9-matched-icon { display: inline-grid; width: 25px; height: 25px; place-items: center; border-radius: 8px; background: #f0eafa; color: #7654b4; font-size: 18px; }
+.v9-matched-heading > button { flex: 0 0 auto; border: 0; background: transparent; color: #7952c0; font-size: 11px; font-weight: 650; }
+.v9-provider-card { margin: 0 0 12px; padding: 14px; border: 1px solid #eee9f5; border-radius: 18px; background: #fff; box-shadow: 0 7px 22px rgba(54, 39, 77, .055); }
+.v9-provider-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 25px; }
+.v9-provider-label,.v9-provider-verified { display: inline-flex; align-items: center; min-height: 23px; padding: 4px 9px; border-radius: 999px; background: #f4effb; color: #7652b8; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.v9-provider-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.v9-provider-verified { background: #eaf8f0; color: #24935b; }
+.v9-provider-favorite { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 27px; padding: 3px 9px; border: 1px solid #eee7f6; border-radius: 999px; background: #faf8fd; color: #7652b8; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.v9-provider-favorite span:first-child { font-size: 16px; line-height: 1; }
+.v9-provider-favorite.is-saved { border-color: #e5d5f7; background: #f1e8fc; color: #7543c5; }
+.v9-provider-main { display: flex; align-items: flex-start; gap: 11px; margin: 13px 0 14px; }
+.v9-provider-avatar { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border-radius: 15px; background: linear-gradient(145deg,#f4effb,#e9e1f6); color: #7955b7; font-size: 20px; font-weight: 750; }
+.v9-provider-info { flex: 1; min-width: 0; }
+.v9-provider-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.v9-provider-name-row > b { color: #2d2937; font-size: 14px; font-weight: 750; }
+.v9-provider-tag { display: inline-flex; padding: 3px 7px; border-radius: 999px; background: #f2ecfa; color: #805db6; font-size: 9px; font-weight: 650; }
+.v9-provider-brief { margin: 6px 0 3px; color: #696273; font-size: 11px; line-height: 1.6; }
+.v9-provider-service { margin: 3px 0; color: #8a8194; font-size: 10px; line-height: 1.55; }
+.v9-provider-meta { margin: 5px 0 0; color: #8d819a; font-size: 10px; font-weight: 600; }
+.v9-provider-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.v9-provider-actions button { min-height: 42px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.v9-provider-profile { border: 1px solid #e4ddea; background: #fff; color: #40384b; }
+.v9-provider-consult { border: 1px solid #7041cf; background: linear-gradient(100deg,#7443d7,#5c2cc4); color: #fff; box-shadow: 0 5px 12px rgba(103,58,194,.16); }
+.v9-provider-empty { padding: 17px 14px; border: 1px dashed #ddd2ea; border-radius: 14px; background: #fbf9fd; color: #8d8299; font-size: 11px; line-height: 1.7; }
+.v9-roster-card { margin: 18px 0 12px; padding: 15px 13px; border: 1px solid #eee9f4; border-radius: 18px; background: #fff; box-shadow: 0 6px 20px rgba(54,39,77,.045); }
+.v9-roster-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.v9-roster-heading > div { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
+.v9-roster-heading h2 { margin: 0; color: #302a3a; font-size: 14px; font-weight: 750; }
+.v9-roster-icon { color: #967bb6; font-size: 16px; }
+.v9-roster-count { color: #9689a2; font-size: 10px; }
+.v9-roster-note { color: #9b8caf; font-size: 9px; white-space: nowrap; }
+.v9-roster-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 12px; }
+.v9-roster-toolbar label { color: #5f5869; font-size: 11px; font-weight: 650; }
+.v9-roster-toolbar select { min-width: 86px; min-height: 34px; padding: 0 10px; border: 1px solid #e8e2ee; border-radius: 10px; background: #faf9fc; color: #4f465c; font-size: 11px; }
+.v9-roster-card .v9-roster-caption { margin: 0 0 10px; }
+.v9-roster-card .v9-roster-table { border-color: #eee8f4; border-radius: 13px; }
+.v9-roster-card .v9-roster-row { padding: 12px 10px; font-size: 10px; }
+.v9-roster-card .v9-roster-row.v9-roster-head { background: #f7f1fc; color: #9682ad; font-weight: 650; }
+.v9-roster-card .v9-source-link { margin-top: 10px; font-size: 11px; font-weight: 650; }
+.v9-major-page > .v9-source-link { margin: 8px 2px 2px; font-size: 10px; }
+@media (max-width: 560px) {
+  .v9-major-heading h1 { font-size: 23px; }
+  .v9-provider-card { padding: 12px; border-radius: 16px; }
+  .v9-provider-topline { align-items: flex-start; }
+  .v9-provider-label { max-width: 54%; overflow: hidden; text-overflow: ellipsis; }
+  .v9-provider-tools { gap: 4px; }
+  .v9-provider-verified { font-size: 9px; padding: 4px 6px; }
+  .v9-provider-favorite { padding: 3px 7px; font-size: 10px; }
+  .v9-provider-main { gap: 9px; }
+  .v9-provider-avatar { width: 44px; height: 44px; flex-basis: 44px; border-radius: 13px; }
+  .v9-provider-actions button { min-height: 40px; }
+  .v9-roster-card { padding: 13px 11px; }
+}
+.v9-major-page .v9-provider-topline,.v9-major-page .v9-provider-tools {flex-wrap:wrap}
+.v9-major-page .v9-provider-topline {align-items:center;gap:4px}
+.v9-major-page .v9-provider-tools {margin-left:auto}
+.v9-major-page .v9-provider-label {max-width:100%;white-space:normal}
+#app .v9-major-page .v9-back-link {margin-bottom:2px;font-size:14px;font-weight:650;color:var(--brand,#7344bd)}
+#app .v9-major-page .v9-provider-actions button {border-radius:24px!important;font-weight:650}
+#app .v9-major-page .v9-provider-actions .v9-provider-consult {background:linear-gradient(100deg,#7443d7,#5c2cc4)!important;color:#fff!important}
+#app .v9-major-page .v9-provider-actions .v9-provider-profile {border:1px solid var(--hig-border,#dedbe4)!important;background:var(--card,#fff)!important}
+.v9-major-page .v9-provider-consult:disabled {opacity:.52}
+.v9-major-page .v9-provider-avatar {position:relative;overflow:hidden}
+.v9-major-page .v9-provider-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html[data-theme="dark"] .v9-major-page :is(.v9-provider-card,.v9-roster-card,.v9-provider-profile,.v9-roster-toolbar select) {background:var(--card,#251f32);border-color:#ffffff20;color:var(--ink,#eee)}
+html[data-theme="dark"] .v9-major-page :is(.v9-major-heading h1,.v9-provider-name-row b,.v9-matched-heading h2,.v9-roster-heading h2,.v9-roster-toolbar label,.v9-provider-brief,.v9-provider-meta,.v9-provider-service,.v9-eyebrow) {color:var(--ink,#eee)}
