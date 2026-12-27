@@ -32,8 +32,31 @@
   const noticeOrder=(a,b)=>(Number(sourceUnavailable(a))-Number(sourceUnavailable(b)))||((a.days??Infinity)-(b.days??Infinity))||(noticeYear(b)-noticeYear(a))||String(b.publishedAt||b.deadline||'').localeCompare(String(a.publishedAt||a.deadline||''));
   function newsCard(n){
     const s=schoolByName(n.school);
-    const date=n.publishedText||n.publishedAt||(n.informationYears?.length?n.informationYears.join(' / ')+' 年度':'发布日期未标注');
-    return `<article class="v9-news"><button class="v9-news-open" onclick="v9OpenNotice('${E(n.id)}')"><div class="v9-news-meta">${categoryBadge(n)}<time>${E(date)}</time></div><h2>${E(n.title)}</h2><div class="v10-school-line"><span class="v10-school-dot">${E(n.school.slice(0,1))}</span><span>${E(n.school)}</span><small>${E(schoolMeta(s))}</small></div><div class="v9-news-foot"><span>${n.deadline?'截止 '+E(n.deadlineText):E(n.college||(n.sourceRecords?.length?'深研派开源收录':'研究生招生'))}</span><span class="${n.status==='已截止'?'closed':'notice-status'}">${!n.url?'暂无原文链接':sourceUnavailable(n)?'原站暂不可用':E(n.status||'')}</span></div></button><button class="v9-notice-save" onclick="toggleSchoolFavorite('${E(n.id)}')" aria-label="${isSchoolSaved(n.id)?'取消收藏通知':'收藏通知'}">${isSchoolSaved(n.id)?'♥':'♡'}</button></article>`;
+    const year=noticeYear(n);
+    const yearLabel=year?`${year} 年度`:'年度未标注';
+    const deadlineLabel=n.deadline?(n.deadlineText||n.deadline):'';
+    const saved=isSchoolSaved(n.id);
+    const secondary=deadlineLabel?`截止 ${deadlineLabel}`:(n.college||(n.sourceRecords?.length?'深研派开源收录':'研究生招生'));
+    const statusText=String(n.status||'');
+    return `<article class="v9-news">
+      <button type="button" class="v9-news-open" onclick="v9OpenNotice('${E(n.id)}')" aria-label="查看通知：${E(n.title)}">
+        <div class="v9-news-meta">
+          ${categoryBadge(n)}
+          <time>${E(yearLabel)}</time>
+        </div>
+        <h2>${E(n.title)}</h2>
+        <div class="v10-school-line">
+          <span class="v10-school-dot">${E(String(n.school||'院').slice(0,1))}</span>
+          <span>${E(n.school||'院校信息待补充')}</span>
+          <small>${E(schoolMeta(s))}</small>
+        </div>
+        <div class="v9-news-foot">
+          <span>${E(secondary)}</span>
+          <span class="${n.status==='已截止'?'closed':'notice-status'}">${E(statusText)}</span>
+        </div>
+      </button>
+      <button type="button" class="v9-notice-save${saved?' is-saved':''}" onclick="toggleSchoolFavorite('${E(n.id)}')" aria-label="${saved?'取消收藏通知':'收藏通知'}" aria-pressed="${saved?'true':'false'}" title="${saved?'已收藏':'收藏通知'}">${saved?'♥':'♡'}</button>
+    </article>`;
   }
   function noticesPage(){
     const f=filters.news,key=JSON.stringify(f);
