@@ -660,7 +660,8 @@
       const incoming=T.role==='mentor'?(e.who!=='mentor'):(e.who==='mentor'||e.from==='mentor');
       const avatar=T.role==='mentor'?'学':name.slice(0,1);
       const displayText=e.hiddenByAdmin?'[该消息因违反平台交易安全规范已被隐藏，如有误判可提交申诉复核]':e.text;
-      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+renderAvatarHtml(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+esc(displayText)+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
+      const body=window.TongluChatFiles?.attachmentCard(e)||esc(displayText);
+      return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+body+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+renderAvatarHtml(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+body+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
     }).join('');
     const actions=T.role==='mentor'?'':'<div class="v8-chat-actions"><button type="button" onclick="tlV8Appointment()">查看服务详情</button><button type="button" onclick="tlV8Remind()">提醒回复</button></div>';
     const placeholder=T.role==='mentor'?'回复学生消息…':'发送消息…';
@@ -669,7 +670,8 @@
       demandBar+
       actions+
       '<div class="v8-chat-log">'+(entries||'<div class="v8-chat-empty">可以记录你希望了解的问题，也可以点击上方查看服务详情。消息保存在此设备，暂不支持跨设备发送。</div>')+'</div>'+
-      '<form class="v8-chat-compose" onsubmit="tlV8SendMessage(event)"><textarea name="message" rows="1" maxlength="500" placeholder="'+placeholder+'" aria-label="发送消息" oninput="this.style.height=&quot;auto&quot;;this.style.height=Math.min(this.scrollHeight,110)+&quot;px&quot;" required></textarea><button type="submit" aria-label="发送">↑</button></form></div>';
+      (window.TongluChatFiles?.sheetMarkup()||'')+
+      '<form class="v8-chat-compose" onsubmit="tlV8SendMessage(event)">'+(window.TongluChatFiles?.plusButtonMarkup()||'')+'<textarea name="message" rows="1" maxlength="500" placeholder="'+placeholder+'" aria-label="发送消息" oninput="this.style.height=&quot;auto&quot;;this.style.height=Math.min(this.scrollHeight,110)+&quot;px&quot;" required></textarea><button type="submit" aria-label="发送">↑</button></form></div>';
   };
 
   const oldActionbar=actionbar;

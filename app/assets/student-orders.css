@@ -1,0 +1,196 @@
+/* 同路 · 学生端订单管理页样式 */
+.tl-student-orders-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 19px 16px 28px;
+  background: #f7f7fc;
+}
+.tl-student-orders-lead {
+  margin: 5px 0 27px;
+  color: #696372;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.tl-student-orders-section > h2 {
+  margin: 0 0 15px;
+  color: #393344;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+.tl-student-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tl-student-order-card {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 17px 17px 16px;
+  border: 1px solid rgba(255, 255, 255, .92);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(47, 35, 65, .045);
+}
+.tl-student-order-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+.tl-student-order-meta > span {
+  overflow: hidden;
+  color: #77717e;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-student-order-status {
+  flex: none;
+  color: #8054bb;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.tl-student-order-status.is-completed { color: #8054bb; }
+.tl-student-order-status.is-disputed { color: #bd7a35; }
+.tl-student-order-status.is-refunded { color: #89838f; }
+.tl-student-order-card > h3 {
+  margin: 0 0 8px;
+  color: #30243c;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.tl-student-order-subtitle {
+  margin: 0 0 8px;
+  color: #29252e;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.tl-student-order-price {
+  display: block;
+  margin: 0;
+  color: #17151b;
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+.tl-student-order-divider {
+  height: 1px;
+  margin: 14px 0 12px;
+  background: #efedf2;
+}
+.tl-student-order-note {
+  margin: 0 0 14px;
+  color: #79737e;
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.tl-student-order-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.tl-student-order-actions button {
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-student-order-view {
+  background: #f5f5f6;
+  color: #28252c;
+  border-color: #f0eff1 !important;
+}
+.tl-student-order-report {
+  background: #fff0f1;
+  color: #a92b32;
+  border-color: #ffe1e3 !important;
+}
+.tl-student-order-confirm {
+  background: linear-gradient(115deg, #7545c6, #8652d0);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(109, 61, 190, .13);
+}
+.tl-student-order-actions:has(.tl-student-order-report):has(.tl-student-order-confirm) {
+  grid-template-columns: .95fr 1.5fr 1fr;
+}
+.tl-student-order-actions:has(.tl-student-order-report):not(:has(.tl-student-order-confirm)) {
+  grid-template-columns: 1fr 1.5fr;
+}
+.tl-student-order-actions:not(:has(.tl-student-order-report)) {
+  display: flex;
+  justify-content: flex-end;
+}
+.tl-student-order-actions:not(:has(.tl-student-order-report)) .tl-student-order-view {
+  min-width: 132px;
+}
+.tl-student-orders-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 24px 18px;
+  border: 1px solid #eeeaf4;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+}
+.tl-student-orders-empty-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 17px;
+  background: #f0eafa;
+  color: #7043bf;
+  font-size: 28px;
+}
+.tl-student-orders-empty b { color: #40364d; font-size: 15px; }
+.tl-student-orders-empty p {
+  margin: 0;
+  color: #918999;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.tl-student-orders-empty button {
+  margin-top: 4px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #7041bf;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+}
+@media (max-width: 370px) {
+  .tl-student-orders-page { padding-right: 13px; padding-left: 13px; }
+  .tl-student-order-card { padding-right: 13px; padding-left: 13px; }
+  .tl-student-order-actions:has(.tl-student-order-report):has(.tl-student-order-confirm) {
+    grid-template-columns: .9fr 1.45fr 1fr;
+    gap: 6px;
+  }
+  .tl-student-order-actions button { padding-right: 5px; padding-left: 5px; font-size: 11.5px; }
+}
+
+.tl-student-orders-section + .tl-student-orders-section { margin-top: 26px; }
+.tl-student-orders-page .tl-student-orders-empty { min-height: 110px; }
+.tl-student-orders-page .tl-student-order-actions.is-demand { flex-wrap: wrap; }
+.tl-student-orders-page .tl-student-order-actions.is-demand button { min-width: auto; padding-inline: 10px; }
+.tl-student-order-subtitle { overflow-wrap: anywhere; }
