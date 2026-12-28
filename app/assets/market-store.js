@@ -98,24 +98,33 @@
 
   // 一套账号、双资质注册：按所选保研/竞赛资质动态校验；重复更新或新增第二类资质绝不创建重复账号（T04）。
   function registerProfile(value) {
+    const onboarding = value.onboardingV21?.version === 2;
+    if (onboarding) {
+      const rules = window.TongluProviderOnboardingRules;
+      if (!rules) throw new Error('暂时无法校验入驻资料，请刷新后重试');
+      // 首次注册只接受已校验的方向资料，不沿用外部传入的核验状态。
+      value = rules.project(value.onboardingV21, { ...value, onboardingV21: undefined, reviewByDirection: undefined });
+    }
     const quals = normalizeQualifications(value);
     const hasPostgrad = quals.includes('postgrad');
-    const hasCompetition = quals.includes('competition');
-    const hasName = !!String(value.name || '').trim();
-    const hasService = !!(value.capabilities?.length || String(value.services || '').trim());
-    if (!hasName || !hasService) {
-      throw new Error('请先填写姓名/称呼并选择至少一项辅导能力');
-    }
-    if (hasPostgrad) {
-      if (!String(value.school || '').trim() || !String(value.major || '').trim() || !value.educationProof?.name) {
-        throw new Error('开通保研辅导需要填写本科院校、专业并上传学历证明');
+    if (!onboarding) {
+      const hasCompetition = quals.includes('competition');
+      const hasName = !!String(value.name || '').trim();
+      const hasService = !!(value.capabilities?.length || String(value.services || '').trim());
+      if (!hasName || !hasService) {
+        throw new Error('请先填写姓名/称呼并选择至少一项辅导能力');
       }
-    }
-    if (hasCompetition) {
-      const hasCompTarget = (Array.isArray(value.competitionIds) && value.competitionIds.length > 0) || !!String(value.competitionTracks || '').trim();
-      const hasAnyProof = !!(value.educationProof?.name || value.identityProof?.name || value.personalAwardsProof?.name || (Array.isArray(value.certFiles) && value.certFiles.length > 0));
-      if (!hasCompTarget) throw new Error('开通竞赛辅导需要选择至少一项可指导赛事或填写擅长赛道');
-      if (!hasPostgrad && !hasAnyProof) throw new Error('开通竞赛辅导需要上传身份核验材料或本人获奖证明（学校和专业可不对外公开）');
+      if (hasPostgrad) {
+        if (!String(value.school || '').trim() || !String(value.major || '').trim() || !value.educationProof?.name) {
+          throw new Error('开通保研辅导需要填写本科院校、专业并上传学历证明');
+        }
+      }
+      if (hasCompetition) {
+        const hasCompTarget = (Array.isArray(value.competitionIds) && value.competitionIds.length > 0) || !!String(value.competitionTracks || '').trim();
+        const hasAnyProof = !!(value.educationProof?.name || value.identityProof?.name || value.personalAwardsProof?.name || (Array.isArray(value.certFiles) && value.certFiles.length > 0));
+        if (!hasCompTarget) throw new Error('开通竞赛辅导需要选择至少一项可指导赛事或填写擅长赛道');
+        if (!hasPostgrad && !hasAnyProof) throw new Error('开通竞赛辅导需要上传身份核验材料或本人获奖证明（学校和专业可不对外公开）');
+      }
     }
     const accounts = list(KEYS.accounts), mentorId = read(KEYS.profileIdentity, null);
     let row = accounts.find(x => x.mentorId === mentorId);
@@ -124,7 +133,7 @@
       row = { account: nextId, mentorId: nextId, authType: 'profile', profile: {} };
       accounts.push(row);
     }
-    const existingVerifications = row.profile?.verifications || value.verifications;
+    const existingVerifications = onboarding ? value.verifications : (row.profile?.verifications || value.verifications);
     row.profile = {
       ...row.profile,
       ...value,
@@ -457,7 +466,9 @@
       result.push({
         id: providerId,
         name: p.name || first?.providerName || '服务者',
-        providerType: businessLines.includes('competition') && !businessLines.includes('postgrad') ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 36) : (first?.providerType || '保研辅导规划师')),
+        providerType: p.onboardingV21?.version === 2 && p.selectedDirections?.includes('exam') && !p.selectedDirections.includes('bao')
+          ? (p.selectedDirections.includes('comp') ? '考研复试与竞赛指导' : '考研复试指导')
+          : businessLines.includes('competition') && !businessLines.includes('postgrad') ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 36) : (first?.providerType || '保研辅导规划师')),
         avatarUrl: typeof p.avatarUrl === 'string' && p.avatarUrl.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.avatarUrl) || /^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(p.avatarUrl) || /^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(p.avatarUrl)) ? p.avatarUrl : '',
         competitiveness: typeof p.competitiveness === 'string' ? p.competitiveness.trim().slice(0, 80) : '',
         avgReplyTime: typeof p.avgReplyTime === 'string' ? p.avgReplyTime.trim().slice(0, 30) : '',
@@ -472,7 +483,7 @@
         competitionIds,
         competitionTracks: p.competitionTracks || '',
         personalAwards: p.personalAwards || p.certificates || '',
-        studentAwardCases: p.studentAwardCases || p.cases || '',
+        studentAwardCases: p.studentAwardCases || (p.onboardingV21?.version === 2 ? '' : p.cases || ''),
         projectShowcase: p.projectShowcase || p.achievements || '',
         achievements: typeof p.achievements === 'string' && p.achievements.trim() ? p.achievements : (p.projectShowcase || ''),
         brief,
