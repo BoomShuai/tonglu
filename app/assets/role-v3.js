@@ -36,14 +36,14 @@
   function persistBG(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(studentBG));return true;}catch(e){toast('资料暂时无法保存，请检查设备存储空间后重试');return false;}}
   function persistPlans(){try{localStorage.setItem(TASK_KEY,JSON.stringify(planTasks));return true;}catch(e){toast('进度暂时无法保存，请检查设备存储空间后重试');return false;}}
   function detectGrade(text){const x=String(text).match(/(?:大|本科)\s*([一二三四五12345])/);if(!x)return '';return {1:'大一',2:'大二',3:'大三',4:'大四',5:'大五','一':'大一','二':'大二','三':'大三','四':'大四','五':'大五'}[x[1]]||'';}
-  function detectGoals(text){const goals=[];const v=String(text);if(/保研|推免|夏令营|预推免|申请院校|升学/.test(v))goals.push('保研');if(/竞赛|比赛|数学建模|建模|挑战杯|大创|互联网\+|蓝桥杯/.test(v))goals.push('竞赛');if(/科研|研究|课题|论文|实验室/.test(v))goals.push('科研');if(/学习|英语|四六级|绩点|课程/.test(v))goals.push('学业');return goals;}
+  function detectGoals(text){const goals=[];const v=String(text);if(/保研|推免|夏令营|预推免/.test(v)||(!/考研|复试|调剂/.test(v)&&/申请院校|升学/.test(v)))goals.push('保研');if(/考研|复试|调剂/.test(v))goals.push('考研');if(/竞赛|比赛|数学建模|建模|挑战杯|大创|互联网\+|蓝桥杯/.test(v))goals.push('竞赛');if(/科研|研究|课题|论文|实验室/.test(v))goals.push('科研');if(/学习|英语|四六级|绩点|课程/.test(v))goals.push('学业');return goals;}
   function hasBackground(text){
     const t=String(text||'').trim();
     if(t.length<6)return false;
     if(detectGrade(t))return true;
-    return /大学|学院|高校|本科|专科|专业|学校|绩点|排名|成绩|科研|竞赛|大创|论文|实验室|实习|项目|保研|推免|夏令营|GPA/i.test(t);
+    return /大学|学院|高校|本科|专科|专业|学校|绩点|排名|成绩|科研|竞赛|大创|论文|实验室|实习|项目|保研|推免|夏令营|考研|复试|GPA/i.test(t);
   }
-  function profileReady(){return !!studentBG.confirmed && !!studentBG.grade && studentBG.goals.length>0 && hasBackground(studentBG.raw);}
+  function profileReady(){return !!studentBG.confirmed && !!studentBG.grade && studentBG.goals.length>0 && (!!studentBG.studentProfileV22||hasBackground(studentBG.raw));}
   /* 从自由描述里回读已识别的字段，用于对话里的即时反馈。 */
   const LEAD=/^(?:我(?:是|在|读|来自)|就读于|毕业于|本科(?:就读于|院校|学校)?|目前|现在|在)\s*/;
   function bgChips(){
@@ -81,6 +81,24 @@
   }
   function bgGaps(){
     const raw=String(studentBG.raw||'');const out=[];
+    const selected=studentBG.studentProfileActiveV22?.goals||[];
+    if(selected.includes('暂不明确'))return [['探索方向','先了解不同发展方向，再按兴趣补充个人目标']];
+    if(selected.includes('考研初试准备'))out.push(['初试准备','核对考试大纲和备考科目，按周安排复习与自测']);
+    if(selected.includes('考研调剂'))out.push(['调剂意向','整理可接受的院校、专业与地区，核对官方调剂通知']);
+    if(selected.includes('科研提升'))out.push(['科研提升','围绕感兴趣的方向阅读文献，记录研究问题、方法和进度']);
+    if(out.length&&!selected.includes('考研复试指导')&&!selected.includes('保研升学'))return out;
+    if(studentBG.goals.includes('考研')&&!studentBG.goals.includes('保研')){
+      const v=studentBG.studentProfileActiveV22?.v||{};
+      if(!v['exam.school']||!v['exam.major'])out.push(['报考资料','先补充第一志愿院校、专业和当前考研阶段']);
+      if(['初试成绩已公布','已进入复试','准备调剂','复试结束'].includes(v['exam.stage'])&&!v['exam.total'])out.push(['初试成绩','按实际满分补充总分，分科与排名如有可继续完善']);
+      out.push(['复试准备','核对目标院校的官方复试形式、材料与时间']);
+      out.push(['模拟练习','整理自我介绍、专业课和项目经历问答']);
+      if(studentBG.goals.includes('竞赛'))out.push(['竞赛','根据赛事安排补充项目材料和准备进度']);
+      return out.slice(0,3);
+    }
+    if(studentBG.goals.includes('竞赛')&&!studentBG.goals.includes('保研')&&!studentBG.goals.includes('考研')){
+      return [['目标赛事','确定适合的赛事和赛道，以官方规则为准'],['项目准备','明确当前阶段、团队分工与作品提交要求'],['答辩与复盘','整理本人贡献，记录真实进展和待改进之处']];
+    }
     if(!/(排名|前\s*\d|绩点|GPA|加权)/i.test(raw))out.push(['排名与绩点','写清排名口径（专业排名或百分比）和绩点，多数院校报名表要填这一项']);
     if(!/(科研|论文|专利|实验室|课题|项目)/.test(raw))out.push(['一段科研或项目经历','写清你负责的部分和产出，不必等到有论文']);
     if(!/(竞赛|数模|数学建模|ACM|挑战杯|大创|比赛)/.test(raw))out.push(['一项可验证的竞赛或项目','优先选与目标方向一致的，写清角色和结果']);
@@ -132,7 +150,7 @@
       return {text:'可以简单说说你的学校、专业、年级或准备方向，一句就行，也可以先上传简历。'};
     }
     if(!studentBG.grade)return {text:`${heard}你目前大几？`,card:recCardHtml(true)};
-    if(!studentBG.goals.length)return {text:`${heard}目前主要关注哪些方向？比如保研、竞赛、科研，可以多选。`,card:recCardHtml(true)};
+    if(!studentBG.goals.length)return {text:`${heard}目前主要关注哪些方向？比如保研、考研、科研或竞赛，可以多选。`,card:recCardHtml(true)};
     if(studentBG.confirmed)return confirmedReply(lastText);
     return {text:`${heard}信息基本齐全了。你可以先看看下面几位服务者，点击「确认个人档案」后即可解锁完整行动时间线。`,card:recCardHtml(true)};
   }
@@ -142,7 +160,7 @@
     studentBG.raw=(studentBG.raw ? studentBG.raw+'\n' : '')+value;
     studentBG.raw=studentBG.raw.slice(-12000);
     studentBG.grade=detectGrade(value)||studentBG.grade||detectGrade(studentBG.raw);
-    studentBG.goals=[...new Set([...(studentBG.goals||[]),...detectGoals(value)])];
+    if(!studentBG.studentProfileV22)studentBG.goals=[...new Set([...(studentBG.goals||[]),...detectGoals(value)])];
     studentBG.updatedAt=new Date().toISOString();persistBG();
     return inferNextQuestion(value);
   }
@@ -206,7 +224,7 @@
       <div class="tl-v3-quick-label">为你推荐</div>
       <button type="button" class="tl-v3-quick-item is-primary" onclick="openStudentDemand()">✦ 发布我的需求</button>
       <button type="button" class="tl-v3-quick-item" onclick="go('#/studentDemandList')">${count?'查看我的需求（'+count+'）':'查看我的需求'}</button>
-      <button type="button" class="tl-v3-quick-item" onclick="go('${ready?'#/profile/basic':'#/profile'}')">${ready?'修改个人信息 / 上传简历':'上传简历'}</button>
+      <button type="button" class="tl-v3-quick-item" onclick="go('${ready?'#/profile/basic':'#/profile/upload'}')">${ready?'修改个人信息 / 上传简历':'上传简历'}</button>
       <button type="button" class="tl-v3-quick-item" onclick="tlStart('帮我梳理当前年级的保研时间线与准备重点')">帮我梳理当前年级的保研时间线与准备重点</button>
     </div>`;
   }
@@ -222,7 +240,7 @@
       <form class="tl-v3-form" onsubmit="sendTongluChat(event)">
         <textarea id="tl-v2-chat-input" maxlength="800" rows="2" aria-label="输入你的问题" placeholder="${isGuest?'了解保研流程…':isMentor?'询问服务规划…':inStudentConversation?'输入你的问题…':''}" required></textarea>
         <div class="tl-v3-form-bar">
-          <div class="tl-v3-form-tools">${isStudent?`<button type="button" class="tl-v3-tool-btn" onclick="go('${ready?'#/profile/basic':'#/profile'}')">＋ ${ready?'修改资料':'上传简历'}</button><button type="button" class="tl-v3-tool-btn" onclick="openStudentDemand()">发布需求</button>`:''}</div>
+          <div class="tl-v3-form-tools">${isStudent?`<button type="button" class="tl-v3-tool-btn" onclick="go('${ready?'#/profile/basic':'#/profile/upload'}')">＋ ${ready?'修改资料':'上传简历'}</button><button type="button" class="tl-v3-tool-btn" onclick="openStudentDemand()">发布需求</button>`:''}</div>
           <button type="submit" class="tl-v3-send-btn" aria-label="发送"${inStudentConversation&&chatBusy?' disabled':''}>↑</button>
         </div>
       </form>
@@ -357,6 +375,15 @@
       add('竞赛',grade==='大一'?'尝试适合的入门竞赛':'确定本学期的竞赛目标','根据兴趣和年级选择，不要求每项都参加','contest1');
       add('竞赛','组队、训练与作品准备','建立每周训练或项目检查节点','contest2');
       add('竞赛','核实竞赛报名与提交时间','时间以对应赛事官网为准','contest3');
+    }
+    const selected=studentBG.studentProfileActiveV22?.goals;
+    if(selected?.includes('暂不明确'))add('方向探索','了解不同发展方向','结合课程与项目体验记录自己的兴趣，之后随时更新目标','explore1');
+    if(selected?.includes('考研初试准备'))add('考研','制定初试复习计划','核对招生目录与考试科目，分阶段安排复习和模拟训练','prep1');
+    if(selected?.includes('考研调剂'))add('考研','跟进调剂信息','核对意向专业的调剂要求和开放时间，单独记录志愿','adjust1');
+    if(selected?selected.includes('考研复试指导'):studentBG.goals.includes('考研')){
+      add('考研','核对第一志愿与当前阶段','成绩尚未公布可先准备，复试资格以官方通知为准','exam1');
+      add('考研','整理初试成绩与复试材料','按实际科目记录成绩，准备自我介绍和项目问答','exam2');
+      add('考研','确认复试或调剂安排','以目标院校的正式通知为准，不承诺录取结果','exam3');
     }
     if(studentBG.goals.includes('科研')){add('科研','梳理研究兴趣与基础','关注专业方向和可投入时间','research1');add('科研','记录科研过程与成果','保留贡献说明、证据和真实经历','research2');}
     if(studentBG.goals.includes('学业')){add('学业','设定本学期课程与英语计划','按每周进度检查，不设虚假达标承诺','study1');}

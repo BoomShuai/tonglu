@@ -132,7 +132,7 @@
   actionbar=function(name){if(mentorRole())return '';return originalActionbar(name);};
   render=function(){
     if(mentorRole())hydrateProfile();
-    if(T.role==='student')NAV.profile={title:!location.hash.split('/')[2]||location.hash.split('/')[2]==='upload'?'个人简历':'学生资料'};
+    if(T.role==='student')NAV.profile={title:location.hash.split('/')[2]==='upload'?'个人简历':'学生资料'};
     NAV.experience=mentorRole()?{title:'培训中心'}:{...studentExperienceNav};
     NAV.conversation=mentorRole()?{title:'消息详情'}:{...studentConversationNav};
     NAV.workbench=mentorRole()?{title:'服务工作台'}:{...studentWorkbenchNav};

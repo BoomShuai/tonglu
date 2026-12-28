@@ -64,7 +64,8 @@
     });
     const src=hits.length?hits.join('。'):t;
     const out=[];
-    if(/保研|推免|夏令营|预推免|升学|考研/.test(src))out.push('保研');
+    if(/保研|推免|夏令营|预推免/.test(src))out.push('保研');
+    if(/考研|复试|调剂/.test(src))out.push('考研');
     if(/竞赛|比赛|建模|挑战杯|蓝桥杯/.test(src))out.push('竞赛');
     if(/科研|论文|课题|实验室|大创/.test(src))out.push('科研');
     if(/英语|雅思|托福|六级|学业|绩点|课程/.test(src))out.push('学业');
@@ -249,7 +250,7 @@
     if(k==='student'){
       if(!fields.school&&!fields.major)return '你本科就读哪所学校、什么专业？';
       if(!fields.grade)return '你现在大几？这会影响保研和竞赛的规划阶段。';
-      if(!fields.goals)return '你现在最希望获得哪些帮助？例如保研、科研、竞赛或学业规划。';
+      if(!fields.goals)return '你现在最希望获得哪些帮助？例如保研升学、竞赛提升、考研复试指导。';
       if(!fields.targetSchool)return '有目标院校或目标方向吗？暂时没有也可以先留空。';
       return '科研、竞赛或排名有需要补充的细节吗？你也可以直接确认当前档案。';
     }
@@ -321,7 +322,7 @@
     if(!selected.length)return;
     const X=window.TongluExtract;if(!X){toast('暂时无法读取简历，请刷新重试或手动填写');return;}
     syncFields(k);uploading[k]=true;
-    let read=0, added=0, lastErr='';
+    let read=0, added=0, lastErr='', reviewFields=null;
     try {
       for(const f of selected){
         if(k!=='student'&&state[k].files.length>=5){toast('最多保留 5 份文件');break;}
@@ -337,6 +338,11 @@
           }});
           row.status='已识别 '+(res.pages?res.pages+' 页 · ':'')+res.text.replace(/\s/g,'').length+' 字'+(res.ocrPages?' · 扫描页文字已提取':'');
           row.ok=true;row.err=false;row.chars=res.text.replace(/\s/g,'').length;row.kind=res.kind;
+          if(k==='student'&&window.TongluStudentProfileRules){
+            reviewFields=parseStudent(clip(res.text,50000));
+            read++;
+            continue;
+          }
           state[k].text=clip(k==='student'?res.text:[state[k].text,res.text].filter(Boolean).join('\n'),50000);
           read++;
           v5Analyze(k,{silent:true,replace:k==='student'});
@@ -354,6 +360,7 @@
     if(read){
       if(k==='student'){
         toast('简历已识别，请核对个人情况');
+        if(reviewFields)return reviewFields;
         if(isUploadLanding())go('#/profile/basic');
       } else {
         toast('简历已识别，请核对资料');
@@ -420,7 +427,7 @@
       bg.raw=clip(pieces.join('；'),6000);
       bg.name=clip(f.name,150);
       const grades=['大一','大二','大三','大四','大五'];bg.grade=grades.includes(f.grade)?f.grade:'';
-      bg.goals=['保研','竞赛','科研','学业'].filter(x=>(f.goals||'').includes(x));
+      bg.goals=['保研','竞赛','科研','学业','考研'].filter(x=>(f.goals||'').includes(x));
       bg.confirmed=!!(f.school||f.major)&&!!bg.grade&&bg.goals.length>0&&T.hasBackground(bg.raw);
       bg.updatedAt=new Date().toISOString();
       if(!T.persistBG())return rollback();

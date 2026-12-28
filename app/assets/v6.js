@@ -9,7 +9,7 @@
   const H=x=>escapeTL(x==null?'':String(x));
   const $=id=>document.getElementById(id);
   const STORAGE='tonglu-v6-demo-experience-plans';
-  const KEY_GROUP=[...new Set(['tonglu-purple-gold-v1','tonglu-role-v3-mentor-draft','tonglu-v3-student-bg','tonglu-v3-plan-tasks','tonglu-v4-local-consultations','tonglu-v4-supplement','tonglu-v5-intake-draft','tonglu-v8-mentor-step','tonglu-mentor-legacy-draft-v1','tonglu-feedback-v1',STORAGE,...Object.values(window.TongluMarket?.KEYS||{}),...Object.values(window.TongluV12?.KEYS||{})])];
+  const KEY_GROUP=[...new Set(['tonglu-purple-gold-v1','tonglu-role-v3-mentor-draft','tonglu-v3-student-bg','tonglu-v3-plan-tasks','tonglu-v4-local-consultations','tonglu-v4-supplement','tonglu-v5-intake-draft','tonglu-student-profile-v22-draft','tonglu-v8-mentor-step','tonglu-mentor-legacy-draft-v1','tonglu-feedback-v1',STORAGE,...Object.values(window.TongluMarket?.KEYS||{}),...Object.values(window.TongluV12?.KEYS||{})])];
   const formatDate=()=>new Date().toLocaleDateString('zh-CN');
   let store={extraTasks:[], accepted:[], consent:{model:false, sharing:false}, lastExperienceQuery:''};
   try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'{}');if(saved&&typeof saved==='object'){store={...store,...saved,extraTasks:Array.isArray(saved.extraTasks)?saved.extraTasks:[],accepted:Array.isArray(saved.accepted)?saved.accepted:[],consent:{...store.consent,...saved.consent}};}}catch(_){ }
@@ -90,6 +90,11 @@
       else add('v6-later-apply','保研','核对目标项目的官方通知','把最新招生条件和截止日期关联到投递记录，避免按往年时间做决定。');
     }
     if(goals.includes('竞赛'))add('v6-competition','竞赛','建立竞赛准备与复盘计划','记录组队、练习、作品提交和赛后复盘，实际报名日期以主办方公告为准。');
+    const selected=T.bg.studentProfileActiveV22?.goals;
+    if(selected?.includes('暂不明确'))add('v6-explore','方向探索','整理感兴趣的方向','结合课程与实践体验，记录想进一步了解的方向。');
+    if(selected?.includes('考研初试准备'))add('v6-prep','考研','制定初试计划','核对目标专业的考试科目，安排复习进度。');
+    if(selected?.includes('考研调剂'))add('v6-adjust','考研','整理调剂意向','记录地区和专业范围，核对招生单位公布的调剂要求。');
+    if(selected?selected.includes('考研复试指导'):goals.includes('考研'))add('v6-exam','考研','准备目标院校复试','核对报考信息、实际初试成绩、复试通知及个人材料，不预判录取结果。');
     if(goals.includes('科研'))add('v6-research','科研','整理项目证据与个人贡献','写清研究问题、方法、你的贡献、可核实成果和待完善的地方。');
     if(goals.includes('学业'))add('v6-study','学业','梳理本学期课程与英语安排','结合课程进度安排复习与自测，不使用虚构绩点预测。');
     const school=(V4.state.targets||{}).schools||'';
