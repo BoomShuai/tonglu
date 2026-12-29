@@ -66,9 +66,9 @@
       pad: 6,
       radius: 18,
       tapHint: '👆 点此继续体验',
-      title: '在集市找保研辅导或竞赛教练',
-      body: '「同路集市」顶部三栏分别对应：「保研辅导」选专项服务，「竞赛辅导」按专业筛选 84 项参考赛事再找教练，「规划师」横向对比核验资质、竞争力词条与真实订单评价。',
-      resultHint: '点击出现 → 专项服务 · 84 项赛事目录 · 核验规划师'
+      title: '在集市找服务与前辈',
+      body: '专项服务按需求选商品，竞赛辅导可按赛事找教练，同路前辈可以查看保研、考研复试经历和评价。',
+      resultHint: '专项服务 · 竞赛辅导 · 同路前辈'
     },
     {
       stepLabel: '第五步 · 共 5 步',
@@ -335,7 +335,7 @@
   }
 
   /* ==================== 2. 经验社区（院校资讯第 3 Tab + 发帖 + 详情互动） ==================== */
-  const FEED_FILTERS = ['全部', '官方指南', '保研经验', '竞赛经验', '求助问答', '匿名树洞'];
+  const FEED_FILTERS = ['全部', '官方指南', '保研经验', '竞赛经验', '考研复试', '求助问答', '匿名树洞'];
   let feedCategory = '全部';
   let feedQuery = '';
   let officialOpen = '';
@@ -453,7 +453,7 @@
     const curCat = existing?.category || preset.category || (T.role === 'mentor' ? '保研经验' : '保研经验');
     const curComp = existing?.linkedCompetitionId || preset.linkedCompetitionId || '';
     const comps = window.TL_COMPETITIONS?.ITEMS || [];
-    const cats = T.role === 'mentor' ? ['保研经验', '竞赛经验', '求助问答'] : V12.COMMUNITY_CATEGORIES;
+    const cats = T.role === 'mentor' ? ['保研经验', '竞赛经验', '考研复试', '求助问答'] : V12.COMMUNITY_CATEGORIES;
     return `<div class="page v9-page tl-market-page">
       <h1>${existing ? '编辑帖子' : '发布社区帖子'}</h1>
       <p class="v9-market-lead">分享保研经验、竞赛备赛心得或求助讨论。如需一对一辅导请前往「发布我的需求」，公开帖子不等同于服务需求。</p>
@@ -462,25 +462,17 @@
         <div class="tl-demand-field-grid">
           <label class="tl-demand-span-full"><span>帖子标题 *</span><input name="title" required minlength="4" maxlength="80" value="${E(existing?.title || '')}" placeholder="例如：从普通本科到目标院校：我的夏令营与面试复盘"></label>
           <label><span>内容分类</span><select name="category">${cats.map(c => `<option value="${E(c)}" ${curCat === c ? 'selected' : ''}>${E(c)}</option>`).join('')}</select></label>
-          <label><span>年份（选填）</span><input name="year" maxlength="10" value="${E(existing?.year || '2026')}" placeholder="例如：2026"></label>
-          <label><span>关联院校（选填）</span><input name="linkedSchool" maxlength="60" value="${E(existing?.linkedSchool || '')}" placeholder="例如：东南大学"></label>
-          <label><span>关联专业（选填）</span><input name="linkedMajor" maxlength="60" value="${E(existing?.linkedMajor || '')}" placeholder="例如：计算机技术"></label>
-          <label class="tl-demand-span-full"><span>关联竞赛赛事（选填，将同步在对应赛事详情页展示）</span>
-            <select name="linkedCompetitionId">
-              <option value="">不关联特定赛事</option>
-              ${comps.map(c => `<option value="${E(c.id)}" ${curComp === c.id ? 'selected' : ''}>${E(c.name)}</option>`).join('')}
-            </select>
-          </label>
           <label class="tl-demand-span-full"><span>标签（用空格或逗号分隔）</span><input name="tags" maxlength="80" value="${E((existing?.tags || []).join(' '))}" placeholder="例如：夏令营 面试复盘 数学建模"></label>
         </div>
         <label class="tl-demand-textarea-wrap"><span>正文内容 *</span><textarea name="body" rows="6" required minlength="10" maxlength="3000" placeholder="分享真实经历、备赛经验、项目复盘或具体求助问题（10—3000 字）">${E(existing?.body || '')}</textarea></label>
         <div class="v8-field" style="margin:10px 0">
-          <span>配图（选填，单张 ≤ 500 KB）</span>
-          <input type="file" accept="image/*" aria-label="上传帖子配图" onchange="tlPickPostImage(event)">
+          <span>＋ 添加图片（选填，单张 ≤ 500 KB）</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传帖子配图" onchange="TL13.pickImage(this)"><div data-image></div>
           ${composeImageData || existing?.image ? `<img class="tl-post-img" style="margin-top:8px" src="${E(composeImageData || existing?.image)}" alt="已选配图预览">` : ''}
         </div>
+        <label>＋ 学习附件 · 本机预览（PDF / TXT，500 KB 内）<input name="attachment" type="file" accept=".pdf,.txt"></label>
         ${T.role === 'student' && !existing ? `<label class="tl-privacy-check"><input type="checkbox" name="anonymous" value="1"><span><b>匿名发布</b><small>前台展示为「匿名同学」，不展示真实姓名；平台后台仍保留安全审核与举报核查留痕。</small></span></label>` : ''}
-        <button type="submit" class="v9-primary tl-market-wide">${existing ? '保存修改' : '发布到经验社区'}</button>
+        <button type="submit" class="v9-primary tl-market-wide">${existing ? '保存修改' : '预览并发布'}</button>
       </form>
     </div>`;
   };
@@ -510,6 +502,7 @@
         ${post.anonymousScopeNote ? `<small style="color:var(--ink-3)">${E(post.anonymousScopeNote)}</small>` : ''}
         <p class="tl-post-excerpt" style="color:var(--ink)">${E(post.body)}</p>
         ${post.image ? `<img class="tl-post-img" src="${E(post.image)}" alt="帖子配图" />` : ''}
+        ${post.attachment?`<button type="button" class="u-btn" data-u="download" data-id="${E(post.id)}">下载学习资料 · ${E(post.attachment.ext)}</button>`:''}
         <div class="tl-provider-tags">
           ${compLabel ? `<button type="button" class="tl-comp-chip-btn" onclick="go('#/competition/${encodeURIComponent(post.linkedCompetitionId)}')">关联赛事：${E(compLabel)} ›</button>` : ''}
           ${post.linkedSchool ? `<span>${E(post.linkedSchool)}${post.linkedMajor ? ' · ' + E(post.linkedMajor) : ''}</span>` : ''}
@@ -553,7 +546,7 @@
     reader.onload = () => { composeImageData = typeof reader.result === 'string' ? reader.result : ''; render(); };
     reader.readAsDataURL(f);
   };
-  window.tlSubmitCommunityPost = function (event) {
+  window.tlSubmitCommunityPost = async function (event) {
     event.preventDefault();
     try {
       const fd = new FormData(event.target);
@@ -562,17 +555,15 @@
         title: String(fd.get('title') || ''),
         body: String(fd.get('body') || ''),
         category: String(fd.get('category') || '保研经验'),
-        year: String(fd.get('year') || ''),
-        linkedSchool: String(fd.get('linkedSchool') || ''),
-        linkedMajor: String(fd.get('linkedMajor') || ''),
-        linkedCompetitionId: String(fd.get('linkedCompetitionId') || ''),
         tags: String(fd.get('tags') || ''),
         anonymous: !!fd.get('anonymous'),
-        image: composeImageData,
+        image: event.target.dataset.picture || "",
         authorRole: T.role === 'mentor' ? 'mentor' : 'student',
         authorId: actorId(),
         authorName: actorName()
       };
+      payload.attachment=await TL13.attachment(fd.get('attachment'));
+      if(!confirm([payload.title,payload.category,payload.tags,payload.body,payload.anonymous||payload.category==='匿名树洞'?'匿名发布':'署名发布',payload.attachment?'含学习附件，请确认有权分享':'','确认发布？'].join('\\n')))return;
       const saved = postId ? V12.updatePost(postId, payload, actorId()) : V12.createPost(payload);
       composeImageData = '';
       window.__TL_COMPOSE_PRESET = null;
@@ -623,6 +614,7 @@
     return `<div class="page v9-page tl-market-page" data-rights-page>
       <h1>权益与邀请</h1>
       <p class="v9-market-lead">查看当前配置的 AI 问答/深度定位额度、邀请码、优惠券与历史流水（规则版本 v${cfg.version}）。</p>
+      ${TL13.invitations(sum)}
       <div class="tl-rights-quota-grid">
         <article class="tl-rights-card">
           <small>${E(sum.chat.label)}</small>

@@ -19,6 +19,7 @@
   const canReadChat=c=>T.role!=='mentor'||!!(c&&window.TongluMarket?.auth()?.mentorId===c.providerId);
   const currentChat=()=>consults().find(c=>c.id===activeId()&&canReadChat(c))||null;
   const persistChats=()=>{try{localStorage.setItem(CHAT_KEY,JSON.stringify(consults().slice(0,60)));return true;}catch(e){toast('消息未能保存，请检查设备存储空间后重试');return false;}};
+  window.TLChatBridge={currentChat,persistChats};
   const saveMentor=patch=>T.persistMentor(patch);
   const draft=()=>T.mentorDraft||{};
   const quals=d=>{
@@ -525,7 +526,7 @@
       title:(demand.categories||[]).join(' · ')||'辅导服务需求',
       categories:Array.isArray(demand.categories)?demand.categories.slice():[],
       discipline:demand.discipline||'通用学科',
-      businessLine:demand.businessLine||'postgrad',
+      businessLine:TL13.demandLine(demand),
       competitionName:compTitle,
       major:redact(demand.major||'').slice(0,40),
       grade:redact(demand.grade||'').slice(0,20),
@@ -588,6 +589,7 @@
   window.tlV8SendMessage=function(event){
     event.preventDefault();
     const c=currentChat();if(!c){toast('会话不存在，请返回服务者详情重新发起');return;}
+    if(TL13.restricted(c))return toast('请等待学生回复并保持推荐授权');
     const field=event.target.elements.message;
     const text=String(field&&field.value||'').trim().slice(0,500);
     if(!text)return;
@@ -610,7 +612,7 @@
     const c=currentChat(),p=c&&getProvider(c.providerId);
     if(!c||!p){toast('暂时找不到这位服务者，请返回集市重新选择');return;}
     const now=Date.now();
-    if(c.lastRemindedAt&&(now-Number(c.lastRemindedAt))<15000){
+    if(c.lastRemindedAt&&(now-Number(c.lastRemindedAt))<TL13.config.reminderMs){
       toast('已记录提醒，请稍后查看会话');
       return;
     }
@@ -626,7 +628,7 @@
     }
   };
   window.tlV8Phone=window.tlV8Remind;
-  PAGES.messages=function(){return window.TongluMessages?window.TongluMessages.page():'<div class="page"><p role="status">正在载入消息…</p></div>';};
+  PAGES.messages=function(){return window.TongluMessages?TL13.reminders()+window.TongluMessages.page():'<div class="page"><p role="status">正在载入消息…</p></div>';};
   PAGES.conversation=function(){
     const c=currentChat();
     if(!c)return '<div class="page tl-v2-page v8-chat-page"><div class="v8-empty"><b>没有找到这段会话</b><button onclick="go(\'#/messages\')">返回消息中心</button></div></div>';
@@ -636,18 +638,18 @@
     const liveDemand=c.demandId?(window.TongluMarket?.demands?.().find(x=>x.id===c.demandId)||null):null;
     const dSnap=c.demandSnapshot||null;
     const dState=liveDemand?(liveDemand.status==='withdrawn'?'withdrawn':liveDemand.acceptStatus==='completed'?'completed':liveDemand.acceptStatus==='accepted'?'accepted':'open'):'open';
-    const dStateText=({open:'待承接 · 咨询中',accepted:'已承接 · 服务中',completed:'已完成',withdrawn:'已撤回'})[dState]||'咨询中';
+    const dStateText=({open:'待承接 · 咨询中',accepted:'已响应 · 请核对订单',completed:'已完成',withdrawn:'已撤回'})[dState]||'咨询中';
     const canAcceptInChat=T.role==='mentor'&&dState==='open'&&!!window.TongluMarket?.workbench?.().accepting;
     const demandBar=dSnap?`<section class="v9-provider tl-chat-sku-bar tl-chat-demand-bar" data-chat-demand-id="${esc(c.demandId)}">
       <div class="tl-chat-demand-info">
-        <small>${esc(dStateText)} · ${dSnap.businessLine==='competition'?'竞赛辅导':dSnap.businessLine==='research'?'科研辅导':'保研辅导'} · ${esc(dSnap.discipline||'通用学科')}</small>
+        <small>${esc(dStateText)} · ${TL13.labels[dSnap.businessLine]||'同路前辈'} · ${esc(dSnap.discipline||'通用学科')}</small>
         <b>${esc(dSnap.title||'学生匿名需求')}</b>
         <p>${esc(dSnap.description||'')}</p>
       </div>
       <div class="tl-chat-demand-btns">
         ${T.role==='mentor'
-          ? `<button type="button" class="tl-chat-demand-view" onclick="viewStudentDemand('${esc(c.demandId)}')">详情</button>${dState==='open'?`<button type="button" class="v9-primary" ${canAcceptInChat?'':'disabled'} onclick="acceptStudentDemand('${esc(c.demandId)}', true)">${canAcceptInChat?'确认接单':'已暂停'}</button>`:`<button type="button" class="tl-chat-demand-view" onclick="go('#/mentorOrders')">查看订单</button>`}`
-          : `<button type="button" class="tl-chat-demand-view" onclick="go('#/${dState==='accepted'||dState==='completed'?'studentOrders':'studentDemandList'}')">${dState==='accepted'||dState==='completed'?'查看订单':'我的需求'}</button>`}
+          ? `<button type="button" class="tl-chat-demand-view" onclick="viewStudentDemand('${esc(c.demandId)}')">详情</button>${dState==='open'?`<button type="button" class="v9-primary" ${canAcceptInChat?'':'disabled'} onclick="acceptStudentDemand('${esc(c.demandId)}', true)">${canAcceptInChat?'确认接单':'已暂停'}</button>`:dState==='accepted'&&liveDemand?.acceptedBy?.mentorId===c.providerId&&!TongluMarket.skuOrders().some(o=>o.demandId===c.demandId)?`<button type="button" class="tl-chat-demand-view" onclick="TL13.quote()">发送方案</button>`:''}`
+          : `<button type="button" class="tl-chat-demand-view" onclick="go('#/${TongluMarket.skuOrders().some(o=>o.demandId===c.demandId)?'studentOrders':'studentDemandList'}')">${TongluMarket.skuOrders().some(o=>o.demandId===c.demandId)?'查看订单':'我的需求'}</button>`}
       </div>
     </section>`:'';
     const peerAvatarSrc=marketP?.avatarUrl&&(/^(?:assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)|data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>\\]+)$/.test(marketP.avatarUrl))?marketP.avatarUrl:'';
@@ -660,14 +662,15 @@
       const incoming=T.role==='mentor'?(e.who!=='mentor'):(e.who==='mentor'||e.from==='mentor');
       const avatar=T.role==='mentor'?'学':name.slice(0,1);
       const displayText=e.hiddenByAdmin?'[该消息因违反平台交易安全规范已被隐藏，如有误判可提交申诉复核]':e.text;
-      const body=window.TongluChatFiles?.attachmentCard(e)||esc(displayText);
+      const body=e.hiddenByAdmin?esc(displayText):window.TL13?.quoteCard(e,c)||window.TongluChatFiles?.attachmentCard(e)||esc(displayText);
       return '<div class="v8-chat-row '+(incoming?'incoming':'outgoing')+'">'+(!incoming?'<span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+body+'<small class="v8-chat-time">'+esc(time)+'</small></span>':'<span class="v8-chat-avatar">'+renderAvatarHtml(avatar)+'</span><span class="v8-chat-bubble'+(e.hiddenByAdmin?' is-admin-hidden':'')+'">'+body+'<small class="v8-chat-time">'+esc(time)+'</small></span>')+'</div>';
     }).join('');
-    const actions=T.role==='mentor'?'':'<div class="v8-chat-actions"><button type="button" onclick="tlV8Appointment()">查看服务详情</button><button type="button" onclick="tlV8Remind()">提醒回复</button></div>';
+    const actions=`<div class="v8-chat-actions">${T.role==='student'?'<button type="button" onclick="tlV8Appointment()">查看服务详情</button><button type="button" onclick="tlV8Remind()">提醒回复</button>':''}<button type="button" data-u="help">联系客服</button></div>`;
     const placeholder=T.role==='mentor'?'回复学生消息…':'发送消息…';
-    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar">'+renderAvatarHtml(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+esc(brief)+'</small></span><button type="button" class="v8-chat-report" onclick="tlV8ReportChat()" aria-label="交易安全举报" title="交易安全举报（非咨询客服）">举报</button></header>'+
-      (c.skuSnapshot?'<section class="v9-provider tl-chat-sku-bar"><div><small>咨询的服务</small><b>'+esc(c.skuSnapshot.title)+'</b><p>¥'+esc(c.skuSnapshot.price)+' · '+esc(c.skuSnapshot.deliveryCycle)+'</p></div>'+(T.role==='student'&&c.skuId?'<button type="button" class="v9-primary" onclick="tlOpenOrderPay(\''+esc(c.skuId)+'\')">立即购买</button>':'')+'</section>':'')+
+    return '<div class="page tl-v2-page v8-chat-page"><header class="v8-chat-header"><button class="v8-chat-back" onclick="go(\'#/messages\')" aria-label="返回">‹</button><span class="v8-thread-avatar" '+(T.role==='student'?'role="button" tabindex="0" data-profile="'+esc(c.providerId)+'"':'')+'>'+renderAvatarHtml(T.role==='mentor'?'学':name.slice(0,1))+'</span><span class="v8-chat-person"><b>'+esc(name)+'</b><small>'+(T.role==='student'?TL13.count(c.providerId)+' 人关注 · ':'')+esc(brief)+'</small></span><button type="button" class="v8-chat-report" onclick="tlV8ReportChat()" aria-label="交易安全举报" title="交易安全举报（非咨询客服）">举报</button></header>'+
+      (c.skuSnapshot?'<section class="v9-provider tl-chat-sku-bar u-mini"><div><b>'+esc(c.skuSnapshot.title)+'</b><p>¥'+esc(c.skuSnapshot.price)+'</p></div>'+(T.role==='student'&&c.skuId?'<button type="button" class="v9-primary" onclick="tlOpenOrderPay(\''+esc(c.skuId)+'\')">立即购买</button>':'')+'</section>':'')+
       demandBar+
+      (c.recommended&&T.role==='student'?'<button class="u-btn" data-u="block">拒收主动联系</button>':'')+
       actions+
       '<div class="v8-chat-log">'+(entries||'<div class="v8-chat-empty">可以记录你希望了解的问题，也可以点击上方查看服务详情。消息保存在此设备，暂不支持跨设备发送。</div>')+'</div>'+
       (window.TongluChatFiles?.sheetMarkup()||'')+

@@ -1,7 +1,7 @@
 /* 同路集市 UI 2.0 + V1.2 融合版：
- * - 顶部三栏切换：保研辅导（专项服务商品） / 竞赛辅导（84项参考竞赛目录+专项服务） / 规划师（横向人选卡片）
+ * - 顶部三栏切换：保研辅导（专项服务商品） / 竞赛辅导（84项参考竞赛目录+专项服务） / 同路前辈（横向人选卡片）
  * - 紫金视觉与营销价格预留（getQuote/getCampaign 严格校验、不虚构优惠与比价）+ 公开素材安全加载与降级
- * - 真实活跃状态（仅认证可信交互）、列表滚动与焦点恢复、四栏服务详情与规划师主页
+ * - 真实活跃状态（仅认证可信交互）、列表滚动与焦点恢复、四栏服务详情与同路前辈主页
  * - 完整保留 V1.2 绿色已核验/辅导者自述、四层信任、本人获奖与指导案例分栏、统一 1–4 阶段结算与真实评价
  */
 (function () {
@@ -76,7 +76,7 @@
   function portrait(p, large = false) {
     const src = safeMedia(p?.avatarUrl) || publicMedia('avatarUrl', p?.id);
     const pixelCls = src && src.includes('assets/avatars/pixel-') ? ' class="tl-pixel-img"' : '';
-    return `<span class="tl-provider-avatar ${large ? 'tl-ui2-portrait-large' : ''}" aria-hidden="true"><span>${E((p?.name || '服').slice(0, 1))}</span>${src ? `<img${pixelCls} src="${E(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-market-media>` : ''}</span>`;
+    return `<span class="tl-provider-avatar ${large ? 'tl-ui2-portrait-large' : ''}" role="button" tabindex="0" data-profile="${E(p?.id)}"><span>${E((p?.name || '服').slice(0, 1))}</span>${src ? `<img${pixelCls} src="${E(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-market-media>` : ''}</span>`;
   }
   const icons = {
     resume: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -226,17 +226,17 @@
   const slots = item => !store.providerAccepting(item.providerId) ? '暂停接单' : item.capacityLeft > 0 ? `剩余 <em>${item.capacityLeft}</em> 个名额` : '名额已满';
   const kv = (label, value) => value ? `<div class="tl-provider-kv"><span>${E(label)}</span><b>${E(value)}</b></div>` : '';
   const studentCategories = mode => mode === 'competition'
-    ? ['research_ext', ...(store.competitionCategoryIds || [])]
+    ? store.competitionCategoryIds
     : mode === 'providers'
-      ? [...store.providerCategoryIds, ...(store.competitionCategoryIds || [])]
-      : [...store.goodsCategoryIds, 'guidance'];
+      ? store.providerCategoryIds
+      : store.goodsCategoryIds;
 
   // 服务者端管理卡片（保持与管理端隔离）
   function card(item, owner) {
     const offNote = owner && item.adminOffShelfReason ? `<p class="v9-market-footnote" style="color:var(--danger,#d93f3f)">平台下架说明：${E(item.adminOffShelfReason)}</p>` : '';
     const lineTag = item.businessLine === 'competition'
       ? '<span class="tl-badge-line is-comp">竞赛辅导</span>'
-      : '<span class="tl-badge-line">保研辅导</span>';
+      : `<span class="tl-badge-line">${E(TL13.entry(item))}</span>`;
     const msCount = Array.isArray(item.milestonesTemplate) && item.milestonesTemplate.length > 1 ? ` · 支持 ${item.milestonesTemplate.length} 阶段结算` : '';
     const compTags = Array.isArray(item.competitionIds) && item.competitionIds.length
       ? `<div class="tl-provider-tags">${item.competitionIds.map(cid => `<span>${E(compName(cid))}</span>`).join('')}</div>` : '';
@@ -246,6 +246,7 @@
       ${compTags}
       <div class="tl-sku-delivery">${lineTag} ${E(item.deliveryCycle)} · ${E(item.serviceMode)}</div>
       <div class="tl-sku-provider">${E(item.providerName)} · ${E(item.providerType)} ${verifiedTag(item.providerId)}</div>
+      ${TL13.follow(item.providerId)}
       ${offNote}
       <div class="tl-sku-footer"><b>${money(item.price)}</b><small>${owner ? (item.status === 'on_shelf' ? '已上架' : item.adminOffShelfReason ? '平台下架' : '已下架') : !store.providerAccepting(item.providerId) ? '暂停接单' : item.capacityLeft > 0 ? '剩余 ' + item.capacityLeft + ' 个名额' : '暂满'}</small></div>
       <div class="v9-provider-actions">${owner ? `<button onclick="go('#/mentorSku/${E(item.id)}')">编辑商品</button><button onclick="go('#/sku/${E(item.id)}')">查看学生端展示</button><button class="v9-primary" onclick="tlToggleSku('${E(item.id)}')">${item.status === 'on_shelf' ? '下架' : '上架'}</button>` : `<button class="v9-primary" onclick="go('#/sku/${E(item.id)}')">查看服务详情 ›</button>`}</div>
@@ -277,6 +278,7 @@
         <div>
           <div class="tl-ui2-seller-name"><b>${E(item.providerName)}</b> ${activeTag(item.providerId)}</div>
           <small>${E(sellerLine)}</small>
+          ${window.TL13?.follow(item.providerId)||''}
         </div>
         <small class="tl-ui2-slots">${slots(item)}</small>
       </div>
@@ -287,7 +289,7 @@
     </article>`;
   }
 
-  // 学生端 UI 2.0 规划师 / 辅导者卡片（兼容保研与竞赛教练，辅导年限只显示一次，展示自定义竞争力词条）
+  // 学生端 UI 2.0 同路前辈 / 辅导者卡片（兼容保研与竞赛教练，辅导年限只显示一次，展示自定义竞争力词条）
   function providerCard(p, detail = false, contextLine = 'postgrad') {
     const saved = isMentorSaved(p.id);
     const isComp = contextLine === 'competition' || (p.qualifications?.includes('competition') && !p.qualifications?.includes('postgrad'));
@@ -311,6 +313,7 @@
         <div class="tl-provider-identity">
           <div class="tl-provider-title"><h2>${E(p.name)}</h2>${activeTag(p.id)}${verifiedTag(p.id, isComp ? 'competition' : 'postgrad')}<span class="tl-provider-status ${p.accepting ? 'is-open' : 'is-paused'}">${p.accepting ? '可接单' : '暂停接单'}</span></div>
           <p class="tl-provider-brief">${E(shortCredentials(p))}</p>
+          ${window.TL13?.follow(p.id)||''}
           ${p.competitiveness ? `<div class="tl-ui2-competitiveness">${E(p.competitiveness)}</div>` : ''}
           ${p.teachingYears ? `<span class="tl-ui2-experience">辅导 ${E(p.teachingYears)}</span>` : ''}
           ${p.avgReplyTime ? `<span class="tl-ui2-reply-pill">${E(p.avgReplyTime)}</span>` : ''}
@@ -361,7 +364,7 @@
   }
   function marketBanner(mode) {
     const copy = mode === 'providers'
-      ? ['找到适合你的', '保研规划师', '选方向 · 看经历 · 一对一咨询']
+      ? ['找到适合你的', '同路前辈', '选方向 · 看经历 · 一对一咨询']
       : mode === 'competition'
         ? ['科研竞赛专项', '1v1 规划辅导', '先选赛事 · 再找教练 · 分阶段交付']
         : ['保研冲刺 1v1 辅导', '', '简历优化 · 面试模拟 · 规划建议'];
@@ -372,7 +375,7 @@
     const cd = preview ? previewCountdown(campaign.expiresAt) : '';
     return `<section class="tl-ui2-banner tl-ui2-banner-final ${mode === 'providers' ? 'is-planners' : ''}">
       <div class="tl-ui2-banner-copy">
-        <small>同路 · ${mode === 'providers' ? '规划师' : mode === 'competition' ? '竞赛辅导' : '专项服务'}</small>
+        <small>同路 · ${mode === 'providers' ? '同路前辈' : mode === 'competition' ? '竞赛辅导' : '专项服务'}</small>
         <b>${copy[0]}${copy[1] ? `<br><em>${copy[1]}</em>` : ''}</b>
         <p>${copy[2]}</p>
       </div>
@@ -395,8 +398,8 @@
   }
 
   function searchBar(saved, kind) {
-    const placeholder = kind === 'providers' ? '搜索规划师、院校或关键词' : kind === 'competition' ? '搜索竞赛名称、赛道、教练或关键词' : '搜索服务、老师或关键词';
-    const label = kind === 'providers' ? '搜索规划师' : kind === 'competition' ? '搜索竞赛' : '搜索商品';
+    const placeholder = kind === 'providers' ? '搜索同路前辈、院校或关键词' : kind === 'competition' ? '搜索竞赛名称、赛道、教练或关键词' : '搜索服务、老师或关键词';
+    const label = kind === 'providers' ? '搜索同路前辈' : kind === 'competition' ? '搜索竞赛' : '搜索商品';
     const totalFav = savedMentorList().length + (window.TongluV12?.savedCompetitions?.()?.length || 0);
     return `<div class="tl-ui2-searchrow"><form class="v9-search" onsubmit="tlMarketSearch(event)"><input name="q" aria-label="${label}" placeholder="${placeholder}" value="${E(filter.q)}"><button type="submit">搜索</button></form><button type="button" class="tl-ui2-favorite" title="打开我的收藏夹" aria-label="打开我的收藏夹" onclick="tlOpenFavDrawer()"><span aria-hidden="true">${totalFav > 0 ? '♥' : '♡'}</span><span>我的收藏</span>${totalFav > 0 ? `<em>${totalFav > 99 ? '99+' : totalFav}</em>` : ''}</button></div>`;
   }
@@ -405,7 +408,7 @@
       return `<div class="tl-ui2-saved-banner"><span>♥ 当前仅展示已收藏赛事</span><button type="button" onclick="tlCompScope('all')">查看全部</button></div>`;
     }
     if (saved) {
-      return `<div class="tl-ui2-saved-banner"><span>♥ 当前仅展示已收藏规划师及其服务</span><button type="button" onclick="setProviderView('all')">查看全部</button></div>`;
+      return `<div class="tl-ui2-saved-banner"><span>♥ 当前仅展示已收藏同路前辈及其服务</span><button type="button" onclick="setProviderView('all')">查看全部</button></div>`;
     }
     return '';
   }
@@ -415,29 +418,30 @@
     if (window.__TL?.role !== 'student') return page('同路集市', '请选择学生身份浏览保研辅导与竞赛辅导服务。', `<button class="v9-primary" onclick="go('#/choose')">选择身份</button>`);
     const q = filter.q.trim().toLowerCase(), saved = S.providerView === 'saved';
     const modeSwitcher = `<nav class="tl-market-mode-tabs" role="tablist" aria-label="同路市集栏目切换">${[
-      ['goods', '保研辅导', 'goods'],
+      ['goods', '专项服务', 'goods'],
       ['competition', '竞赛辅导', 'research_ext'],
-      ['providers', '规划师', 'guidance']
+      ['providers', '同路前辈', 'guidance']
     ].map(([id, label, symbol]) => `<button type="button" role="tab" aria-selected="${filter.mode === id}" aria-pressed="${filter.mode === id}" class="${filter.mode === id ? 'active' : ''}" onclick="tlMarketMode('${id}')">${icon(symbol)}<b>${label}</b></button>`).join('')}</nav>`;
 
-    // 栏目 3：规划师（横向人选卡片，对应图 06）
+    // 栏目 3：同路前辈（横向人选卡片，对应图 06）
     if (filter.mode === 'providers') {
       const people = store.providers({ includeAll: true, includeIds: saved ? savedMentorList() : [] })
         .filter(p => (!saved || isMentorSaved(p.id))
+          && (saved || p.qualifications?.includes('postgrad') || p.categories.some(id => store.providerCategoryIds.includes(id)))
           && (filter.category === 'all' || p.categories.includes(filter.category))
           && (filter.discipline === '全部' || p.disciplines.includes(filter.discipline))
           && (!q || [p.name, p.brief, p.school, p.major, p.destination, p.bio, p.services, p.specialty, p.discipline, ...(p.categoryLabels || []), ...(p.capabilities || [])].join(' ').toLowerCase().includes(q)));
       return studentPage('同路集市', `
         ${modeSwitcher}${searchBar(saved, 'providers')}${savedScopeBanner(saved, 'providers')}${marketBanner('providers')}
-        <details class="tl-ui2-planner-filters" ${filter.category !== 'all' || filter.discipline !== '全部' ? 'open' : ''}><summary>筛选规划师</summary>
+        <details class="tl-ui2-planner-filters" ${filter.category !== 'all' || filter.discipline !== '全部' ? 'open' : ''}><summary>筛选同路前辈</summary>
           <section class="tl-market-filters">
             <b>服务分类</b>${buttons('category', [{ id: 'all', label: '全部方向' }, ...providerCats.map(c => ({ id: c.id, label: c.label }))], '服务分类')}
             <b>学科分类</b>${buttons('discipline', [{ id: '全部', label: '全部' }, ...store.disciplines.map(x => ({ id: x, label: x }))], '学科分类')}
           </section>
         </details>
-        <div class="v9-results"><span>共 ${people.length} 位规划师</span><button type="button" onclick="tlMarketReset()">重置筛选</button></div>
-        ${people.map(p => providerCard(p, false, p.qualifications?.includes('postgrad') ? 'postgrad' : 'competition')).join('') || empty('还没有找到符合条件的规划师，试试切换方向或清空关键词', '查看全部规划师', 'tlMarketReset()')}
-        <section class="v9-demand-cta"><div><b>没有找到合适的规划师？</b><p>发布你的背景与需求，等待契合的前辈或教练主动响应。</p></div><button type="button" class="v9-primary" onclick="openStudentDemand()">发布需求</button></section>
+        <div class="v9-results"><span>共 ${people.length} 位同路前辈</span><button type="button" onclick="tlMarketReset()">重置筛选</button></div>
+        ${people.map(p => providerCard(p, false, p.qualifications?.includes('postgrad') ? 'postgrad' : 'competition')).join('') || empty('还没有找到符合条件的同路前辈，试试切换方向或清空关键词', '查看全部同路前辈', 'tlMarketReset()')}
+        <section class="v9-demand-cta"><div><b>没有找到合适的同路前辈？</b><p>发布你的背景与需求，等待契合的前辈或教练主动响应。</p></div><button type="button" class="v9-primary" onclick="openStudentDemand()">发布需求</button></section>
         <p class="v9-market-footnote">${E(store.complianceNote)}</p>${favFloatingButton()}`);
     }
 
@@ -475,6 +479,7 @@
           <p class="tl-comp-catalog-note"><b>${E(catalog.META.catalogName || '全国大学生竞赛目录')}（${E(catalog.META.catalogVersion || '2023 版参考目录')}）</b>：${E(catalog.META.disclaimer || '')}</p>
           <div class="v9-results"><span>权威参考赛事 · 共 ${comps.length} 项</span><button type="button" onclick="tlMarketReset()">重置筛选</button></div>
           ${comps.map(c => competitionCard(c, allCoaches.filter(m => m.competitionIds.includes(c.id)).length)).join('') || empty('还没有找到匹配的赛事，试试切换专业类别或清空关键词', '查看全部赛事', 'tlMarketReset()')}
+          ${comps.length||compSkus.length?'':'<button class="u-btn" onclick="openStudentDemand()">发布我的需求</button>'}
           ${compSkus.length ? `<div class="v9-results" style="margin-top:16px"><span>在售竞赛与科研专项服务 · 共 ${compSkus.length} 件</span></div>${compSkus.map(studentCard).join('')}` : ''}
           <section class="v9-demand-cta"><div><b>没找到目标赛事或暂无教练？</b><p>发布竞赛辅导需求，写明目标赛事与赛道，等待对应教练响应。</p></div><button type="button" class="v9-primary" onclick="tlOpenCompDemand('')">发布竞赛需求</button></section>
           <p class="v9-market-footnote">${E(store.complianceNote)}</p>${favFloatingButton()}`);
@@ -586,7 +591,7 @@
       </div>`);
   };
 
-  /* ==================== 规划师/辅导者主页（UI 2.0 四栏 + V1.2 四层信任与竞赛分栏） ==================== */
+  /* ==================== 同路前辈/辅导者主页（UI 2.0 四栏 + V1.2 四层信任与竞赛分栏） ==================== */
   function reviewPanel(providerId) {
     const reviews = providerId ? (window.TongluV12?.reviews?.(providerId) || []) : [];
     if (!reviews.length) {
@@ -615,8 +620,9 @@
       </div>
     </div>` : '';
     const notesBlock = mentorPosts.length ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--hig-separator,#ece8f1)"><h2>经验笔记（${mentorPosts.length}）</h2>${mentorPosts.map(post => `<button type="button" class="tl-peer-service" onclick="go('#/communityPost/${E(post.id)}')"><span><b>${E(post.title)}</b><small>${E(post.category)} · ${post.likes?.length || 0} 赞 · ${post.comments?.length || 0} 评论</small></span><strong>阅读 ›</strong></button>`).join('')}</div>` : '';
-    return `<h2>规划师简介</h2>
+    return `<h2>同路前辈简介</h2>
       <div class="tl-ui2-profile-rows">${[
+        ['个人简介', p.bio],
         ['核心亮点', p?.competitiveness],
         ['擅长方向', p?.specialty || p?.services],
         ['学业背景', shortCredentials(p)],
@@ -631,9 +637,9 @@
   }
 
   PAGES.providerDetail = function () {
-    if (window.__TL?.role !== 'student') return page('规划师主页', '请使用学生身份查看服务者详情。', `<button class="v9-primary" onclick="go('#/choose')">选择身份</button>`);
+    if (window.__TL?.role !== 'student') return page('同路前辈主页', '请使用学生身份查看服务者详情。', `<button class="v9-primary" onclick="go('#/choose')">选择身份</button>`);
     const pid = pathId(), p = store.providers({ includeIds: [pid], includeAll: true }).find(x => x.id === pid);
-    if (!p) return page('规划师主页', '暂时找不到这位服务者，可能已调整接单状态。', `<button class="v9-primary" onclick="go('#/providers')">返回同路集市</button>`);
+    if (!p) return page('同路前辈主页', '暂时找不到这位服务者，可能已调整接单状态。', `<button class="v9-primary" onclick="go('#/providers')">返回同路集市</button>`);
     if (lastTrackedProfile !== pid) {
       lastTrackedProfile = pid;
       window.TongluV12?.trackProfileView?.(pid);
@@ -646,7 +652,7 @@
     const mentorPosts = (window.TongluV12?.posts?.() || []).filter(post => post.authorRole === 'mentor' && post.authorId === p.id);
     const tierHtml = (title, ok, okLabel, selfLabel) => `<div class="tl-trust-item"><small>${E(title)}</small>${ok ? `<span class="tl-badge-verified">✓ ${E(okLabel)}</span>` : `<span class="tl-badge-self">${E(selfLabel)}</span>`}</div>`;
 
-    return studentPage('规划师主页', `
+    return studentPage('同路前辈主页', `
       ${providerCard(p, true, hasCompetition && !hasPostgrad ? 'competition' : 'postgrad')}
       <section class="v9-provider tl-provider-section" data-trust-panel>
         <h2>信任与核验状态</h2>
@@ -680,14 +686,14 @@
       : '';
     const msBlock = previewMs.length ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hig-separator,#ece8f1)">
       <b style="font-size:13px;color:var(--ink)">统一分阶段结算方案</b>
-      <p style="margin:4px 0 6px;font-size:12.5px">${previewMs.length > 1 ? `一次性支付全款，按 ${previewMs.length} 阶段交付确认释放。` : '短期服务默认一次性支付、交付确认后验收；下单页也可按需选择 1—4 阶段结算方案。'}</p>
+      <p>按服务者设置的 ${previewMs.length} 个阶段模拟交付与验收。</p>
       <div class="tl-ms-bar">${previewMs.map(m => `<span class="tl-ms-seg" style="width:${m.ratio}%"></span>`).join('')}</div>
-      <small style="color:var(--ink-2)">${previewMs.map(m => `${m.title} ${m.ratio}%（${money(m.amount)}）`).join(' · ')}</small>
+      <small style="color:var(--ink-2)">${previewMs.map(m => `${TL13.due(m)}${E(m.title)} ${m.ratio}%（${money(m.amount)}）`).join(' · ')}</small>
     </div>` : '';
     return [
-      ['服务详情', `<div class="tl-ui2-service-heading"><h2>服务介绍</h2><small>规划师自主发布</small></div>${serviceText(item.subtitle, '暂无服务介绍，请先咨询服务者。')}${compChips}`],
+      ['服务详情', `<div class="tl-ui2-service-heading"><h2>服务介绍</h2><small>同路前辈自主发布</small></div>${serviceText(item.subtitle, '暂无服务介绍，请先咨询服务者。')}${compChips}`],
       ['交付内容', `<h2>交付内容</h2>${serviceText(item.deliveryContent, '尚未单独填写交付清单，请参阅服务详情或咨询确认。')}${kv('交付周期', item.deliveryCycle)}${kv('服务方式', item.serviceMode)}${msBlock}`],
-      ['购买须知', `<h2>购买须知</h2>${serviceText(item.purchaseNotes, '服务具体范围与交付要求请在购买前沟通确认。')}<p class="v9-market-footnote" style="margin-top:8px">平台担保规则：先一次付款托管，按阶段交付凭证与学生确认释放；有异议立即暂停放款。<button type="button" style="border:0;background:none;color:var(--brand);font-weight:600;padding:0 4px" onclick="tlShowTradeGuide()">查看学生购买指南 ›</button></p><p class="tl-ui2-platform-note">${E(item.complianceNote || store.complianceNote)}</p>`],
+      ...(item.purchaseNotes ? [['购买须知', `<h2>购买须知</h2>${serviceText(item.purchaseNotes, '服务具体范围与交付要求请在购买前沟通确认。')}<p class="v9-market-footnote" style="margin-top:8px">平台担保规则：先一次付款托管，按阶段交付凭证与学生确认释放；有异议立即暂停放款。<button type="button" style="border:0;background:none;color:var(--brand);font-weight:600;padding:0 4px" onclick="tlShowTradeGuide()">查看学生购买指南 ›</button></p><p class="tl-ui2-platform-note">${E(item.complianceNote || store.complianceNote)}</p>`]] : []),
       ['评价', reviewPanel(item.providerId)]
     ];
   }
@@ -728,6 +734,7 @@
             <div>
               <div class="tl-ui2-seller-name"><b>${E(item.providerName)}</b> ${activeTag(item.providerId)} ${verifiedTag(item.providerId, item.businessLine || 'postgrad')}</div>
               <small>${E(p?.competitiveness || credentials(p) || item.providerBrief)}</small>
+              ${window.TL13?.follow(item.providerId)||''}
             </div>
             <button type="button" class="tl-ui2-profile-link" onclick="go('#/providerDetail/${encodeURIComponent(item.providerId)}')">查看主页 ›</button>
           </div>
@@ -741,9 +748,9 @@
     return page('服务详情', item.categoryLabel, `${card(item, false).replace(/<div class="v9-provider-actions">[\s\S]*?<\/div>/, '')}
       <section class="v9-provider">
         <h2>结算方式（统一订单模型）</h2>
-        <p>${previewMs.length > 1 ? `支持一次性支付全款、分 ${previewMs.length} 阶段交付验收释放。` : '短期服务默认一次性支付、交付确认后验收；下单页也可按需协商 1—4 阶段结算方案。'}</p>
+        <p>按服务者设置的 ${previewMs.length} 个阶段模拟交付与验收。</p>
         <div class="tl-ms-bar">${previewMs.map(m => `<span class="tl-ms-seg" style="width:${m.ratio}%"></span>`).join('')}</div>
-        <small>${previewMs.map(m => `${m.title} ${m.ratio}%（${money(m.amount)}）`).join(' · ')}</small>
+        <small>${previewMs.map(m => `${TL13.due(m)}${E(m.title)} ${m.ratio}%（${money(m.amount)}）`).join(' · ')}</small>
       </section>
       <section class="v9-provider"><h2>辅导者信息</h2><b>${E(item.providerName)}</b><p>${E(item.providerBrief)}</p><small>服务者自填资料，认证状态以实际审核结果为准。</small>${favorite}</section>
       <p class="v9-market-footnote">${E(item.complianceNote)}</p><button class="v9-primary tl-market-wide" onclick="go('#/${own ? 'mentorMarket' : 'mentorPeers'}')">${own ? '返回我的服务' : '返回同行收藏'}</button>`);
@@ -755,24 +762,8 @@
     alipay: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.8 14.9c-2-.7-4.1-1.5-5.5-2.1.8-1.4 1.4-3 1.7-4.7h-3.6V6.6h4.5V5.3h-4.5V3.2h-2v2.1H6.1v1.3h4.3v1.5H6.8v1.2h6.8c-.3 1.1-.7 2.1-1.3 3-1.5-.5-3.1-.8-4.5-.8-2.3 0-3.9 1.2-3.9 3 0 1.9 1.6 3.1 4 3.1 2.1 0 3.9-.9 5.3-2.5 1.8.8 4.4 2 6.6 2.8v-3Zm-11.7 1.3c-1.5 0-2.4-.7-2.4-1.7s.9-1.6 2.4-1.6c1.2 0 2.5.4 3.7.9-1.1 1.5-2.4 2.4-3.7 2.4Z"/></svg>'
   };
 
-  function milestonePresetPlan(preset, item) {
-    if (preset === 1) return [{ title: '全额服务交付与验收', ratio: 100, deliverable: '按服务约定完成交付与反馈清单', confirmDays: 7 }];
-    if (preset === 2) return [
-      { title: '首期启动与方案梳理', ratio: 40, deliverable: '明确准备路线、材料或备赛分工', confirmDays: 5 },
-      { title: '终期交付与尾款验收', ratio: 60, deliverable: '完成全部批注、模拟或作品复盘交付', confirmDays: 7 }
-    ];
-    if (preset === 3) return [
-      { title: '首期启动款', ratio: 30, deliverable: '初诊规划与资料梳理', confirmDays: 5 },
-      { title: '中期指导款', ratio: 40, deliverable: '核心内容打磨与过程反馈', confirmDays: 7 },
-      { title: '终期尾款', ratio: 30, deliverable: '最终验收与冲刺复盘', confirmDays: 7 }
-    ];
-    if (preset === 4) return [
-      { title: '首期服务款', ratio: 20, deliverable: '完成第一阶段约定诊断与规划', confirmDays: 5 },
-      { title: '第二阶段款', ratio: 30, deliverable: '完成第二阶段核心指导与记录', confirmDays: 7 },
-      { title: '第三阶段款', ratio: 30, deliverable: '完成第三阶段迭代修改与演练', confirmDays: 7 },
-      { title: '尾款验收', ratio: 20, deliverable: '最终交付完成并验收归档', confirmDays: 7 }
-    ];
-    return Array.isArray(item?.milestonesTemplate) && item.milestonesTemplate.length ? item.milestonesTemplate : null;
+  function milestonePresetPlan(_, item) {
+    return item.milestonesTemplate || null;
   }
 
   function checkoutPricing(item) {
@@ -791,7 +782,7 @@
     if (!item) return page('确认订单', '该服务商品已下架或不存在。', `<button class="v9-primary" onclick="go('#/providers')">返回同路集市</button>`);
     const available = item.capacityLeft > 0 && store.providerAccepting(item.providerId);
     const channels = window.TongluAdapters?.payment?.channels || [{ id: 'wechat', label: '微信支付', desc: '推荐 · 微信支付 JSAPI / H5 / 电商收付通' }, { id: 'alipay', label: '支付宝', desc: '支付宝手机网站 / 直付通担保' }];
-    const isLive = !!window.TongluAdapters?.payment?.isLive?.();
+    const isLive = false;
     const pricing = checkoutPricing(item);
     const activeCount = pricing.milestones.length;
 
@@ -800,7 +791,7 @@
       <article class="v9-provider tl-checkout-goods">
         <div class="tl-checkout-seller">
           <span class="tl-provider-avatar tl-checkout-ava" aria-hidden="true">${E((item.providerName || '服').slice(0, 1))}</span>
-          <div><b>${E(item.providerName)}</b><small>${E(item.providerType)} · 剩余 ${item.capacityLeft} 个名额</small></div>
+          <div><b>${E(item.providerName)}</b><small>${E(item.providerType)} · 剩余 ${item.capacityLeft} 个名额</small>${TL13.follow(item.providerId)}</div>
           <span class="tl-provider-status ${available ? 'is-open' : 'is-paused'}">${available ? '可拍下' : '暂不可下单'}</span>
         </div>
         <div class="tl-checkout-item">
@@ -812,17 +803,12 @@
       </article>
 
       <section class="v9-provider tl-escrow-card" aria-label="一次付款分阶段结算方案">
-        <div class="tl-escrow-head"><span class="tl-escrow-shield" aria-hidden="true">✓</span><div><b>一次性支付全款 · 按阶段交付确认释放</b><p>不是分多次付款；短期服务可用 1 阶段，长期保研/竞赛服务可按双方约定设置 2—4 个结算节点。</p></div></div>
-        <div class="tl-ms-plan-pills" role="group" aria-label="选择结算阶段方案">
-          ${[[1, '1 阶段（一次性验收）'], [2, '2 阶段（40% / 60%）'], [3, '3 阶段（30% / 40% / 30%）'], [4, '4 阶段（20/30/30/20%）']].map(([n, label]) =>
-            `<button type="button" class="${activeCount === n ? 'active' : ''}" onclick="tlSelectMilestonePreset(${n})">${label}</button>`
-          ).join('')}
-        </div>
+        <div class="tl-escrow-head"><div><b>服务者结算方案 · ${activeCount} 阶段</b><p>按约定逐阶段验收。如需调整，请先联系服务者。</p></div></div>
         <div class="tl-ms-bar">${pricing.milestones.map(m => `<span class="tl-ms-seg is-delivered" style="width:${m.ratio}%"></span>`).join('')}</div>
         <div class="tl-ms-list">
           ${pricing.milestones.map(m => `<div class="tl-ms-card">
             <div class="tl-ms-card-head"><b>第 ${m.index + 1} 阶段 · ${E(m.title)}（${m.ratio}%）</b><strong>${money(m.amount)}</strong></div>
-            <small style="color:var(--ink-2)">${E(m.deliverable)} · 确认期 ${m.confirmDays} 天</small>
+            <small style="color:var(--ink-2)">${TL13.due(m)}${E(m.deliverable)} · 确认期 ${m.confirmDays} 天</small>
           </div>`).join('')}
         </div>
         <p class="v9-market-footnote" style="margin-top:8px">保护规则：需辅导者提交阶段交付凭证且学生确认（或确认期无异议）才释放；提出异议立即暂停对应阶段款项。<button type="button" style="border:0;background:none;color:var(--brand);font-weight:600;padding:0 4px" onclick="tlShowTradeGuide()">查看学生购买指南 ›</button></p>
@@ -864,7 +850,7 @@
 
   /* ==================== 统一订单详情与分阶段交付/确认/异议/评价页（T11 / T12） ==================== */
   PAGES.orderDetail = function () {
-    const orderId = pathId(), order = store.skuOrders().find(x => x.id === orderId);
+    const orderId = pathId(), order = store.skuOrders().find(x => x.id === orderId && (window.__TL.role==='mentor' ? x.providerId===store.auth()?.mentorId : !x.studentId||x.studentId===TL13.studentId()));
     const isMentor = window.__TL?.role === 'mentor';
     if (!order) return page('订单详情', '没有找到这条订单记录。', `<button class="v9-primary" onclick="go('#/${isMentor ? 'mentorOrders' : 'studentOrders'}')">返回订单管理</button>`);
     const milestones = Array.isArray(order.milestones) && order.milestones.length ? order.milestones : store.buildMilestones(order.price, null);
@@ -884,6 +870,7 @@
         <div class="tl-ms-bar" aria-label="阶段进度">${milestones.map(m => `<span class="tl-ms-seg is-${E(m.status)}" style="width:${m.ratio}%"></span>`).join('')}</div>
       </section>
 
+      ${TL13.snapshot(order)}
       <section class="v9-provider" data-order-milestones>
         <div class="tl-work-heading"><h2>分阶段交付与结算（合计 ${money(milestones.reduce((s, m) => s + m.amount, 0))}）</h2><button type="button" onclick="tlShowTradeGuide()">交易规则 ›</button></div>
         <div class="tl-ms-list">
@@ -893,7 +880,7 @@
             const canStudentDispute = !isMentor && (m.status === 'delivered' || m.status === 'pending') && !done && !refunded;
             return `<article class="tl-ms-card is-${E(m.status)}" data-milestone-index="${idx}">
               <div class="tl-ms-card-head">
-                <b>第 ${idx + 1} 阶段 · ${E(m.title)}（${m.ratio}%）</b>
+                <b>第 ${idx + 1} 阶段 · ${TL13.due(m)}${E(m.title)}（${m.ratio}%）</b>
                 <strong>${money(m.amount)}</strong>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -919,13 +906,13 @@
 
       <article class="v9-provider tl-checkout-goods">
         <div class="tl-checkout-seller">
-          <span class="tl-provider-avatar tl-checkout-ava" aria-hidden="true">${E((order.providerName || '服').slice(0, 1))}</span>
-          <div><b>${E(order.providerName)}</b><small>${E(order.categoryLabel)} · ${E(order.discipline)}</small></div>
-          <button type="button" class="v9-fav-btn" onclick="go('#/sku/${E(order.skuId)}')">查看商品 ›</button>
+          <span class="tl-provider-avatar tl-checkout-ava" aria-hidden="true">${E(((isMentor?order.studentName:order.providerName) || '服').slice(0, 1))}</span>
+          <div><b>${E(isMentor?order.studentName:order.providerName)}</b><small>${E(order.categoryLabel)}</small></div>
+          ${order.skuId&&!isMentor?`<button type="button" class="v9-fav-btn" onclick="go('#/sku/${E(order.skuId)}')">查看商品 ›</button>`:''}
         </div>
         <div class="tl-checkout-item">
           <h2>${E(order.title)}</h2>
-          <p>${E(order.deliveryCycle)} · ${E(order.serviceMode)}</p>
+          <p>${E(order.deliveryCycle)}</p>
           <div class="tl-checkout-item-price"><b>${money(order.price)}</b><span>× 1 份</span></div>
         </div>
       </article>
@@ -951,9 +938,9 @@
       </section>` : ''}
 
       <div class="tl-order-detail-actions">
-        ${isMentor ? `<button type="button" class="v9-primary tl-market-wide" onclick="go('#/messages')">前往消息联系学生</button>` : `
-          <button type="button" onclick="tlConsultOrderProvider('${E(order.id)}')">联系服务者</button>
-          ${done ? `<button type="button" class="v9-primary" onclick="go('#/studentOrders')">返回我的订单</button>` : (!disputed && milestones.length === 1 ? `<button type="button" class="v9-primary" onclick="tlConfirmSkuOrder('${E(order.id)}')">确认验收完成</button>` : `<button type="button" onclick="go('#/studentOrders')">返回我的订单</button>`)}
+        ${isMentor ? `<button type="button" class="v9-primary tl-market-wide" onclick="TL13.contact('${E(order.id)}')">前往消息联系学生</button>` : `
+          <button type="button" onclick="TL13.contact('${E(order.id)}')">联系服务者</button>
+          ${done ? `<button type="button" class="v9-primary" onclick="go('#/studentOrders')">返回我的订单</button>` : (!disputed && milestones.length === 1 && milestones[0].status==='delivered' ? `<button type="button" class="v9-primary" onclick="tlConfirmSkuOrder('${E(order.id)}')">确认验收完成</button>` : `<button type="button" onclick="go('#/studentOrders')">返回我的订单</button>`)}
         `}
       </div>
     </div>`;
@@ -962,7 +949,7 @@
   /* ==================== 辅导者端商品管理与编辑（支持交付内容与购买须知） ==================== */
   PAGES.mentorMarket = function () {
     const a = store.requireMentor(true), items = store.skus().filter(x => !x.example && x.providerId === a.mentorId);
-    return page('同路集市', '发布你能提供的保研辅导或竞赛辅导服务；内容、价格、阶段与名额会同步展示给学生。', `${tlPublicationTabs('market')}<button class="v9-primary tl-market-wide" onclick="go('#/mentorSku')">＋ 发布服务商品</button>${!store.workbench().accepting ? '<p class="tl-work-status">当前已暂停接单，学生仍可浏览服务。<button onclick="go(\'#/workbench\')">前往恢复接单 ›</button></p>' : ''}${items.map(x => card(x, true)).join('') || empty('还没有发布服务，点击上方按钮，介绍你能提供的帮助')}`);
+    return page('同路集市', '发布你能提供的专项服务、竞赛辅导或同路前辈服务，内容、价格、阶段与名额会同步展示给学生。', `${tlPublicationTabs('market')}<button class="v9-primary tl-market-wide" onclick="go('#/mentorSku')">＋ 发布服务商品</button>${!store.workbench().accepting ? '<p class="tl-work-status">当前已暂停接单，学生仍可浏览服务。<button onclick="go(\'#/workbench\')">前往恢复接单 ›</button></p>' : ''}${items.map(x => card(x, true)).join('') || empty('还没有发布服务，点击上方按钮，介绍你能提供的帮助')}`);
   };
 
   window.tlPeerFavoritesPage = function () {
@@ -983,15 +970,12 @@
     const comps = window.TL_COMPETITIONS?.ITEMS || [];
     const selectedComps = Array.isArray(item?.competitionIds) ? item.competitionIds : [];
     const curLine = item?.businessLine || 'postgrad';
-    const curMs = Array.isArray(item?.milestonesTemplate) ? item.milestonesTemplate.length : 1;
     return page(item ? '编辑服务商品' : '发布服务商品', '请描述真实的保研规划、竞赛备赛或材料反馈服务。', `<form class="tl-demand-form" onsubmit="tlSaveSku(event)"><input name="id" type="hidden" value="${E(item?.id || '')}">
       <div class="tl-demand-field-grid">${field('title', '商品标题')}
-      <label><span>业务线</span><select name="businessLine" onchange="document.getElementById('tl-sku-comp-wrap').style.display=this.value==='competition'?'block':'none'"><option value="postgrad" ${curLine === 'postgrad' ? 'selected' : ''}>保研辅导</option><option value="competition" ${curLine === 'competition' ? 'selected' : ''}>竞赛辅导</option></select></label>
-      <label><span>服务分类</span><select name="category">${store.categories.map(c => `<option value="${c.id}" ${c.id === item?.category ? 'selected' : ''}>${E(c.label)}</option>`).join('')}</select></label>
+      ${TL13.selector(item)}
       <label><span>学科分类</span><select name="discipline">${store.disciplines.map(x => `<option ${x === (item?.discipline || '通用学科') ? 'selected' : ''}>${E(x)}</option>`).join('')}</select></label>
-      ${field('price', '服务价格（元）', 'number')}${field('capacityLeft', '可承接名额', 'number', 1)}${field('deliveryCycle', '交付周期', 'text', '沟通后 3 日内')}${field('serviceMode', '服务方式', 'text', '线上沟通 + 文档反馈')}
-      <label><span>默认结算阶段</span><select name="milestoneCount"><option value="1" ${curMs === 1 ? 'selected' : ''}>1 阶段（短期一次性验收）</option><option value="2" ${curMs === 2 ? 'selected' : ''}>2 阶段（40% / 60%）</option><option value="3" ${curMs === 3 ? 'selected' : ''}>3 阶段（30% / 40% / 30%）</option><option value="4" ${curMs === 4 ? 'selected' : ''}>4 阶段（20% / 30% / 30% / 20%）</option></select></label>
-      <label><span>商品状态</span><select name="status"><option value="on_shelf" ${item?.status === 'on_shelf' ? 'selected' : ''}>上架</option><option value="off_shelf" ${item?.status === 'off_shelf' || !item ? 'selected' : ''}>暂不上架</option></select></label></div>
+      ${field('price', '服务价格（元） '+TL13.fee(), 'number')}${field('capacityLeft', '可承接名额', 'number', 1)}
+      <input type="hidden" name="status" value="${E(item?.status || 'on_shelf')}"></div>
       <div id="tl-sku-comp-wrap" style="display:${curLine === 'competition' ? 'block' : 'none'};margin-bottom:12px">
         <span class="tl-demand-field-label">关联赛事（竞赛辅导可多选）</span>
         <div class="tl-comp-check-grid">${comps.map(c => `<label class="tl-comp-check-item ${selectedComps.includes(c.id) ? 'is-checked' : ''}"><input type="checkbox" name="competitionIds" value="${E(c.id)}" ${selectedComps.includes(c.id) ? 'checked' : ''} onchange="this.closest('label').classList.toggle('is-checked',this.checked)"><span>${E(c.shortName)}</span></label>`).join('')}</div>
@@ -1006,9 +990,9 @@
         </div>
       </div>
       <label class="tl-demand-textarea-wrap"><span>服务介绍（必填）</span><small>自主描述你的服务卖点、适合人群及服务范围，支持换行；请勿填写录取或获奖保证。</small><textarea name="subtitle" rows="5" minlength="8" maxlength="500" required>${E(item?.subtitle || '')}</textarea></label>
-      <label class="tl-demand-textarea-wrap"><span>交付内容（选填）</span><small>写清学生购买后能获得哪些内容，例如文档批注、沟通安排或复盘清单。</small><textarea name="deliveryContent" rows="4" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
-      <label class="tl-demand-textarea-wrap"><span>购买须知（选填）</span><small>说明服务边界、准备材料及需要提前确认的事项。</small><textarea name="purchaseNotes" rows="4" maxlength="1000">${E(item?.purchaseNotes || '')}</textarea></label>
-      <p class="v9-market-footnote">${E(store.complianceNote)}</p><button class="v9-primary tl-market-wide" type="submit">保存商品</button></form>`);
+      <label class="tl-demand-textarea-wrap"><span>交付内容（必填）</span><small>写清学生购买后能获得哪些内容，例如文档批注、沟通安排或复盘清单。</small><textarea name="deliveryContent" required rows="4" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
+      ${TL13.editor(item?.milestonesTemplate)}
+      <button class="v9-primary tl-market-wide" type="submit">保存商品</button></form>`);
   };
 
   /* ==================== 全局交互处理函数 ==================== */
@@ -1119,7 +1103,7 @@
     try {
       const fd = new FormData(event.target);
       const data = Object.fromEntries(fd);
-      data.competitionIds = fd.getAll('competitionIds');
+      Object.assign(data, TL13.skuPlan(event.target,fd));
       store.upsertSku(data);
       go('#/mentorMarket');
       toast('商品已保存');
@@ -1151,7 +1135,6 @@
     checkoutState.submitToken = 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     go('#/orderPay/' + encodeURIComponent(skuId));
   };
-  window.tlSelectMilestonePreset = function (n) { if ([1, 2, 3, 4].includes(n)) { checkoutState.milestonePreset = n; render(); } };
   window.tlSelectCheckoutCoupon = function (couponId) { checkoutState.couponId = couponId || ''; render(); };
   window.tlSelectPayChannel = function (channel) { if (['wechat', 'alipay'].includes(channel)) { checkoutState.channel = channel; render(); } };
   window.tlSetCheckoutNote = function (value) { checkoutState.note = String(value || '').slice(0, 300); };
@@ -1162,9 +1145,8 @@
     checkoutState.busy = true; render();
     let navigated = false;
     try {
-      const adapter = window.TongluAdapters?.payment;
       const pricing = checkoutPricing(item);
-      const payResult = adapter ? await adapter.pay({ ...item, price: pricing.finalPrice }, checkoutState.channel) : { ok: true, mode: 'demo', channel: checkoutState.channel, tradeNo: 'DEMO-' + Date.now() };
+      const payResult = {ok:true,mode:'demo',tradeNo:'DEMO-'+Date.now()};
       if (!payResult?.ok) throw new Error(payResult?.message || '支付未完成，订单未扣款，请重试');
       const order = store.createSkuOrder(item.id, {
         channel: checkoutState.channel,
@@ -1173,7 +1155,6 @@
         tradeNo: payResult.tradeNo,
         demoPayment: payResult.mode !== 'live',
         couponId: checkoutState.couponId,
-        milestones: milestonePresetPlan(checkoutState.milestonePreset, item),
         submitToken: checkoutState.submitToken
       });
       let p = M.providers.find(x => x.id === item.providerId);
@@ -1237,7 +1218,7 @@
         studentName: window.__TL?.bg?.name || '同路同学'
       });
       reviewDraft = { rating: 5, content: '' };
-      toast('真实订单评价已发布，已同步至规划师主页');
+      toast('真实订单评价已发布，已同步至同路前辈主页');
       render();
     } catch (error) { toast(error.message); }
   };
@@ -1320,22 +1301,23 @@
     modal.innerHTML = `<section class="tl-demand-modal tl-fav-drawer" role="dialog" aria-modal="true" aria-labelledby="tl-fav-drawer-title">
       <button type="button" class="tl-demand-modal-close" aria-label="关闭" onclick="document.getElementById('tl-fav-drawer-modal')?.remove()">×</button>
       <h2 id="tl-fav-drawer-title">我的收藏（${totalCount}）</h2>
-      <p class="tl-fav-drawer-sub">集中查看已收藏规划师、对应在售服务与关注竞赛，点击即可查看详情或发起咨询。</p>
+      <p class="tl-fav-drawer-sub">集中查看已收藏同路前辈、对应在售服务与关注竞赛，点击即可查看详情或发起咨询。</p>
       <div class="tl-fav-drawer-body">
         <div class="tl-fav-drawer-sec">
-          <h3>已收藏规划师（${savedPeople.length}）</h3>
+          <h3>已收藏同路前辈（${savedPeople.length}）</h3>
           ${savedPeople.length ? savedPeople.map(p => `<div class="tl-fav-drawer-row">
             <div class="tl-fav-drawer-avatar">${portrait(p)}</div>
             <div class="tl-fav-drawer-info"><b>${E(p.name)}</b><small>${E(p.competitiveness || shortCredentials(p))}</small></div>
+              ${window.TL13?.follow(p.id)||''}
             <div class="tl-fav-drawer-btns">
               <button type="button" onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlMarketOpen('#/providerDetail/${encodeURIComponent(p.id)}')">主页</button>
               <button type="button" class="v9-primary" ${p.accepting ? '' : 'disabled'} onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlConsultProvider('${E(p.id)}')">咨询</button>
               <button type="button" class="tl-fav-drawer-remove" aria-label="取消收藏 ${E(p.name)}" title="取消收藏" onclick="tlDrawerUnfavMentor('${E(p.id)}')">×</button>
             </div>
-          </div>`).join('') : '<p class="tl-fav-drawer-empty">还没有收藏规划师，在「规划师」卡片点击「♡ 收藏」即可加入。</p>'}
+          </div>`).join('') : '<p class="tl-fav-drawer-empty">还没有收藏同路前辈，在「同路前辈」卡片点击「♡ 收藏」即可加入。</p>'}
         </div>
         ${savedSkus.length ? `<div class="tl-fav-drawer-sec">
-          <h3>收藏规划师的在售服务（${savedSkus.length}）</h3>
+          <h3>收藏同路前辈的在售服务（${savedSkus.length}）</h3>
           ${savedSkus.slice(0, 6).map(s => `<button type="button" class="tl-peer-service" onclick="document.getElementById('tl-fav-drawer-modal')?.remove();tlMarketOpen('#/sku/${E(s.id)}')"><span><b>${E(s.title)}</b><small>${E(s.providerName)} · ${E(s.categoryLabel)}</small></span><strong>${money(s.price)} ›</strong></button>`).join('')}
         </div>` : ''}
         <div class="tl-fav-drawer-sec">
@@ -1369,7 +1351,7 @@
     (document.querySelector('.screen') || document.body).appendChild(modal);
   };
 
-  /* ==================== 底部固定操作栏（SKU 咨询/购买、规划师咨询、分阶段下单） ==================== */
+  /* ==================== 底部固定操作栏（SKU 咨询/购买、同路前辈咨询、分阶段下单） ==================== */
   const originalActionbarForPay = actionbar;
   actionbar = function (name) {
     if (name === 'sku' && window.__TL?.role === 'student') {
@@ -1386,7 +1368,7 @@
       const item = store.skus().find(x => !x.example && x.id === pathId() && x.status === 'on_shelf');
       if (!item) return '';
       const available = item.capacityLeft > 0 && store.providerAccepting(item.providerId);
-      const isLive = !!window.TongluAdapters?.payment?.isLive?.();
+      const isLive = false;
       const pricing = checkoutPricing(item);
       return `<div class="tl-checkout-bar"><div class="tl-checkout-bar-price"><small>一次性实付</small><strong>${money(pricing.finalPrice)}</strong></div><button type="button" class="v9-primary tl-checkout-submit" ${available && !checkoutState.busy ? '' : 'disabled'} onclick="tlSubmitOrderPay('${E(item.id)}')">${checkoutState.busy ? '正在提交…' : available ? (isLive ? '确认方案并付款' : '确认方案并付款（体验）') : '暂不可下单'}</button></div>`;
     }
@@ -1395,7 +1377,7 @@
 
   NAV.sku = { title: '服务详情' };
   NAV.competition = { title: '赛事详情' };
-  NAV.providerDetail = { title: '规划师主页' };
+  NAV.providerDetail = { title: '同路前辈主页' };
   NAV.orderPay = { title: '确认服务方案' };
   NAV.orderDetail = { title: '订单详情' };
   NAV.mentorMarket = { title: '同路集市' };

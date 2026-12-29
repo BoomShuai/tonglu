@@ -137,7 +137,6 @@
     const goals = [
       field('target', '目标院校', shown(item.targetSchool)),
       field('bookmark', '目标专业', shown(item.targetMajor)),
-      field('calendar', '期望开始时间', formatDate(item.expectedTime))
     ].join('') + (item.competitionId
       ? field('flag', '关联赛事', shown(window.TL_COMPETITIONS?.byId?.(item.competitionId)?.name, '赛事信息待确认'), 'is-extra')
       : '');
@@ -194,7 +193,7 @@
         </section>
 
         <section class="tl-demand-detail-section" aria-labelledby="tl-demand-detail-goal-title">
-          ${sectionTitle('flag', '目标与时间', 'tl-demand-detail-goal-title')}
+          ${sectionTitle('flag', '目标信息', 'tl-demand-detail-goal-title')}
           <div class="tl-demand-detail-goals-grid">${goals}</div>
         </section>
 

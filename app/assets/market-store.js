@@ -21,6 +21,11 @@
     { id: 'interview', label: '面试模拟', kind: 'goods', businessLine: 'postgrad' },
     { id: 'guidance', label: '保研规划辅导', kind: 'provider', businessLine: 'postgrad' },
     { id: 'research_ext', label: '科研竞赛规划（保研延伸）', kind: 'provider', businessLine: 'postgrad' },
+    { id: 'materials', label: '材料审核', kind: 'goods', businessLine: 'postgrad' },
+    { id: 'consult', label: '单项咨询', kind: 'goods', businessLine: 'postgrad' },
+    { id: 'retest', label: '考研复试辅导', kind: 'provider', businessLine: 'postgrad' },
+    { id: 'competition_review', label: '作品复盘', kind: 'competition', businessLine: 'competition' },
+    { id: 'competition_plan', label: '备赛规划', kind: 'competition', businessLine: 'competition' },
     { id: 'competition_coaching', label: '竞赛专项辅导', kind: 'competition', businessLine: 'competition' }
   ];
   const goodsCategoryIds = categories.filter(c => c.kind === 'goods').map(c => c.id);
@@ -190,19 +195,20 @@
       throw new Error('分阶段结算节点数量需在 1 至 4 个之间');
     }
     const ratioSum = templates.reduce((sum, item) => sum + Number(item.ratio || 0), 0);
-    if (Math.round(ratioSum) !== 100 || templates.some(item => !(Number(item.ratio) > 0))) {
+    if (!Number.isFinite(ratioSum) || Math.abs(ratioSum - 100) > 1e-8 || templates.some(item => !(Number(item.ratio) > 0))) {
       throw new Error('各阶段结算比例之和必须等于 100%');
     }
     let allocated = 0;
     return templates.map((item, idx) => {
       const ratio = Number(item.ratio);
       const isLast = idx === templates.length - 1;
-      const amount = isLast ? roundFen(total - allocated) : roundFen(total * ratio / 100);
+        const amount = isLast ? roundFen(total - allocated) : Math.min(roundFen(total - allocated), roundFen(total * ratio / 100));
       allocated = roundFen(allocated + amount);
       return {
         index: idx,
         title: String(item.title || (isLast && templates.length > 1 ? '尾款验收' : `第 ${idx + 1} 阶段`)).trim().slice(0, 40),
         ratio,
+        dueDays: Number(item.dueDays) || null,
         amount,
         deliverable: String(item.deliverable || '完成本阶段约定内容并提交交付记录').trim().slice(0, 140),
         confirmDays: Math.max(1, Math.min(30, Number(item.confirmDays) || 7)),
@@ -267,9 +273,10 @@
       id: current?.id || id('sku'),
       providerId: a.mentorId,
       providerName: p.name || a.account,
-      providerType: businessLine === 'competition' ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 32) : '保研辅导规划师'),
+      providerType: businessLine === 'competition' ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 32) : '同路前辈'),
       providerBrief: brief,
       businessLine,
+      entryLine: cat.kind === 'provider' ? 'senior' : cat.kind === 'competition' ? 'competition' : 'special',
       competitionIds,
       competitionTrack,
       milestonesTemplate,
@@ -296,13 +303,19 @@
     write(KEYS.skus, items); return value;
   }
 
-  const demands = () => list(KEYS.demands).map(x => ({
-    ...x,
-    businessLine: x.businessLine || 'postgrad',
-    discipline: x.discipline || '通用学科',
-    acceptStatus: x.acceptStatus || 'open',
-    acceptedBy: x.acceptedBy || null
-  }));
+  const demands = () => {
+    const trades = new Map(skuOrders().filter(o=>o.demandId&&o.status!=='refunded').map(o=>[o.demandId,o]));
+    return list(KEYS.demands).map(x => {
+      const trade=trades.get(x.id);
+      return {
+        ...x,
+        businessLine: x.businessLine || 'postgrad',
+        discipline: x.discipline || '通用学科',
+        acceptStatus: trade ? (trade.status==='completed'?'completed':'accepted') : x.acceptStatus || 'open',
+        acceptedBy: trade ? {mentorId:trade.providerId,mentorName:trade.providerName,acceptedAt:trade.createdAt} : x.acceptedBy || null
+      };
+    });
+  };
   const orders = () => { const a = requireMentor(false); return list(KEYS.orders).filter(x => x.mentorId === a.mentorId); };
   function studentOrders() {
     const own = new Map(demands().map(item => [item.id, item]));
@@ -345,9 +358,9 @@
       .reduce((sum, x) => sum + x.price, 0);
     const income = roundFen(settledDemand.reduce((sum, x) => sum + x.price, 0) + settledSkuIncome);
     return {
-      active: items.filter(x => x.status === 'in_progress').length,
-      pending: items.filter(x => x.status === 'in_progress').length,
-      completed: items.filter(x => x.status === 'completed').length,
+      active: skuList.filter(x=>x.status==='paid_escrow').length,
+      pending: skuList.filter(x=>x.status==='paid_escrow').length,
+      completed: skuList.filter(x=>x.status==='completed').length,
       income
     };
   }
@@ -373,7 +386,7 @@
     if (!row || row.status !== 'published' || row.acceptStatus !== 'open' || allOrders.some(x => x.sourceType === 'demand' && x.sourceId === demandId)) throw new Error('该需求已被承接或已撤回，请刷新列表');
     row.acceptStatus = 'accepted'; row.updatedAt = now(); row.acceptedBy = { mentorId: a.mentorId, mentorName: profile().name || a.account, acceptedAt: row.updatedAt };
     const publicTitle = String(row.description || '').replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '[手机号已隐藏]').replace(/(?<!\d)\d{17}[\dXx](?!\d)/g, '[证件号已隐藏]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[邮箱已隐藏]');
-    const order = { id: id('order'), mentorId: a.mentorId, sourceType: 'demand', sourceId: row.id, businessLine: row.businessLine || 'postgrad', competitionId: row.competitionId || '', title: publicTitle, studentLabel: '匿名学生', discipline: row.discipline, categoryLabel: (row.categories || []).join('、'), price: null, status: 'in_progress', createdAt: now(), updatedAt: now(), note: '需求承接记录，服务范围与费用待双方确认；未付款。' };
+    const order = { id: id('order'), mentorId: a.mentorId, sourceType: 'demand', sourceId: row.id, businessLine: row.businessLine || 'postgrad', competitionId: row.competitionId || '', title: publicTitle, studentLabel: '匿名学生', discipline: row.discipline, categoryLabel: (row.categories || []).join('、'), price: null, status: 'negotiating', createdAt: now(), updatedAt: now(), note: '需求承接记录，服务范围与费用待双方确认；未付款。' };
     allOrders.unshift(order); commitDemands(items, allOrders); return order;
   }
   function completeOrder(orderId) {
@@ -403,6 +416,7 @@
     planningSkus.forEach(s => { if (providerCategoryIds.includes(s.category)) set.add(s.category); });
     const caps = Array.isArray(p?.capabilities) ? p.capabilities : [];
     const capText = caps.join(' ');
+    if(p.selectedDirections?.includes('exam') || /考研复试/.test(capText))set.add('retest');
     if (caps.includes('保研规划辅导') || /保研规划|院校定位|夏令营申请|预推免申请|全流程规划/.test(capText)) set.add('guidance');
     if (caps.includes('科研竞赛规划（保研延伸）') || /科研竞赛|项目经历梳理|文献阅读复盘|大创经历|竞赛经历/.test(capText)) set.add('research_ext');
     if (caps.includes('竞赛专项辅导') || normalizeQualifications(p).includes('competition')) set.add('competition_coaching');
@@ -460,15 +474,14 @@
       const brief = publicSchoolLine || (quals.includes('competition') ? (p.competitionTracks || p.specialty || '竞赛专项辅导教练') : (first?.providerBrief || '本人申报 · 待核验'));
       const verifications = normalizeVerifications(p);
       const pReviews = Array.isArray(allReviews) ? allReviews.filter(r => r && r.providerId === providerId) : [];
-      const completedOrderCount = (Array.isArray(allSkuOrders) ? allSkuOrders.filter(o => o && o.providerId === providerId && o.status === 'completed').length : 0)
-        + (Array.isArray(allDemandOrders) ? allDemandOrders.filter(o => o && o.mentorId === providerId && o.status === 'completed').length : 0);
+      const completedOrderCount = (Array.isArray(allSkuOrders) ? allSkuOrders.filter(o => o && o.providerId === providerId && o.status === 'completed').length : 0);
 
       result.push({
         id: providerId,
         name: p.name || first?.providerName || '服务者',
         providerType: p.onboardingV21?.version === 2 && p.selectedDirections?.includes('exam') && !p.selectedDirections.includes('bao')
           ? (p.selectedDirections.includes('comp') ? '考研复试与竞赛指导' : '考研复试指导')
-          : businessLines.includes('competition') && !businessLines.includes('postgrad') ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 36) : (first?.providerType || '保研辅导规划师')),
+          : businessLines.includes('competition') && !businessLines.includes('postgrad') ? '竞赛辅导教练' : (p.competitiveness ? String(p.competitiveness).slice(0, 36) : (first?.providerType || '同路前辈')),
         avatarUrl: typeof p.avatarUrl === 'string' && p.avatarUrl.length <= 350000 && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.avatarUrl) || /^assets\/(?:market|avatars)\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|jpeg)$/.test(p.avatarUrl) || /^https:\/\/[a-zA-Z0-9.-]+(?::443)?\/[^\s"'<>\\]+$/.test(p.avatarUrl)) ? p.avatarUrl : '',
         competitiveness: typeof p.competitiveness === 'string' ? p.competitiveness.trim().slice(0, 80) : '',
         avgReplyTime: typeof p.avgReplyTime === 'string' ? p.avgReplyTime.trim().slice(0, 30) : '',
@@ -487,7 +500,7 @@
         projectShowcase: p.projectShowcase || p.achievements || '',
         achievements: typeof p.achievements === 'string' && p.achievements.trim() ? p.achievements : (p.projectShowcase || ''),
         brief,
-        bio: p.bio || first?.subtitle || '',
+        bio: window.TL13?.bio(providerId) || p.bio || first?.subtitle || '',
         services: p.services || '',
         specialty: p.specialty || '',
         teachingYears: p.teachingYears || '',
@@ -540,7 +553,7 @@
       }
     }
     const finalPrice = roundFen(Math.max(0, originalPrice - discountAmount));
-    const milestones = buildMilestones(finalPrice, options.milestones || item.milestonesTemplate);
+    const milestones = buildMilestones(finalPrice, item.milestonesTemplate);
 
     const channel = options.channel === 'alipay' ? 'alipay' : 'wechat';
     const channelLabel = channel === 'alipay' ? '支付宝' : '微信支付';
@@ -552,6 +565,9 @@
       orderNo,
       submitToken: options.submitToken ? String(options.submitToken).slice(0, 64) : '',
       sourceType: 'sku_checkout',
+      deliveryContent: item.deliveryContent || item.subtitle,
+      entryLine: item.entryLine, commissionRate: window.TL13?.config.commissionRate,
+      studentId: window.TL13?.studentId(),
       businessLine: item.businessLine || 'postgrad',
       competitionIds: Array.isArray(item.competitionIds) ? item.competitionIds : [],
       skuId: item.id,
@@ -618,6 +634,7 @@
   function submitMilestoneDelivery(orderId, milestoneIndex, deliveryNote) {
     const all = skuOrders(), row = all.find(x => x.id === orderId);
     if (!row) throw new Error('订单不存在');
+    if(window.__TL.role!=='mentor'||row.providerId!==auth()?.mentorId||row.status!=='paid_escrow')throw Error('当前订单不可提交交付');
     if (row.status === 'completed' || row.status === 'refunded') throw new Error('该订单已终结，无需提交交付');
     const ms = ensureOrderMilestones(row);
     const idx = Number(milestoneIndex);
@@ -641,6 +658,7 @@
   function confirmMilestone(orderId, milestoneIndex) {
     const all = skuOrders(), row = all.find(x => x.id === orderId);
     if (!row) throw new Error('订单不存在');
+    if(!window.TL13.canConfirm(row))throw Error('当前订单不可验收');
     const ms = ensureOrderMilestones(row);
     const stage = ms[Number(milestoneIndex)];
     if (!stage) throw new Error('阶段节点不存在');
@@ -669,6 +687,7 @@
   function disputeMilestone(orderId, milestoneIndex, reason) {
     const all = skuOrders(), row = all.find(x => x.id === orderId);
     if (!row) throw new Error('订单不存在');
+    if(!window.TL13.canConfirm(row))throw Error('当前订单不可申请异议');
     const ms = ensureOrderMilestones(row);
     const stage = ms[Number(milestoneIndex)];
     if (!stage) throw new Error('阶段节点不存在');
@@ -748,6 +767,7 @@
     const all = skuOrders(), row = all.find(x => x.id === orderId);
     if (!row || !['paid_escrow'].includes(row.status)) throw new Error('订单不存在、处于争议暂停中或已完成验收');
     const ms = ensureOrderMilestones(row);
+    if (window.__TL.role!=='student'||row.studentId&&row.studentId!==TL13.studentId()||ms.some(m=>m.status==='pending')) throw new Error('请等待服务者交付后再确认');
     if (ms.some(m => m.status === 'disputed')) throw new Error('订单存在争议阶段，暂不可整单确认');
     ms.forEach(m => {
       if (m.status === 'pending' || m.status === 'delivered') {

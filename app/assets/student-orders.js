@@ -22,7 +22,7 @@
     if (!market || typeof market.skuOrders !== 'function') return [];
     const name = currentStudentName();
     return market.skuOrders()
-      .filter(order => String(order.studentName || '同路同学').trim() === name);
+      .filter(order => order.studentId ? order.studentId === TL13.studentId() : String(order.studentName || '同路同学').trim() === name);
   }
   function orderMilestones(order) {
     if (Array.isArray(order.milestones) && order.milestones.length) return order.milestones;
@@ -49,7 +49,7 @@
     const id = safeOrderId(order.id);
     const status = statusFor(order);
     const stages = orderMilestones(order);
-    const canConfirm = !mentor && status.active && stages.length === 1 && ['pending', 'delivered'].includes(stages[0].status);
+    const canConfirm = !mentor && status.active && stages.length === 1 && ['delivered'].includes(stages[0].status);
     const fallbackNote = order.demoPayment
       ? '流程体验单（未真实扣款）：模拟平台担保托管，确认验收后标记完成。'
       : '平台担保托管中，确认服务交付后结算给服务者。';
@@ -60,12 +60,14 @@
         <b class="tl-student-order-status is-${status.className}">${status.label}</b>
       </div>
       <h3>${escapeHtml(order.title || '服务商品')}</h3>
+      <small>${order.sourceType==='quote'?'聊天报价':'商品购买'} · ${stages.length} 阶段</small>
       <p class="tl-student-order-subtitle">${escapeHtml(order.categoryLabel || '服务辅导')} · ${escapeHtml(order.deliveryCycle || '交付周期以沟通为准')}</p>
       <strong class="tl-student-order-price">¥${formatPrice(order.price)}</strong>
       <div class="tl-student-order-divider"></div>
       <p class="tl-student-order-note">${escapeHtml(note)}</p>
       <div class="tl-student-order-actions">
         <button type="button" class="tl-student-order-view" onclick="go('#/orderDetail/${id}')">查看订单 ›</button>
+        <button type="button" class="tl-student-order-view" onclick="TL13.contact('${id}')">沟通</button>
         ${!mentor && status.active ? `<button type="button" class="tl-student-order-report" onclick="tlReportAndInterruptSkuOrder('${id}')">举报并中断服务</button>` : ''}
         ${canConfirm ? `<button type="button" class="tl-student-order-confirm" onclick="tlConfirmSkuOrder('${id}')">确认验收</button>` : ''}
       </div>
@@ -78,7 +80,7 @@
     return `<article class="tl-student-order-card" data-demand-order-id="${escapeHtml(order.id)}">
       <div class="tl-student-order-meta">
         <span>${escapeHtml(person)} · ${escapeHtml(order.discipline || '需求承接')}</span>
-        <b class="tl-student-order-status">${done ? '已完成' : '服务中'}</b>
+        <b class="tl-student-order-status">${done ? '已完成' : '沟通记录'}</b>
       </div>
       <h3>${escapeHtml(order.title)}</h3>
       <p class="tl-student-order-subtitle">${escapeHtml(order.categoryLabel)}</p>
@@ -110,9 +112,9 @@
     const demandEmpty = `<div class="tl-student-orders-empty"><b>暂时还没有已承接的需求</b>
       <button type="button" onclick="go('#/${mentor ? 'mentorDemands' : 'studentDemandList'}')">${mentor ? '浏览学生需求' : '我的发布需求'}</button></div>`;
     return `<div class="page tl-student-orders-page">
-      <p class="tl-student-orders-lead">${mentor ? '查看学生已购商品与已承接需求，记录交付进度。' : '查看已购服务商品与已承接需求的进度和记录。'}</p>
-      ${section(mentor ? '学生已购商品订单' : '已购服务商品', rows, orderCard, skuEmpty)}
-      ${section(mentor ? '已承接的学生需求' : '已承接需求', demands, demandCard, demandEmpty)}
+      <p class="tl-student-orders-lead">商品购买和聊天报价统一管理 · 本机模拟交易</p>
+      ${section('服务订单', rows, orderCard, skuEmpty)}
+      ${demands.length ? `<details><summary>需求承接记录 · ${demands.length}（不计入成交）</summary>${section('历史承接记录', demands, demandCard, demandEmpty)}</details>` : ''}
     </div>`;
   }
 

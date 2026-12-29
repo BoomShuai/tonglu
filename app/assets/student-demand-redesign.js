@@ -134,7 +134,7 @@
     } else if (state === 'accepted' || state === 'completed') {
       const chatAction = primaryChat ? 'openTongluConversation(this.dataset.chat)' : "go('#/messages')";
       actions = '<div class="tl-demand-v3-actions tl-demand-v3-actions-managed">'
-        + (order ? '<button type="button" class="tl-demand-v3-action is-edit" onclick="go(\'#/studentOrders\')">查看订单</button>' : '<span class="tl-demand-v3-note">订单记录同步中</span>')
+        + (window.TongluMarket.skuOrders().some(o=>o.demandId===item.id) ? '<button type="button" class="tl-demand-v3-action is-edit" onclick="go(\'#/studentOrders\')">查看订单</button>' : '<span class="tl-demand-v3-note">沟通记录</span>')
         + '<span class="tl-demand-v3-action-divider" aria-hidden="true"></span>'
         + '<button type="button" class="tl-demand-v3-action is-edit" data-chat="' + escapeHtml(primaryChat?.id || '') + '" onclick="' + chatAction + '">联系服务者</button></div>';
     } else {

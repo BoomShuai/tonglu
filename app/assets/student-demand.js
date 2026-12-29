@@ -33,7 +33,7 @@
   };
 
   const lineNames = {postgrad: '保研辅导', competition: '竞赛辅导', research: '科研辅导'};
-  const lineName = key => lineNames[key] || '保研辅导';
+  const lineName = key => window.TL13?.labels[key] || lineNames[key] || '同路前辈';
   function priceLabel({minPrice: min, maxPrice: max}) {
     if (Number.isFinite(min) && Number.isFinite(max)) return '¥' + min + ' — ¥' + max;
     if (Number.isFinite(min)) return '¥' + min + ' 起';
@@ -43,7 +43,7 @@
   function readDemands() {
     return market.demands().map(item => ({
       ...item,
-      categories: (item.categories || []).map(name => name === '竞赛科研辅导' ? '科研竞赛规划（保研延伸）' : name === '保研规划辅导' ? '保研辅导' : name)
+      categories: (item.categories || []).map(name => name === '竞赛科研辅导' ? '科研竞赛规划（保研延伸）' : name === '保研辅导' ? '保研规划辅导' : name)
     }));
   }
 
@@ -118,8 +118,6 @@
     const competitionId = existing?.competitionId || aiDraft?.competitionId || '';
     const selected = (existing?.categories || aiDraft?.categories || []).map(name => name === '保研规划辅导' ? '保研辅导' : name);
     const discipline = existing?.discipline || aiDraft?.discipline || '通用学科';
-    const majorVal = existing ? (existing.major || '') : '';
-    const expectedTime = existing?.expectedTime || aiDraft?.expectedTime || '';
     const description = existing?.description || aiDraft?.description || '';
     const comps = window.TL_COMPETITIONS?.ITEMS || [];
     const authSet = new Set(Array.isArray(existing?.authorizedFields) ? existing.authorizedFields : []);
@@ -129,18 +127,14 @@
       <h1>${existing ? '修改我的需求' : aiDraft ? '发布我的需求（AI 草稿）' : '发布我的需求'}</h1>
       <p class="v9-market-lead">简明写清服务类型、专业/赛事方向与具体诉求；个人档案默认不公开，由你主动勾选授权后才展示。</p>
       ${aiDraft ? `<div class="tl-ai-draft-banner" data-ai-draft-banner>
-        <div><b>已根据 AI 对话生成可编辑草稿</b><small>你可以自由修改分类、说明与时间；草稿不会自动发布，也绝不会自动附带你的个人档案或定位摘要。</small></div>
+        <div><b>已根据 AI 对话生成可编辑草稿</b><small>你可以自由修改分类与说明；草稿不会自动发布，也绝不会自动附带你的个人档案或定位摘要。</small></div>
         <button type="button" class="v9-fav-btn" onclick="tlClearAiDemandDraft()">清空草稿</button>
       </div>` : ''}
       <form class="tl-demand-form" onsubmit="saveStudentDemand(event)">
         <input type="hidden" name="fromAiDraft" value="${aiDraft ? '1' : ''}">
-        <div class="tl-demand-cat-wrap">
-          <span class="tl-demand-field-label">服务分类（可多选）</span>
-          <div class="tl-demand-category-grid tl-demand-chip-grid">${categoryOptions(selected)}</div>
-          <small class="tl-demand-error" id="tl-demand-category-error" aria-live="polite"></small>
-        </div>
+        ${TL13.selector(existing || aiDraft,true,selected)}
+        <small class="tl-demand-error" id="tl-demand-category-error" aria-live="polite"></small>
         <div class="tl-demand-field-grid tl-demand-publish-grid">
-          <label><span>业务线</span><select name="businessLine" onchange="document.getElementById('tl-demand-comp-row').style.display=this.value==='competition'?'block':'none'"><option value="postgrad" ${businessLine === 'postgrad' ? 'selected' : ''}>保研辅导</option><option value="competition" ${businessLine === 'competition' ? 'selected' : ''}>竞赛辅导</option><option value="research" ${businessLine === 'research' ? 'selected' : ''}>科研辅导</option></select></label>
           <label><span>学科分类</span><select name="discipline">${market.disciplines.map(x => `<option ${x === discipline ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select></label>
           <label id="tl-demand-comp-row" class="tl-demand-span-full" style="display:${businessLine === 'competition' ? 'block' : 'none'}"><span>关联竞赛赛事（选填）</span>
             <select name="competitionId">
@@ -148,8 +142,6 @@
               ${comps.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === competitionId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
             </select>
           </label>
-          <label><span>本科专业（选填）</span><input name="major" maxlength="80" value="${escapeHtml(majorVal)}" placeholder="例如：计算机科学"></label>
-          <label><span>期望开始时间（选填）</span><input type="date" name="expectedTime" value="${escapeHtml(expectedTime)}"></label>
         </div>
         <div class="tl-demand-price-wrap">
           <span class="tl-demand-field-label">理想价格区间（选填）</span>
@@ -166,6 +158,7 @@
           <label class="tl-demand-opt"><span>个人档案与定位摘要授权</span><input type="checkbox" name="profileConsent" role="switch" aria-controls="tl-demand-sharing" ${authSet.size?'checked':''} onchange="const fields=this.form.elements.sharing;fields.disabled=fields.hidden=!this.checked"></label>
           <p>默认全部不公开。开启后仅展示下方勾选的字段，简历原件与证明材料不会随需求发送。</p>
           <fieldset id="tl-demand-sharing" name="sharing" ${authSet.size?'':'hidden disabled'}>
+          <label class="tl-privacy-check"><input type="checkbox" name="shareMajor" value="1" ${authSet.has('major') ? 'checked' : ''}><span><b>授权公开本科专业</b><small>${escapeHtml(bg.major || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareSchool" value="1" ${authSet.has('school') ? 'checked' : ''}><span><b>授权公开本科院校</b><small>预览：${escapeHtml(bg.school || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareGrade" value="1" ${authSet.has('grade') ? 'checked' : ''}><span><b>授权公开当前年级</b><small>预览：${escapeHtml(bg.grade || '档案未填写')}</small></span></label>
           <label class="tl-privacy-check"><input type="checkbox" name="shareRank" value="1" ${authSet.has('rank') ? 'checked' : ''}><span><b>授权公开成绩排名</b><small>预览：${escapeHtml(bg.rank || '档案未填写')}</small></span></label>
@@ -352,6 +345,7 @@
     const shareRank = !!data.get('shareRank');
     const shareTarget = !!data.get('shareTarget');
     const shareNotice = !!data.get('shareNotice');
+    if(data.has('shareMajor')) authorizedFields.push('major');
     if (shareSchool) authorizedFields.push('school');
     if (shareGrade) authorizedFields.push('grade');
     if (shareRank) authorizedFields.push('rank');
@@ -360,14 +354,14 @@
 
     const record = {
       id: current ? current.id : `sd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      businessLine: ['research','competition'].includes(data.get('businessLine')) ? data.get('businessLine') : 'postgrad',
+      businessLine: data.get('businessLine'), studentId: TL13.studentId(), authorizedAt: now,
       minPrice, maxPrice, profileConsent: authorizedFields.length > 0,
       competitionId: data.get('businessLine') === 'competition' ? String(data.get('competitionId') || '').trim() : '',
       source: data.get('fromAiDraft') === '1' ? 'ai_draft' : (current?.source || 'manual'),
       authorizedFields,
       // 隐私红线（T07）：严格按学生主动勾选授权项写入公开需求，默认不自动携带个人档案！
       school: shareSchool ? String(bg.school || current?.school || '').trim().slice(0, 80) : '',
-      major: String(data.get('major') || '').trim().slice(0, 80),
+      major: data.has('shareMajor') ? String(bg.major || current?.major || '').trim().slice(0,80) : '',
       discipline: market.disciplines.includes(data.get('discipline')) ? data.get('discipline') : '通用学科',
       acceptStatus: current?.acceptStatus || 'open',
       acceptedBy: current?.acceptedBy || null,
@@ -378,7 +372,6 @@
       noticeSummary: shareNotice ? String(data.get('noticePreview') || current?.noticeSummary || '').trim().slice(0, 300) : '',
       categories: selected,
       description: description.slice(0, 800),
-      expectedTime: String(data.get('expectedTime') || ''),
       status: 'published',
       createdAt: current?.createdAt || now,
       updatedAt: now
@@ -386,6 +379,7 @@
     if (current) items[items.findIndex(item => item.id === current.id)] = record;
     else items.unshift(record);
     if (!writeDemands(items)) return;
+    TL13.refreshDisclosure(record);
     window.TongluV12?.clearAiDemandDraft?.();
     editingId = '';
     toast(current ? '需求已更新' : '需求已发布');
@@ -416,6 +410,7 @@
       current.status = 'withdrawn';
       current.updatedAt = new Date().toISOString();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      TL13.refreshDisclosure(current);
       toast('需求已撤回');
       render();
     } catch (error) {
@@ -461,7 +456,7 @@
     const items = ranked
       .filter(item => providerFilter === '全部' || (item.categories || []).includes(providerFilter))
       .filter(item => disciplineFilter === '全部' || item.discipline === disciplineFilter);
-    const filters = ['全部', ...CATEGORIES.map(item => item.name), ...(current.some(item => item.categories.includes('科研竞赛规划（保研延伸）')) ? ['科研竞赛规划（保研延伸）'] : [])];
+    const filters = [...new Set(['全部',...market.categories.map(x=>x.label),...current.flatMap(x=>x.categories||[])])];
     let accepting = false, myMentorId = '';
     try {
       accepting = !!market.workbench().accepting;
@@ -510,7 +505,7 @@
     return `<section class="tl-demand-provider-section tl-demand-provider-redesign">
       <div class="tl-demand-provider-intro"><span class="tl-demand-provider-intro-icon">◎</span><p>浏览匿名需求，先点击「聊一聊」与学生咨询沟通，确认方案后再接单。</p></div>
       <div class="tl-demand-provider-heading"><h2>学生需求 <span>（共 ${current.length} 条）</span></h2></div>
-      <div class="tl-demand-provider-filters" role="group" aria-label="按服务方向筛选">${filters.map(name => `<button type="button" class="${providerFilter === name ? 'is-active' : ''}" aria-pressed="${providerFilter === name}" onclick="setStudentDemandFilter('${escapeHtml(name)}')">${escapeHtml(name)}</button>`).join('')}</div>
+      <div class="tl-demand-provider-filters" role="group" aria-label="按服务方向筛选">${filters.map(name => `<button type="button" class="${providerFilter === name ? 'is-active' : ''}" aria-pressed="${providerFilter === name}" data-category="${escapeHtml(name)}" onclick="setStudentDemandFilter(this.dataset.category)">${escapeHtml(name)}</button>`).join('')}</div>
       <div class="tl-demand-provider-controls">
         <label class="tl-demand-sort"><span>学科</span><select aria-label="需求学科筛选" onchange="setDemandDiscipline(this.value)">${['全部', ...market.disciplines].map(value => `<option value="${escapeHtml(value)}" ${value === disciplineFilter ? 'selected' : ''}>${escapeHtml(value)}</option>`).join('')}</select></label>
         <label class="tl-demand-sort"><span>排序</span><select aria-label="需求排序" onchange="setDemandSort(this.value)"><option value="recommended" ${sortMode === 'recommended' ? 'selected' : ''}>推荐排序</option><option value="latest" ${sortMode === 'latest' ? 'selected' : ''}>最新发布</option></select></label>
@@ -546,10 +541,10 @@
     if (window.__TL?.role !== 'mentor') { toast('请先登录服务者身份'); return; }
     try {
       market.acceptDemand(id);
-      window.tlAppendDemandSystemNote?.(id, '服务者已确认接单，正式建立服务订单；后续交付安排可继续在此聊天确认。');
+      window.tlAppendDemandSystemNote?.(id, '服务者已响应需求，请沟通交付细节并确认报价。此时尚未成交。');
       window.closeStudentDemandDetail();
       render();
-      toast('已确认接单，可在订单管理查看');
+      window.tlChatWithDemand(id);
     } catch (error) {
       toast(error.message);
     }
@@ -577,7 +572,6 @@
         <div><dt>成绩排名</dt><dd>${escapeHtml(publicText(item.rank) || '未授权公开')}</dd></div>
         <div><dt>目标院校</dt><dd>${escapeHtml(publicText(item.targetSchool) || '未授权公开')}</dd></div>
         <div><dt>目标专业</dt><dd>${escapeHtml(publicText(item.targetMajor) || '未授权公开')}</dd></div>
-        <div><dt>期望开始时间</dt><dd>${escapeHtml(formatDate(item.expectedTime))}</dd></div>
       </dl>
       ${item.noticeSummary ? `<div class="tl-demand-detail-description"><b>已授权的定位摘要 / 通知</b><p>${escapeHtml(publicText(item.noticeSummary))}</p></div>` : ''}
       <div class="tl-demand-detail-description"><b>具体需求</b><p>${escapeHtml(publicText(item.description))}</p></div>

@@ -7,8 +7,8 @@
   const KEYS = {
     community: 'tonglu-community-posts-v1',
     rightsConfig: 'tonglu-rights-config-v1',
-    rightsLedger: 'tonglu-rights-ledger-v1',
-    rightsState: 'tonglu-rights-state-v1',
+    get rightsLedger(){return 'tonglu-rights-ledger-v1'+(window.__TL?.role==='mentor'?':'+window.TongluMarket?.auth()?.mentorId:'');},
+    get rightsState(){return 'tonglu-rights-state-v1'+(window.__TL?.role==='mentor'?':'+window.TongluMarket?.auth()?.mentorId:'');},
     metrics: 'tonglu-mentor-metrics-v1',
     reviews: 'tonglu-order-reviews-v1',
     savedCompetitions: 'tonglu-saved-competitions-v1',
@@ -16,7 +16,7 @@
     onboarding: 'tonglu-onboarding-v1'
   };
 
-  const COMMUNITY_CATEGORIES = ['保研经验', '竞赛经验', '求助问答', '匿名树洞'];
+  const COMMUNITY_CATEGORIES = ['保研经验', '竞赛经验', '考研复试', '求助问答', '匿名树洞'];
 
   const now = () => new Date().toISOString();
   const uid = prefix => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -146,6 +146,7 @@
       linkedCompetitionId: String(input.linkedCompetitionId || '').trim().slice(0, 60),
       year: String(input.year || '').trim().slice(0, 10),
       image,
+      attachment: input.attachment || null,
       likes: [],
       favorites: [],
       comments: [],
@@ -176,6 +177,9 @@
       if (b.length < 10) throw new Error('帖子正文请至少填写 10 个字');
       row.body = b;
     }
+    if(patch.image) row.image=patch.image;
+    if(patch.attachment)row.attachment=patch.attachment;
+    if(row.authorRole==='student'&&patch.category==='匿名树洞'){row.anonymous=true;row.authorName='匿名同学';}
     if (patch.category && COMMUNITY_CATEGORIES.includes(patch.category)) row.category = patch.category;
     if (patch.linkedSchool !== undefined) row.linkedSchool = String(patch.linkedSchool).trim().slice(0, 60);
     if (patch.linkedMajor !== undefined) row.linkedMajor = String(patch.linkedMajor).trim().slice(0, 60);
@@ -464,6 +468,7 @@
         remaining: Math.max(0, positionTotal - st.positionUsed - reservedCount)
       },
       inviteCode: st.inviteCode,
+      referral: st.referral,
       redeemedByCode: st.redeemedByCode,
       inviteCount: st.inviteCount,
       coupons: st.coupons
@@ -529,6 +534,7 @@
     const st = getRightsState();
     if (code === st.inviteCode) throw new Error('不能使用自己的邀请码');
     if (st.redeemedByCode) throw new Error('你已填写过邀请码，不可重复领取');
+    st.referral=TL13.referral(code);
     st.redeemedByCode = code;
     const bonus = cfg.inviteReward.inviteeAiBonus;
     st.bonusPosition = (st.bonusPosition || 0) + bonus;
@@ -547,6 +553,7 @@
     };
     st.coupons.unshift(coupon);
     write(KEYS.rightsState, st);
+    TL13.link(st.referral);
     appendLedger({
       type: 'invite_reward',
       label: '填写邀请码奖励',

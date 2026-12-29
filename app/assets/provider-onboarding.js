@@ -6,7 +6,7 @@ const ICONS=["assets/provider-onboarding/recommendation.webp","assets/provider-o
 const DIRS={
   bao:{label:"保研辅导",icon:ICONS[0],tags:["夏令营 / 预推免 / 九推","简历材料","面试复盘"],skills:["简历润色","项目经历梳理","夏令营问答","预推免规划","保研规划"]},
   exam:{label:"考研复试指导",icon:ICONS[1],tags:["复试模拟","英语面试","专业课问答"],skills:["复试模拟","英语面试","专业课问答","复试复盘"]},
-  comp:{label:"竞赛指导",icon:ICONS[2],tags:["赛事规划","项目表达","答辩复盘"],skills:["赛事规划","项目表达","答辩模拟","文书 / 材料复盘"]}
+  comp:{label:"竞赛指导",icon:ICONS[2],tags:["赛事规划","项目表达","答辩复盘"],skills:["培训","赛事规划","项目表达","答辩模拟","文书 / 材料复盘"]}
 };
 const ORDER=Object.keys(DIRS);
 const STEPS=["基本信息","学历与资质","服务能力","证书与案例"];
@@ -94,16 +94,14 @@ function basicPage(){
  const avatarChoices=["头像 A","头像 B","头像 C"];
  return stepper()+heading("基本信息","共用资料只维护一份，可同时用于多个服务方向。")+selected()+
  `<section class="resume"><span class="upicon" style="font-size:27px;color:var(--brand)" aria-hidden="true">▤</span><div><strong>有现成简历？可辅助预填</strong><small>沿用原项目简历识别入口，识别后请核对</small></div><button type="button" data-action="resume">上传简历 ↑</button></section>`+
- panel(head("◉","公开展示资料")+wrap("basic.avatar","头像",`<div class="avatars"><input class="filehidden" tabindex="-1" id="basic.avatar" type="file" data-file="basic.avatar" data-max="1" accept=".jpg,.jpeg,.png,.webp"><button type="button" class="avatarupload" data-upload="basic.avatar">上传</button>${avatarChoices.map((x,i)=>`<button type="button" class="${val("basic.avatar")===x?"active":""}" data-choice="basic.avatar" data-value="${x}" aria-label="${x}" aria-pressed="${val("basic.avatar")===x}">${["林","周","许"][i]}</button>`).join("")}</div>${(state.files["basic.avatar"]||[]).map(x=>`<small>✓ ${e(fileName(x))}</small>`).join("")}`,{...row,required:true,hint:"建议使用本人清晰照片"})+
+ panel(head("◉","公开展示资料")+wrap("basic.avatar","头像",`<div class="avatars"><input class="filehidden" tabindex="-1" id="basic.avatar" type="file" data-file="basic.avatar" data-max="1" accept=".jpg,.jpeg,.png,.webp"><button type="button" class="avatarupload" data-upload="basic.avatar" aria-label="上传本人头像">${state.photo?`<img alt="本人头像" src="${e(state.photo)}">`:"＋"}</button>${avatarChoices.map((x,i)=>`<button type="button" class="${val("basic.avatar")===x?"active":""}" data-choice="basic.avatar" data-value="${x}" aria-label="${x}" aria-pressed="${val("basic.avatar")===x}"><img src="assets/avatars/pixel-mentor-${i+1}.webp" alt=""></button>`).join("")}</div>${(state.files["basic.avatar"]||[]).map(x=>`<small>✓ ${e(fileName(x))}</small>`).join("")}`,{...row,required:true,hint:"建议使用本人清晰照片"})+
  field("basic.name","姓名或昵称",{...row,required:true,placeholder:"请输入对外展示的称呼"})+
  choices("basic.identity","当前身份",["在读本科生","在读研究生","在读博士","毕业生","高校教师","其他"],{...row,required:true})+
  field("basic.tags","核心竞争力词条",{...row,placeholder:"计算机保研、面试辅导（最多3项）"})+
  field("basic.experience","辅导经验",{...row,required:true,options:["暂无正式辅导经历","不足1年","1–2年","2–3年","3–5年","5年以上"]})+
  field("basic.response","常规回复时长",{...row,options:["1小时内","3小时内","当天","1–2天"]})+
  field("basic.mbti","MBTI 人格类型",{...row,options:["INTJ","INTP","ENTJ","ENTP","INFJ","INFP","ENFJ","ENFP","ISTJ","ISFJ","ESTJ","ESFJ","ISTP","ISFP","ESTP","ESFP","不便透露"]})+
- field("basic.strengths","个人特长",{...row,placeholder:"如：科研方法指导、答辩表达"})+
  field("basic.bio","个人简介",{...row,multiline:true,placeholder:"简述学术背景、主要成果与擅长辅导人群"})+
- field("basic.region","所在地区 / 时区",{...row,placeholder:"例如：中国 / UTC+8"})+
  `<div class="private"><p class="captionline">身份核验资料 · 不在市集公开展示</p><p class="note">体验版仅保存在当前浏览器，请使用模拟姓名和联系方式。</p>`+
  field("basic.realName","真实姓名",{...row,required:true,placeholder:"用于身份核验"})+
  field("basic.phone","联系方式",{...row,required:true,type:"tel",placeholder:"用于平台联系与核验"})+`</div>`)+actions();
@@ -112,10 +110,7 @@ function educationFields(r){
  const o={row:true,required:r};
  return field("edu.school","本科院校",{...o,placeholder:"请输入或选择院校"})+
  field("edu.major","本科专业",{...o,placeholder:"请输入或选择专业"})+
- field("edu.degree","最高学历 / 当前阶段",{...o,options:["本科在读","本科（已毕业）","硕士在读","硕士（已毕业）","博士在读","博士（已毕业）","其他"]})+
- field("edu.destination","升学去向 / 在读院校",{...o,placeholder:"如：保研至浙江大学"})+
- field("edu.year","本科入学 / 毕业年份",{row:true,required:r,placeholder:"如：2021入学 / 2025毕业"})+
- upload("edu.proof","学历证明",{required:r,row:true,hint:"PDF / PNG / JPG，材料仅供审核；本地选择记录"});
+ field("edu.degree","最高学历 / 当前阶段",{...o,options:["本科在读","本科（已毕业）","硕士在读","硕士（已毕业）","博士在读","博士（已毕业）","其他"]});
 }
 function recordBlock(kind){
  const label=kind==="summer"?"夏令营":"预推免";
@@ -126,12 +121,12 @@ function recordBlock(kind){
  result+=field(base+".status","经历状态",{required:true,options:statuses});
  if(active){
    const ids=state.records[kind];
-   const incomplete=ids.some(id=>["school","major","year","result"].some(f=>!has(`${base}.${id}.${f}`)));
-   const overview=ids.map(id=>[val(`${base}.${id}.school`),val(`${base}.${id}.year`),val(`${base}.${id}.result`)].filter(Boolean).join(" · ")).filter(Boolean).join("；");
+   const incomplete=ids.some(id=>["school","major","result"].some(f=>!has(`${base}.${id}.${f}`)));
+   const overview=ids.map(id=>[val(`${base}.${id}.school`),val(`${base}.${id}.result`)].filter(Boolean).join(" · ")).filter(Boolean).join("；");
    result+=`<details class="history-records" ${incomplete?"open":""}><summary>查看 / 编辑 ${ids.length} 条${label}经历</summary>${overview?`<div class="history-overview">${e(overview)}</div>`:""}`;
    result+=state.records[kind].map((id,i)=>{let prefix=base+"."+id;return `<div class="record"><div class="recordhead"><span>${label}经历 ${String(i+1).padStart(2,"0")}</span>${state.records[kind].length>1?`<button type="button" class="textbutton" data-remove-record="${kind}" data-id="${id}">删除</button>`:""}</div>`+
    field(prefix+".school","入营 / 考核院校",{required:true,placeholder:"填写院校及学院"})+
-   `<div class="grid2">${field(prefix+".major","申请专业",{required:true,placeholder:"如：计算机科学"})}${field(prefix+".year","年份",{required:true,placeholder:"如：2025"})}</div>`+
+   field(prefix+".major","申请专业",{required:true,placeholder:"如：计算机科学"})+
    field(prefix+".result",kind==="summer"?"入营后的结果":"考核结果",{required:true,options:kind==="summer"?["已入营，尚未考核","完成考核，未获优营","优秀营员","拟录取 / 待录取","其他结果"]:["未通过","通过，等待录取","拟录取 / 待录取","其他结果"]})+
    upload(prefix+".proof","相关证明",{hint:"入营通知、优营 / 考核结果等，仅审核可见"})+"</div>"}).join("");
    result+=`<button class="addrecord" type="button" data-add-record="${kind}">＋ 添加另一段${label}经历</button></details>`;
@@ -159,24 +154,26 @@ function examQual(){
  (own?field("exam.school","考研目标 / 录取院校",{required:true,placeholder:"填写实际经历对应的院校"})+
  `<div class="grid2">${field("exam.major","考研专业",{required:true,placeholder:"如：应用经济学"})}${field("exam.year","考试年份",{required:true,placeholder:"如：2025"})}</div>`+
  field("exam.result","复试及录取结果",{required:true,options:["未进入复试","进入复试未录取","复试通过 / 拟录取","已录取","其他（人工审核）"]})+
- `<div class="grid2">${field("exam.initialScore","初试成绩",{placeholder:"如实填写"})}${field("exam.interviewScore","复试成绩 / 排名",{placeholder:"如实填写"})}</div>`+
- upload("exam.proof","考研相关证明",{required:true,hint:"复试通知、成绩单或录取证明，按实际经历提供"}):
+ `<div class="grid2">${field("exam.initialScore","初试成绩",{required:true,type:"number"})}${field("exam.rank","初试排名",{required:true,type:"number"})}</div>`+
+ field("exam.interviewScore","复试成绩（如有）",{noOptional:true})+
+ upload("exam.proof","初试成绩、排名及录取相关证明",{required:true,hint:"请合并成绩、排名和录取或在读凭证"}):
  field("exam.teaching","相关教学 / 辅导经历",{required:true,multiline:true,placeholder:"说明任教、复试辅导或专业课教学经历"})+
  field("exam.scope","可核验的辅导方向",{required:true,placeholder:"如：专业课复试、英语面试"})+
- upload("exam.proof","教学或辅导证明",{required:true,hint:"任教、辅导成果等相关证明，转人工审核"}))+
+ `<div class="grid2">${field("exam.initialScore","初试成绩",{required:true,type:"number"})}${field("exam.rank","初试排名",{required:true,type:"number"})}</div>`+
+ upload("exam.proof","成绩、排名及教学辅导证明",{required:true,hint:"请合并所需材料提交核验"}))+
  note("有成绩、排名等对外宣传内容时须另行核验；未录取或非本人考研路径提交后由人工判断是否符合开通条件。",true);
 }
 function compQual(){
- const mentor=val("comp.path")==="指导学生 / 团队";
- return `<div class="sectionhead"><h4>竞赛指导资质</h4><span class="hintbadge">核验赛事经历</span></div><p class="note">根据所申报的竞赛方向判断是否有实际参赛、项目或指导能力，不要求本科背景。</p>`+
- choices("comp.path","经历类型",["个人参赛 / 项目","指导学生 / 团队"],{required:true})+
- field("comp.event","竞赛 / 项目名称",{required:true,placeholder:"填写真实赛事或项目全称"})+
- field("comp.track","赛事赛道 / 组别",{required:true,placeholder:"如：数学建模本科组"})+
- `<div class="grid2">${field("comp.level","赛事级别",{required:true,options:["国家级","省部级","校级","行业 / 国际赛事","其他项目"]})}${field("comp.year","参赛 / 指导年份",{required:true,placeholder:"如：2024"})}</div>`+
- field("comp.award",mentor?"学生 / 团队成果":"个人获奖 / 项目成果",{required:true,options:["特等奖 / 一等奖","二等奖","三等奖","其他奖项","未获奖（有项目成果）","其他可核验成果"]})+
- field("comp.role",mentor?"本人指导职责":"本人角色与贡献",{required:true,multiline:true,placeholder:mentor?"说明具体指导内容、职责及可核验贡献":"说明本人承担的工作与项目贡献"})+
- upload("comp.proof","竞赛 / 指导证明",{required:true,hint:"证书、项目成果、指导关系等，可提交脱敏材料"})+
- note("本人获奖与指导学生获奖分别记录。指导成果不自动等同个人获奖；无奖项的项目成果由人工评估。",true);
+ return head("◇","本人参赛经历")+state.records.comp.map((id,i)=>{
+   const b=id===1?"comp.":"comp."+id+".";
+   const required={required:true};
+   return `<div class="record"><div class="recordhead"><b>赛事 ${i+1}</b>${id===1?"":`<button type="button" data-remove-record="comp" data-id="${id}">移除</button>`}</div>`+
+   field(b+"event","赛事名称",required)+field(b+"track","赛道 / 组别")+
+   field(b+"level","赛事级别",{...required,options:["国家级","省部级","校级","行业 / 国际赛事","其他项目"]})+
+   field(b+"year","参赛年份",required)+field(b+"award","奖项或成果",required)+
+   field(b+"role","角色与贡献",{...required,multiline:true})+
+   upload(b+"proof","参赛证明",required)+"</div>";
+ }).join("")+'<button type="button" class="u-btn" data-add-record="comp">＋ 添加赛事经历</button>';
 }
 function qualificationPage(){
  const r=requiredEdu();
@@ -201,15 +198,12 @@ function abilityPage(){
 }
 function certificatePage(){
  return stepper()+heading("证书与案例","补充核验材料与过往案例，提升服务可信度。")+
- panel(head("◇","核验材料","补充资质与能力佐证")+
+ (state.dirs.includes("bao")?panel(head("◇","核验材料","补充资质与能力佐证")+
  field("cert.personal","本人获奖 / 科研 / 竞赛成果",{multiline:true,placeholder:"例如：本人获省级二等奖、参与校级科研项目"})+
- field("cert.student","指导学生 / 团队成果",{multiline:true,placeholder:"例如：指导某团队获得省级奖项，请注明本人职责"})+
  field("cert.honors","荣誉与证书说明",{multiline:true,placeholder:"如英语等级、专业技能证书及获得时间"})+
- upload("cert.files","获奖 / 英语 / 技能证书",{multiple:true,max:6,hint:"支持 PDF / PNG / JPG，最多6份，10MB / 份"}))+
+ upload("cert.files","获奖 / 英语 / 技能证书",{multiple:true,max:6,hint:"支持 PDF / PNG / JPG，最多6份，10MB / 份"})):"")+
  panel(head("☆","案例经验","脱敏后可展示")+
- field("case.background","曾服务对象背景（请脱敏）",{multiline:true,placeholder:"例如：某高校大二学生，计划申请保研"})+
- field("case.count","历史辅导人数（个人申报）",{options:["暂无","1–5人","6–10人","11–30人","30人以上"]})+
- field("case.experience","个人辅导经验",{multiline:true,placeholder:"说明真实辅导经验与主要方向"})+
+ field("case.count","历史辅导人数",{type:"number",placeholder:"填写具体人数，如 0"})+
  field("case.typical","典型服务案例（请脱敏）",{required:true,multiline:true,hint:"可填1–3个案例；无案例如实填写“暂无案例”",placeholder:"背景、具体辅导内容、实际结果；无案例可填写暂无案例"}))+
  note("本人获奖与指导学生获奖须分开填写。证明材料只用于审核；仅审核通过的事实可标记为已核验，其余为个人自述。")+actions(true);
 }
@@ -262,7 +256,7 @@ document.addEventListener("input",ev=>{
  const el=ev.target;if(!active(el)||!el.dataset.key)return;
  state.values[el.dataset.key]=el.value;persist();
 });
-document.addEventListener("change",ev=>{
+document.addEventListener("change",async ev=>{
  const el=ev.target;if(!active(el))return;
  if(el.dataset.file){
    const k=el.dataset.file,max=Number(el.dataset.max)||1;
@@ -270,6 +264,16 @@ document.addEventListener("change",ev=>{
    let selected;try{selected=incoming.map(f=>R.fileMeta(f,el.accept))}catch(error){setError(k,error.message);return}
    const all=max===1?selected:[...(state.files[k]||[]),...selected];
    if(all.length>max){setError(k,`最多选择${max}份文件。`);return}
+   if(k==="basic.avatar"){
+     try{
+       const pic=await createImageBitmap(incoming[0]);
+       if(!active(el)){pic.close();return}
+       const canvas=document.createElement("canvas");canvas.width=canvas.height=224;
+       const side=Math.min(pic.width,pic.height);
+       canvas.getContext("2d").drawImage(pic,(pic.width-side)/2,(pic.height-side)/2,side,side,0,0,224,224);
+       pic.close();state.photo=canvas.toDataURL("image/jpeg",0.85);
+     }catch(_){setError(k,"无法读取照片，请使用 JPG、PNG 或 WebP");return}
+   }
    state.files[k]=all;
    if(k==="basic.avatar")state.values["basic.avatar"]="";
    state.error="";state.badKey="";persist();paint();return;
@@ -300,7 +304,7 @@ document.addEventListener("click",ev=>{
  if(b.dataset.tab){state.tab=b.dataset.tab;state.error="";state.badKey="";refreshKeepFocus(b);return}
  if(b.dataset.choice){
    const k=b.dataset.choice,old=val(k);state.values[k]=b.dataset.value;
-   if(k==="basic.avatar")state.files[k]=[];
+   if(k==="basic.avatar"){state.files[k]=[];delete state.photo;}
    if(old&&old!==b.dataset.value&&["exam.path","comp.path"].includes(k)){
      const fileKey=k.split(".")[0]+".proof";
      if(state.files[fileKey]?.length){state.files[fileKey]=[];toast("资质依据已切换，请重新选择对应证明");}
@@ -314,7 +318,7 @@ document.addEventListener("click",ev=>{
  if(b.dataset.removeFile){const k=b.dataset.removeFile;state.files[k]?.splice(Number(b.dataset.index),1);persist();paint();return}
  if(b.dataset.addRecord){const k=b.dataset.addRecord,ids=state.records[k];if(ids.length>=10){toast("每阶段最多记录10段经历");return}ids.push(Math.max(...ids)+1);persist();paint();return}
  if(b.dataset.removeRecord){const k=b.dataset.removeRecord,id=Number(b.dataset.id);
-   if(state.records[k].length>1){state.records[k]=state.records[k].filter(x=>x!==id);const prefix=`bao.${k}.${id}.`;for(const obj of [state.values,state.files])for(const k of Object.keys(obj))if(k.startsWith(prefix))delete obj[k];persist();paint()}return;
+   if(state.records[k].length>1){state.records[k]=state.records[k].filter(x=>x!==id);const prefix=k==="comp"?`comp.${id}.`:`bao.${k}.${id}.`;for(const obj of [state.values,state.files])for(const k of Object.keys(obj))if(k.startsWith(prefix))delete obj[k];persist();paint()}return;
  }
 });
 PAGES.mentorProfile=function(){

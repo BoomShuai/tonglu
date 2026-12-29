@@ -153,7 +153,7 @@
       <section class="tl-chat-file-sheet" role="dialog" aria-modal="true" aria-labelledby="tl-chat-file-title">
         <div class="tl-chat-file-handle" aria-hidden="true"><i></i></div>
         <header class="tl-chat-file-head">
-          <h2 id="tl-chat-file-title">发送文件</h2>
+          <h2 id="tl-chat-file-title">会话工具</h2>
           <button type="button" class="tl-chat-file-close" data-tl-chat-file-action="close" aria-label="关闭">×</button>
         </header>
 
@@ -178,6 +178,10 @@
 
         <input type="file" id="tl-chat-file-input" accept="${ACCEPT}" hidden />
         <button type="button" class="tl-chat-file-choose" data-tl-chat-file-action="choose">选择本地文件</button>
+        <div class="u-tools">
+          <button type="button" onclick="TL13.image()">＋ 图片</button>
+          ${window.__TL?.role==='mentor'?'<button type="button" onclick="TL13.quote()">发送订单方案</button>':''}
+        </div>
         <button type="button" class="tl-chat-file-confirm" id="tl-chat-file-confirm" data-tl-chat-file-action="send" hidden>确认发送文件</button>
 
         <p class="tl-chat-file-safety">
@@ -289,6 +293,7 @@
       return;
     }
 
+    if(window.TL13.restricted(activeChat()))return notify('请等待对方回复并保持授权');
     const chat = activeChat();
     const target = recipient;
     if (!chat || chat !== target?.chat || target.role !== window.__TL.role || !window.__TL.consults().slice(0,60).includes(chat)) {

@@ -224,6 +224,7 @@
       <div class="tl-v3-quick-label">为你推荐</div>
       <button type="button" class="tl-v3-quick-item is-primary" onclick="openStudentDemand()">✦ 发布我的需求</button>
       <button type="button" class="tl-v3-quick-item" onclick="go('#/studentDemandList')">${count?'查看我的需求（'+count+'）':'查看我的需求'}</button>
+      <button class="tl-v3-quick-item" data-u="rights">权益与邀请</button><button class="tl-v3-quick-item" data-u="help">联系客服</button>
       <button type="button" class="tl-v3-quick-item" onclick="go('${ready?'#/profile/basic':'#/profile/upload'}')">${ready?'修改个人信息 / 上传简历':'上传简历'}</button>
       <button type="button" class="tl-v3-quick-item" onclick="tlStart('帮我梳理当前年级的保研时间线与准备重点')">帮我梳理当前年级的保研时间线与准备重点</button>
     </div>`;
@@ -431,12 +432,12 @@
         </div>
         ${ready?`${goals.length?`<div class="tl-my-tags">${goals.map(g=>`<span>${H(g)}</span>`).join('')}</div>`:''}`:`<div class="tl-my-profile-state"><div><b>个人档案</b><span>待完善</span></div><div class="tl-my-progress"><i style="width:0%"></i></div></div>`}
       </header>
-
+      ${window.TL13?.hub()||''}
       <section class="tl-my-group">
         <div class="tl-my-section-title"><h2>我的保研</h2><span>申请与收藏</span></div>
         <button type="button" class="tl-my-row" onclick="go('#/school/records')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/school/saved')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>已收藏的招生通知与关注院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
-        <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的规划导师与前辈</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的同路前辈与教练</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
@@ -621,7 +622,7 @@
   };
 
   const allowedGuest=new Set(['choose','guestHome','guestSchools','guestProviders','guestMe','experience','dataCenter']);
-  const allowedMentor=new Set(['choose','mentorAuth','mentorQualifications','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','competition','communityCompose','communityPost','orderDetail','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
+  const allowedMentor=new Set(['rights','choose','mentorAuth','mentorQualifications','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','school','providers','provider','sku','competition','communityCompose','communityPost','orderDetail','noticeDetail','workbench','admin','messages','messageNotice','conversation','experience','dataCenter']);
   const studentForbidden=new Set(['mentorAuth','mentorQualifications','mentorMarket','mentorSku','mentorPeers','mentorOrders','mentorHome','mentorDemands','mentorProfile','mentorMe','guestHome','guestSchools','guestProviders','guestMe']);
   const mentorTabs=[['首页','mentorHome',ICON.home],['院校资讯','school',ICON.school],['同路集市','providers',ICON.users],['我的','mentorMe',ICON.me]];
   const guestTabs=[['首页','guestHome',ICON.home],['院校资讯','guestSchools',ICON.school],['同路集市','guestProviders',ICON.users],['登录','guestMe',ICON.me]];

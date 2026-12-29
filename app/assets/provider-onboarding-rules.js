@@ -10,7 +10,7 @@
   const SUMMER=['未参加','已申请，未入营','已入营'];
   const PRE=['未参加','已申请，未进入考核','进入考核，未通过','通过考核，等待结果','获得拟录取 / 待录取资格'];
   const MAP={'basic.name':'name','basic.experience':'teachingYears','basic.mbti':'mbti','basic.strengths':'specialty','basic.bio':'bio','edu.school':'school','edu.major':'major','edu.destination':'destination','ability.description':'services','ability.preference':'conditions','cert.personal':'achievements','cert.honors':'certificates','case.background':'servedTypes','case.count':'served','case.experience':'experience','case.typical':'cases'};
-  const fresh=()=>({version:2,step:0,dirs:[],tab:'bao',values:{},files:{},skills:{bao:[],exam:[],comp:[]},records:{summer:[1],pre:[1]}});
+  const fresh=()=>({version:2,step:0,dirs:[],tab:'bao',values:{},files:{},skills:{bao:[],exam:[],comp:[]},records:{summer:[1],pre:[1],comp:[1]}});
   const str=v=>typeof v==='string'?v.trim():typeof v==='number'?String(v):'';
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
@@ -23,6 +23,7 @@
   function normalize(raw){
     let s=fresh();
     if(!isObj(raw))return s;
+    if(typeof raw.photo==='string'&&raw.photo.length<250000&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(raw.photo))s.photo=raw.photo;
     s.step=Number.isInteger(raw.step)&&raw.step>=0&&raw.step<=4?raw.step:0;
     s.dirs=ORDER.filter(x=>Array.isArray(raw.dirs)&&raw.dirs.includes(x));
     s.tab=s.dirs.includes(raw.tab)?raw.tab:s.dirs[0]||'bao';
@@ -34,7 +35,7 @@
       if(/^(basic|edu|bao|exam|comp|cert)\.[\w.]+$/.test(k)&&Array.isArray(arr))s.files[k]=arr.map(normalizeFile).filter(Boolean).slice(0,k==='cert.files'?6:1);
     }
     for(const d of ORDER)s.skills[d]=Array.isArray(raw.skills?.[d])?[...new Set(raw.skills[d].filter(x=>typeof x==='string').map(x=>x.slice(0,100)))].slice(0,30):[];
-    for(const k of ['summer','pre']){
+    for(const k of ['summer','pre','comp']){
       const ids=Array.isArray(raw.records?.[k])?[...new Set(raw.records[k].filter(x=>Number.isSafeInteger(x)&&x>0&&x<1000000))].slice(0,10):[];
       s.records[k]=ids.length?ids:[1];
     }
@@ -76,8 +77,7 @@
     }
     if(step===2){
       if(needsEdu(s)){
-        if((k=miss(['edu.school','edu.major','edu.degree','edu.destination','edu.year'])))return error(2,k,'申请保研辅导需补齐核心通用学历信息。','bao');
-        if(!file('edu.proof'))return error(2,'edu.proof','申请保研辅导需选择学历证明。','bao');
+        if((k=miss(['edu.school','edu.major','edu.degree'])))return error(2,k,'申请保研辅导需补齐核心通用学历信息。','bao');
       }
       for(const d of s.dirs){
         if(d==='bao'){
@@ -88,8 +88,7 @@
             if(!active)continue;
             for(const id of s.records[kind]){
               const base=`bao.${kind}.${id}`;
-              if((k=miss(['school','major','year','result'].map(x=>base+'.'+x))))return error(2,k,'请补齐该段入营或考核经历。',d);
-              if((k=badYear([base+'.year'])))return error(2,k,'年份请填写四位数字。',d);
+              if((k=miss(['school','major','result'].map(x=>base+'.'+x))))return error(2,k,'请补齐该段入营或考核经历。',d);
             }
           }
           if((k=miss(['bao.admitSchool','bao.admitMajor','bao.admitYear','bao.admitPath'])))return error(2,k,'请补齐最终保研录取经历。',d);
@@ -99,18 +98,25 @@
         }else if(d==='exam'){
           const path=v('exam.path');
           if(!['本人考研经历','教学 / 辅导经历'].includes(path))return error(2,'exam.path','请选择考研复试资质依据。',d);
-          const keys=path==='教学 / 辅导经历'?['exam.teaching','exam.scope']:['exam.school','exam.major','exam.year','exam.result'];
+          const keys=path==='教学 / 辅导经历'?['exam.teaching','exam.scope','exam.initialScore','exam.rank']:['exam.school','exam.major','exam.year','exam.result','exam.initialScore','exam.rank'];
           if((k=miss(keys)))return error(2,k,'请补齐考研复试方向的资质信息。',d);
           if(path==='本人考研经历'&&(k=badYear(['exam.year'])))return error(2,k,'考试年份请填写四位数字。',d);
+          {
+            if(!/^\d+(\.\d+)?$/.test(v('exam.initialScore')))return error(2,'exam.initialScore','请填写初试分数。',d);
+            if(!/^[1-9]\d*$/.test(v('exam.rank')))return error(2,'exam.rank','请填写初试排名。',d);
+          }
           if(!file('exam.proof'))return error(2,'exam.proof','请选择相关考研或教学辅导证明。',d);
         }else if(d==='comp'){
-          if(!['个人参赛 / 项目','指导学生 / 团队'].includes(v('comp.path')))return error(2,'comp.path','请选择竞赛经历类型。',d);
-          if((k=miss(['comp.event','comp.track','comp.level','comp.year','comp.award','comp.role'])))return error(2,k,'请补齐竞赛方向的赛事经历及本人职责。',d);
-          if((k=badYear(['comp.year'])))return error(2,k,'参赛 / 指导年份请填写四位数字。',d);
-          if(!file('comp.proof'))return error(2,'comp.proof','请选择相关竞赛 / 指导证明。',d);
+          for(const id of s.records.comp){
+            const b=id===1?'comp.':'comp.'+id+'.';
+            if((k=miss(['event','level','year','award','role'].map(x=>b+x))))return error(2,k,'请补齐赛事名称、级别、年份、奖项及贡献。',d);
+            if((k=badYear([b+'year'])))return error(2,k,'参赛年份请填写四位数字。',d);
+            if(!file(b+'proof'))return error(2,b+'proof','请为每条赛事选择证明。',d);
+          }
         }
       }
     }
+    if(step===4&&v('case.count')&&!/^\d+$/.test(v('case.count')))return error(4,'case.count','请输入非负整数。');
     if(step===4&&!v('case.typical'))return error(4,'case.typical','请填写真实案例；暂无案例可如实填写“暂无案例”。');
     return null;
   }
@@ -127,7 +133,7 @@
       let keep=!ORDER.includes(d)||s.dirs.includes(d);
       if(/^bao\.summer\.\d+\./.test(key))keep=keep&&s.values['bao.summer.status']===SUMMER[2];
       if(/^bao\.pre\.\d+\./.test(key))keep=keep&&PRE.slice(2).includes(s.values['bao.pre.status']);
-      if(s.values['exam.path']==='教学 / 辅导经历'&&/^exam\.(school|major|year|result|initialScore|interviewScore)$/.test(key))keep=false;
+      if(s.values['exam.path']==='教学 / 辅导经历'&&/^exam\.(school|major|year|result|interviewScore)$/.test(key))keep=false;
       if(s.values['exam.path']==='本人考研经历'&&/^exam\.(teaching|scope)$/.test(key))keep=false;
       if(!keep){delete s.values[key];delete s.files[key];}
     }
@@ -138,6 +144,10 @@
     const problem=validateAll(raw);if(problem)throw new Error(problem.message);
     const s=submission(raw),p={...previous},v=k=>str(s.values[k]),f=k=>s.files[k]?.[0]||null;
     for(const [key,old] of Object.entries(MAP))if(own(s.values,key))p[old]=v(key).slice(0,old==='bio'?300:2000);
+    const idx=['头像 A','头像 B','头像 C'].indexOf(v('basic.avatar'));
+    if(idx>=0)p.avatarUrl='assets/avatars/pixel-mentor-'+(idx+1)+'.webp';
+    else if(s.photo)p.avatarUrl=s.photo;
+    if(s.dirs.includes('bao'))p.destination=v('bao.admitSchool');
     if(own(s.files,'edu.proof'))p.educationProof=f('edu.proof');
     if(own(s.files,'cert.files'))p.certFiles=s.files['cert.files'];
     const skills=s.dirs.flatMap(d=>s.skills[d]);
@@ -147,7 +157,7 @@
     if(own(slots,v('ability.capacity')))p.slots=slots[v('ability.capacity')];
     function describe(kind){
       const base='bao.'+kind,status=v(base+'.status');
-      return [status,...s.records[kind].map(id=>['school','major','year','result'].map(k=>v(`${base}.${id}.${k}`)).filter(Boolean).join(' · ')).filter(Boolean)].join('；');
+      return [status,...s.records[kind].map(id=>['school','major','result'].map(k=>v(`${base}.${id}.${k}`)).filter(Boolean).join(' · ')).filter(Boolean)].join('；');
     }
     if(s.dirs.includes('bao')){p.summerCamp=describe('summer');p.preAdmission=describe('pre');}
     // Do not retain old publicly projected admissions text if direction was deselected.
@@ -159,7 +169,10 @@
     if(own(s.values,'basic.response'))p.avgReplyTime=v('basic.response');
     if(own(s.values,'cert.student'))p.studentAwardCases=v('cert.student');
     if(own(s.values,'cert.personal'))p.personalAwards=v('cert.personal');
-    if(s.dirs.includes('comp'))p.competitionTracks=[v('comp.event'),v('comp.track')].filter(Boolean).join(' · ');
+    if(s.dirs.includes('comp'))p.competitionTracks=s.records.comp.map(id=>{
+      const b=id===1?'comp.':'comp.'+id+'.';
+      return [v(b+'event'),v(b+'track')].filter(Boolean).join(' · ');
+    }).join('、');
     if(previous.selectedDirections?.includes('comp')&&!s.dirs.includes('comp'))p.competitionTracks='';
     p.onboardingV21=s;
     const changed=JSON.stringify(submission(previous.onboardingV21||fresh()))!==JSON.stringify(s);
