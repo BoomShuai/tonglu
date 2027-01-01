@@ -34,7 +34,7 @@
     if (order.status === 'refunded' || order.paymentStatus === 'refunded') return { label: '已退款', className: 'refunded', active: false };
     if (order.status === 'disputed') return { label: '异议处理中', className: 'disputed', active: false };
     if (order.status !== 'paid_escrow') return { label: '查看进度', className: 'other', active: false };
-    return { label: '担保服务中', className: 'escrow', active: true };
+    return { label: '服务中', className: 'escrow', active: true };
   }
   function formatPrice(value) {
     const amount = Number(value || 0);
@@ -50,25 +50,23 @@
     const status = statusFor(order);
     const stages = orderMilestones(order);
     const canConfirm = !mentor && status.active && stages.length === 1 && ['delivered'].includes(stages[0].status);
-    const fallbackNote = order.demoPayment
-      ? '流程体验单（未真实扣款）：模拟平台担保托管，确认验收后标记完成。'
-      : '平台担保托管中，确认服务交付后结算给服务者。';
-    const note = order.escrowNote || (status.active ? fallbackNote : status.label);
+    const finished=stages.filter(x=>x.status==='confirmed').length;
+    const current=stages.find(x=>!['confirmed','refunded'].includes(x.status));
+    const note=current?current.title+' · '+({delivered:'待验收',disputed:'异议处理中',pending:'待交付'}[current.status]||status.label):status.label;
     return `<article class="tl-student-order-card" data-student-order-id="${escapeHtml(id)}">
       <div class="tl-student-order-meta">
         <span>${escapeHtml(mentor ? order.studentName || '同路同学' : order.providerName || '同路服务者')} · ${escapeHtml(order.channelLabel || '支付方式')}</span>
         <b class="tl-student-order-status is-${status.className}">${status.label}</b>
       </div>
       <h3>${escapeHtml(order.title || '服务商品')}</h3>
-      <small>${order.sourceType==='quote'?'聊天报价':'商品购买'} · ${stages.length} 阶段</small>
-      <p class="tl-student-order-subtitle">${escapeHtml(order.categoryLabel || '服务辅导')} · ${escapeHtml(order.deliveryCycle || '交付周期以沟通为准')}</p>
-      <strong class="tl-student-order-price">¥${formatPrice(order.price)}</strong>
-      <div class="tl-student-order-divider"></div>
+      <p class="tl-student-order-subtitle">${order.sourceType==='quote'?'聊天报价':'商品购买'} · ${escapeHtml(order.categoryLabel||'辅导服务')}</p>
+      <div class="u-line"><span>已验收 ${finished} / ${stages.length} 阶段</span><strong>¥${formatPrice(order.price)}</strong></div>
+      <progress value="${finished}" max="${stages.length||1}"></progress>
       <p class="tl-student-order-note">${escapeHtml(note)}</p>
       <div class="tl-student-order-actions">
-        <button type="button" class="tl-student-order-view" onclick="go('#/orderDetail/${id}')">查看订单 ›</button>
-        <button type="button" class="tl-student-order-view" onclick="TL13.contact('${id}')">沟通</button>
-        ${!mentor && status.active ? `<button type="button" class="tl-student-order-report" onclick="tlReportAndInterruptSkuOrder('${id}')">举报并中断服务</button>` : ''}
+        <button type="button" class="tl-student-order-view" onclick="go('#/orderDetail/${id}')">查看订单</button>
+        <button type="button" class="tl-student-order-view" onclick="TL13.contact('${id}')">联系${mentor?'学生':'服务者'}</button>
+        ${!mentor && status.active ? `<button type="button" class="tl-student-order-report" onclick="tlReportAndInterruptSkuOrder('${id}')">申请售后</button>` : ''}
         ${canConfirm ? `<button type="button" class="tl-student-order-confirm" onclick="tlConfirmSkuOrder('${id}')">确认验收</button>` : ''}
       </div>
     </article>`;
@@ -112,7 +110,7 @@
     const demandEmpty = `<div class="tl-student-orders-empty"><b>暂时还没有已承接的需求</b>
       <button type="button" onclick="go('#/${mentor ? 'mentorDemands' : 'studentDemandList'}')">${mentor ? '浏览学生需求' : '我的发布需求'}</button></div>`;
     return `<div class="page tl-student-orders-page">
-      <p class="tl-student-orders-lead">商品购买和聊天报价统一管理 · 本机模拟交易</p>
+      <p class="tl-student-orders-lead">模拟订单 · 未实际扣款</p>
       ${section('服务订单', rows, orderCard, skuEmpty)}
       ${demands.length ? `<details><summary>需求承接记录 · ${demands.length}（不计入成交）</summary>${section('历史承接记录', demands, demandCard, demandEmpty)}</details>` : ''}
     </div>`;

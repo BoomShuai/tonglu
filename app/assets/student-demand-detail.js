@@ -156,11 +156,9 @@
         <button type="button" class="tl-demand-detail-chat" data-action="chat" ${accepting ? '' : 'disabled'}>
           ${icon('message')}<span>聊一聊</span>
         </button>
-        <button type="button" class="tl-demand-detail-accept" data-action="accept" ${accepting ? '' : 'disabled'}>
-          接单
-        </button>
+
       </div>
-      ${accepting ? '' : '<p class="tl-demand-detail-paused" role="status">你已暂停接单，请先在服务工作台恢复接单后再咨询或承接。</p>'}`;
+      ${accepting ? '' : '<p class="tl-demand-detail-paused" role="status">你已暂停接单，请先在服务工作台恢复后再联系。</p>'}`;
     } else {
       const statusText = item.acceptStatus === 'accepted' ? '该需求已被承接' :
         item.acceptStatus === 'completed' ? '该需求已完成' :
@@ -212,7 +210,7 @@
         <div class="tl-demand-detail-divider"></div>
         <div class="tl-demand-detail-note tl-demand-detail-accept-note" id="tl-demand-detail-help">
           <span>${icon('info')}</span>
-          <p>接单仅建立承接记录，不代表付款或服务完成。请双方沟通确认服务内容、费用和交付安排。</p>
+          <p>沟通后发送方案，学生确认后生成订单。</p>
         </div>
 
       </div>
@@ -228,10 +226,7 @@
           if (typeof window.tlChatWithDemand === 'function') window.tlChatWithDemand(item.id);
           else notify('聊天模块暂未就绪，请刷新后重试');
         }
-        if (action === 'accept' && !actionButton.disabled) {
-          if (typeof window.acceptStudentDemand === 'function') window.acceptStudentDemand(item.id);
-          else notify('接单功能暂不可用，请刷新后重试');
-        }
+
         return;
       }
       if (event.target === modal) closeStudentDemandDetail();

@@ -45,3 +45,91 @@
 .v8-chat-page .v8-chat-actions {display:flex;gap:5px}
 .v8-chat-page .v8-chat-actions button {font-size:12px;flex:1;padding:8px 3px}
 .tl-student-order-actions {flex-wrap:wrap}
+
+/* Shared mobile controls and transaction surfaces */
+.u-hub,.u-box,.u-plan,#u-dialog{--stroke:#8476ac29;--muted:var(--ink-2,#706980);box-shadow:0 3px 14px #28105506}
+.u-line,.u-ledger{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;min-width:0}
+.u-line strong,.u-line span:last-child,.u-ledger span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
+.u-hub .u-line{margin-top:0;font-size:16px}
+.u-hub .u-kpis,.u-invite .u-kpis{margin:14px 0 18px;gap:0;color:var(--muted);font-size:11px}
+.u-kpis span+span{border-left:1px solid var(--stroke)}
+.u-kpis strong{color:var(--ink);font-size:21px;font-variant-numeric:tabular-nums}
+.u-tools,.u-hub .u-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 0;margin:15px -6px 0}
+.u-tools:only-child{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 -10px}
+.u-tools button,.u-ledger{font:inherit;font-weight:550;color:inherit;background:transparent;border:none;cursor:pointer}
+.u-tools button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px 0;font-size:12px;white-space:nowrap}
+.u-tools button svg{color:var(--accent,#6640cf)}
+.u-tools button:hover,.u-tools button:focus-visible,.u-ledger:hover{background:#8875df10;border-radius:10px}
+.u-money{background:linear-gradient(112deg,#5632b1,#7756cc);color:#fff;border:none;width:100%;font-size:12px;padding:15px 17px;border-radius:15px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+button.u-money{display:flex;text-align:left;gap:22px;cursor:pointer}
+.u-money span{flex:1;min-width:0}
+.u-money b,.u-invite [data-my-invite-code]{display:block;font-size:21px;margin-top:5px;font-weight:650}
+.u-money .u-line .u-btn{background:#ffffff26;color:#fff;opacity:1}
+.u-ledger{width:100%;padding:13px 0;margin:0;border-top:1px solid var(--stroke);text-align:left;font-size:13px}
+.u-ledger span:last-child{text-align:right}
+.u-ledger small,.u-snapshot small,.u-invite small{color:var(--muted);margin-top:4px}
+.u-invite [data-my-invite-code]{letter-spacing:1px;word-break:break-all;color:var(--accent)}
+.u-invite details,#u-dialog details{border-top:1px solid var(--stroke);padding:10px 0;cursor:pointer}
+.u-snapshot .u-line strong{font-size:19px}
+.u-snapshot p{white-space:pre-line}
+.u-btn,.u-chips label span{background:#8666eb18;color:var(--accent,#6036b8);border-radius:10px}
+.u-btn.primary,.u-chips input:checked+span{background:var(--accent,#643aca);color:white}
+.u-btn[data-u=fee]{border:1px solid currentColor;border-radius:50%;font:600 12px Georgia;width:17px;height:17px;padding:0}
+#u-dialog header{gap:10px;flex-wrap:nowrap;border-bottom:1px solid var(--stroke);margin-bottom:15px}
+#u-dialog header .u-btn{flex:none}
+#u-dialog{border:0;box-shadow:0 20px 80px #19102a30}
+#u-dialog :is(input,textarea,select):focus{outline:2px solid #7951db66}
+#u-dialog :is(input,textarea):user-invalid,.tl-demand-form :is(input,textarea):user-invalid{border-color:#c3374f}
+#u-dialog textarea{resize:vertical;min-height:68px}
+#u-dialog form>label{margin:12px 0}
+#u-dialog [role=alert]:empty{display:none}
+.u-plan{padding:12px;box-shadow:none}
+.u-plan .u-stage{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr)}
+.u-plan .u-stage input{padding:9px 6px}
+.u-plan .u-stage .u-btn{align-self:end;margin-bottom:12px;background:transparent;color:#c43f57}
+.u-plan .u-stage label:nth-child(4){grid-column:1/-1;padding-right:55px}
+.u-plan .u-stage .u-btn{grid-column:3;grid-row:2;justify-self:end;padding:10px 6px}
+.u-plan .u-stage label:nth-child(4){grid-row:2}
+.tl-student-order-card .u-line{font-size:12px;color:var(--ink-2)}
+.tl-student-order-card .u-line strong{font-size:19px;color:var(--ink)}
+.tl-student-order-card progress{display:block;width:100%;height:5px;border:0;border-radius:8px;overflow:hidden;background:#8370ad1c}
+.tl-student-order-card progress::-webkit-progress-bar{background:transparent}
+.tl-student-order-card progress::-webkit-progress-value{background:var(--accent)}
+.tl-student-order-card .tl-student-order-actions:not(.is-demand){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tl-student-order-card .tl-student-order-actions:has(>:last-child:is(:nth-child(2),:nth-child(4))){grid-template-columns:repeat(2,minmax(0,1fr))}
+.tl-student-order-card .tl-student-order-actions:not(.is-demand)>button{width:100%;margin:0;grid-column:auto;white-space:nowrap}
+.u-hub .u-traffic{font-size:12px;background:#896ecc0d;padding:9px 14px;border-radius:10px}
+.u-traffic b{margin-left:6px;font-variant-numeric:tabular-nums}
+.tl-student-order-card .tl-student-order-actions button{font-size:12px;flex:1;padding:9px 4px;min-width:65px}
+.tl-student-order-card .tl-student-order-actions button:first-child{background:var(--accent);color:white}
+.tl-demand-provider-actions.tl-demand-card-actions{grid-template-columns:1fr 1fr!important}
+.tl-demand-detail-actions:has(.tl-demand-detail-chat:only-child){grid-template-columns:1fr!important}
+.tl-demand-detail-actions button.tl-demand-detail-chat:only-child{width:100%;background:var(--accent);color:white}
+.tl-demand-form .u-chips.tl-demand-category-grid{flex-wrap:nowrap!important;scrollbar-width:thin;padding:3px 0 5px}
+.tl-demand-simple .tl-demand-form .tl-demand-error:empty{display:none}
+.tl-demand-simple .tl-demand-form .tl-demand-publish-grid{grid-template-columns:minmax(0,1fr)}
+.tl-demand-simple .tl-demand-form .u-select{margin:0}
+.tl-demand-simple .tl-demand-form .u-select>span,.tl-demand-simple .tl-demand-textarea-wrap>span,.tl-demand-simple .tl-demand-cat-wrap>b,.tl-demand-simple .tl-demand-field-grid label>span,.tl-demand-simple .tl-demand-field-label{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.tl-demand-simple .tl-demand-form .u-select>span{margin-bottom:8px}
+.tl-demand-form:has([data-line]) :is(select,textarea,input[type=text],input[type=number]):not(.tl-demand-price-input input){background-color:var(--card,#fff);font-size:14px}
+.tl-demand-simple .tl-demand-form select{min-height:44px}
+.tl-demand-simple .tl-demand-form textarea{line-height:1.6;min-height:108px}
+.tl-demand-simple .tl-demand-form .u-chips label span{font-size:13px}
+.u-select-all{display:block;font:inherit;color:var(--accent);padding:5px 0;background:transparent;border:0;margin-left:auto}
+.u-media{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 5px}
+.tl-demand-form .u-media label{position:relative;display:flex;justify-content:center;align-items:center;flex-direction:column;min-height:72px;border:1px dashed #886cce77;border-radius:12px;min-width:0;background:#7755ce08;overflow:hidden;color:var(--accent);font-size:13px}
+.u-media label:focus-within{outline:2px solid var(--accent)}
+.u-media label input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.u-media label small{max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-media img.tl-post-img{max-height:75px}
+#tl-provider-onboarding .field.has-error:has(input[type=file]) [data-upload]{outline:2px solid #d63c52;outline-offset:2px;border-radius:10px}
+.tl-demand-detail-body .tl-demand-detail-goals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tl-demand-detail-body .tl-demand-detail-basics-grid>:last-child:nth-child(odd){grid-column:1/-1}
+.tl-privacy-auth-box input[type=checkbox]{accent-color:var(--accent)}
+#tl-provider-onboarding .field.has-error .labelwrap label{color:#d63c52}
+@media(max-width:360px){
+  .u-tools:only-child button{font-size:11px}
+  .u-money b{font-size:18px}
+  .u-plan .u-stage label{font-size:11px}
+  .u-hub{padding:13px}
+}

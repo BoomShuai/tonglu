@@ -92,8 +92,8 @@ function directionPage(){
 function basicPage(){
  const row={row:true};
  const avatarChoices=["头像 A","头像 B","头像 C"];
- return stepper()+heading("基本信息","共用资料只维护一份，可同时用于多个服务方向。")+selected()+
- `<section class="resume"><span class="upicon" style="font-size:27px;color:var(--brand)" aria-hidden="true">▤</span><div><strong>有现成简历？可辅助预填</strong><small>沿用原项目简历识别入口，识别后请核对</small></div><button type="button" data-action="resume">上传简历 ↑</button></section>`+
+ return stepper()+heading("基本信息","多个方向共用一份资料")+selected()+
+ `<section class="resume"><span class="upicon" style="font-size:27px;color:var(--brand)" aria-hidden="true">▤</span><div><strong>简历预填</strong><small>导入后可编辑</small></div><button type="button" data-action="resume">上传简历 ↑</button></section>`+
  panel(head("◉","公开展示资料")+wrap("basic.avatar","头像",`<div class="avatars"><input class="filehidden" tabindex="-1" id="basic.avatar" type="file" data-file="basic.avatar" data-max="1" accept=".jpg,.jpeg,.png,.webp"><button type="button" class="avatarupload" data-upload="basic.avatar" aria-label="上传本人头像">${state.photo?`<img alt="本人头像" src="${e(state.photo)}">`:"＋"}</button>${avatarChoices.map((x,i)=>`<button type="button" class="${val("basic.avatar")===x?"active":""}" data-choice="basic.avatar" data-value="${x}" aria-label="${x}" aria-pressed="${val("basic.avatar")===x}"><img src="assets/avatars/pixel-mentor-${i+1}.webp" alt=""></button>`).join("")}</div>${(state.files["basic.avatar"]||[]).map(x=>`<small>✓ ${e(fileName(x))}</small>`).join("")}`,{...row,required:true,hint:"建议使用本人清晰照片"})+
  field("basic.name","姓名或昵称",{...row,required:true,placeholder:"请输入对外展示的称呼"})+
  choices("basic.identity","当前身份",["在读本科生","在读研究生","在读博士","毕业生","高校教师","其他"],{...row,required:true})+
@@ -131,12 +131,12 @@ function recordBlock(kind){
    upload(prefix+".proof","相关证明",{hint:"入营通知、优营 / 考核结果等，仅审核可见"})+"</div>"}).join("");
    result+=`<button class="addrecord" type="button" data-add-record="${kind}">＋ 添加另一段${label}经历</button></details>`;
  }else if(has(base+".status")){
-   result+=`<p class="note">当前状态无需填写入营 / 考核院校。若有申请记录，可在证书与案例中补充。</p>`;
+
  }
  return result+"</section>";
 }
 function baoQual(){
- return `<div class="sectionhead"><h4>保研辅导资质</h4><span class="hintbadge">按保研方向审核</span></div><p class="note">本科背景与实际推免经历均需核验。夏令营、预推免分别记录，不再合并为一个单选申请方式。</p>`+
+ return `<div class="sectionhead"><h4>保研辅导资质</h4></div>`+
  ((!profile().onboardingV21&&(profile().summerCamp||profile().preAdmission))?`<details class="optional-edu"><summary>查看原版入营经历（仅供重新填写参考）</summary><div class="existing-evidence">夏令营：${e(profile().summerCamp||"未填写")}\n预推免：${e(profile().preAdmission||"未填写")}</div></details>`:"")+
  recordBlock("summer")+recordBlock("pre")+
  `<section class="subsection"><h4>最终保研录取经历<span class="req"> *</span></h4>`+
@@ -145,11 +145,11 @@ function baoQual(){
  choices("bao.admitPath","最终录取途径",["夏令营","预推免","九推 / 正式推免","其他"],{required:true})+
  field("bao.cross","是否跨校 / 跨专业",{options:["本校本专业","跨校","跨专业","跨校且跨专业"]})+
  upload("bao.proof","保研录取证明",{required:true,hint:"录取通知、推免系统记录等，仅审核可见"})+
- `</section>`+note("夏令营或预推免未参加可如实填写；不要求两个阶段都成功。对无法核实的经历，不显示平台已核验标签。",true);
+ `</section>`;
 }
 function examQual(){
  const own=val("exam.path")!=="教学 / 辅导经历";
- return `<div class="sectionhead"><h4>考研复试指导资质</h4><span class="hintbadge">核验复试能力</span></div><p class="note">重点核验与拟提供服务相关的考研或教学辅导经验，不要求本科院校和本科专业。</p>`+
+ return `<div class="sectionhead"><h4>复试辅导资质</h4></div>`+
  choices("exam.path","资质依据",["本人考研经历","教学 / 辅导经历"],{required:true})+
  (own?field("exam.school","考研目标 / 录取院校",{required:true,placeholder:"填写实际经历对应的院校"})+
  `<div class="grid2">${field("exam.major","考研专业",{required:true,placeholder:"如：应用经济学"})}${field("exam.year","考试年份",{required:true,placeholder:"如：2025"})}</div>`+
@@ -179,15 +179,15 @@ function qualificationPage(){
  const r=requiredEdu();
  const selectedTab=state.dirs.includes(state.tab)?state.tab:state.dirs[0];
  state.tab=selectedTab;
- return stepper()+heading("学历与资质","共享学历信息按方向确定必填项，服务资质分方向提交审核。")+selected()+
- (r?panel(head("▤","通用学历信息","保研方向必填")+`<p class="note">因已选择保研辅导，以下核心学历字段必填；其他方向共享已填写资料，不重复录入。</p>`+educationFields(true)):
- `<details class="optional-edu"><summary>通用学历信息（全部选填）</summary><p class="note">当前未选择保研辅导，可跳过本区直接填写服务资质。</p>${educationFields(false)}</details>`)+
+ return stepper()+heading("学历与资质","按所选方向填写资质")+selected()+
+ (r?panel(head("▤","通用学历信息","保研方向必填")+``+educationFields(true)):
+ `<details class="optional-edu"><summary>通用学历信息（全部选填）</summary>${educationFields(false)}</details>`)+
  panel(head("◇","服务资质","分别审核")+
  `<div class="qualnav" role="group" aria-label="选择资质表单">${state.dirs.map(d=>`<button type="button" class="${d===selectedTab?"active":""}" data-tab="${d}" aria-pressed="${d===selectedTab}">${DIRS[d].label}</button>`).join("")}</div><section class="qualblock">${selectedTab==="bao"?baoQual():selectedTab==="exam"?examQual():compQual()}</section>`+
  (state.dirs.length>1?'<p class="note">请填写全部已选方向的资质；切换栏目时保留草稿。</p>':""))+actions();
 }
 function abilityPage(){
- return stepper()+heading("服务能力","写明各方向可以提供的具体辅导、典型服务及接单偏好。")+selected()+
+ return stepper()+heading("服务能力","选择擅长的服务，可多选")+selected()+
  panel(head("◇","可提供的核心能力","可多选")+
  state.dirs.map(d=>`<div class="ability"><div class="a-head"><img src="${DIRS[d].icon}" alt=""><strong>${DIRS[d].label}</strong></div><div class="chips" role="group" aria-label="${DIRS[d].label}能力">${DIRS[d].skills.map(s=>`<button type="button" class="chip ${state.skills[d].includes(s)?"active":""}" data-skill-dir="${d}" data-skill="${e(s)}" aria-pressed="${state.skills[d].includes(s)}">${e(s)}</button>`).join("")}</div></div>`).join("")+
  `<p class="note">这里只选择已申请方向的服务能力；新增服务方向请返回第0步补齐资质。</p>`)+
@@ -197,15 +197,15 @@ function abilityPage(){
  note("仅审核通过的方向可以正式提供对应服务；能力标签不代表平台已经核验。")+actions();
 }
 function certificatePage(){
- return stepper()+heading("证书与案例","补充核验材料与过往案例，提升服务可信度。")+
- (state.dirs.includes("bao")?panel(head("◇","核验材料","补充资质与能力佐证")+
+ return stepper()+heading("证书与案例","请隐去案例中的姓名与联系方式")+
+ (state.dirs.includes("bao")?panel(head("◇","核验材料","选填")+
  field("cert.personal","本人获奖 / 科研 / 竞赛成果",{multiline:true,placeholder:"例如：本人获省级二等奖、参与校级科研项目"})+
  field("cert.honors","荣誉与证书说明",{multiline:true,placeholder:"如英语等级、专业技能证书及获得时间"})+
  upload("cert.files","获奖 / 英语 / 技能证书",{multiple:true,max:6,hint:"支持 PDF / PNG / JPG，最多6份，10MB / 份"})):"")+
  panel(head("☆","案例经验","脱敏后可展示")+
  field("case.count","历史辅导人数",{type:"number",placeholder:"填写具体人数，如 0"})+
- field("case.typical","典型服务案例（请脱敏）",{required:true,multiline:true,hint:"可填1–3个案例；无案例如实填写“暂无案例”",placeholder:"背景、具体辅导内容、实际结果；无案例可填写暂无案例"}))+
- note("本人获奖与指导学生获奖须分开填写。证明材料只用于审核；仅审核通过的事实可标记为已核验，其余为个人自述。")+actions(true);
+ field("case.typical","典型服务案例（请脱敏）",{required:true,multiline:true,hint:"可填1–3个案例；无案例如实填写“暂无案例”",placeholder:"简述辅导内容与结果"}))+
+ actions(true);
 }
 
 function pageMarkup(){
@@ -224,7 +224,8 @@ function setError(key,message,tab,step){
  const app=root(),node=document.getElementById(key);
  if(node&&app?.contains(node)){
    for(let p=node.parentElement;p&&p!==app;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
-   const target=node.type==="file"?[...app.querySelectorAll("[data-upload]")].find(x=>x.dataset.upload===key):node;
+   node.closest(".field")?.classList.add("has-error");node.setAttribute("aria-invalid","true");
+    const target=node.type==="file"?[...app.querySelectorAll("[data-upload]")].find(x=>x.dataset.upload===key):node;
    target?.focus({preventScroll:true});target?.scrollIntoView({block:"center"});
  }else app?.querySelector(".error")?.scrollIntoView({block:"center"});
  return false;
@@ -254,6 +255,10 @@ function saveFinal(){
 function active(el){return !!root()&&root().contains(el)&&sameOwner()}
 document.addEventListener("input",ev=>{
  const el=ev.target;if(!active(el)||!el.dataset.key)return;
+ if(el.dataset.key===state.badKey){
+   el.closest('.field')?.classList.remove('has-error');el.removeAttribute('aria-invalid');
+   root().querySelector('.error')?.remove();state.error=state.badKey='';
+ }
  state.values[el.dataset.key]=el.value;persist();
 });
 document.addEventListener("change",async ev=>{

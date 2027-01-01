@@ -865,14 +865,14 @@
       <h1>订单详情</h1>
       <section class="tl-order-hero ${done ? 'is-done' : ''}">
         <span class="tl-order-hero-badge">${order.demoPayment ? '体验单 · 未真实扣款' : '合规担保订单'} · 共 ${milestones.length} 阶段</span>
-        <h2>${done ? '已完成 · 全部阶段已验收' : disputed ? '争议处理中 · 已暂停放款' : refunded ? '已退款关闭' : '已一次付全款 · 按阶段交付中'}</h2>
-        <p>${E(order.escrowNote)}</p>
+        <h2>${done ? '已完成 · 全部阶段已验收' : disputed ? '争议处理中 · 已暂停放款' : refunded ? '已退款关闭' : '服务进行中'}</h2>
+        <p>${milestones.filter(m=>m.status==='confirmed').length} / ${milestones.length} 阶段已验收</p>
         <div class="tl-ms-bar" aria-label="阶段进度">${milestones.map(m => `<span class="tl-ms-seg is-${E(m.status)}" style="width:${m.ratio}%"></span>`).join('')}</div>
       </section>
 
       ${TL13.snapshot(order)}
       <section class="v9-provider" data-order-milestones>
-        <div class="tl-work-heading"><h2>分阶段交付与结算（合计 ${money(milestones.reduce((s, m) => s + m.amount, 0))}）</h2><button type="button" onclick="tlShowTradeGuide()">交易规则 ›</button></div>
+        <div class="tl-work-heading"><h2>交付进度</h2><button type="button" onclick="tlShowTradeGuide()">交易规则 ›</button></div>
         <div class="tl-ms-list">
           ${milestones.map((m, idx) => {
             const canMentorDeliver = isMentor && m.status === 'pending' && milestones.slice(0, idx).every(prev => prev.status === 'confirmed');
@@ -970,7 +970,7 @@
     const comps = window.TL_COMPETITIONS?.ITEMS || [];
     const selectedComps = Array.isArray(item?.competitionIds) ? item.competitionIds : [];
     const curLine = item?.businessLine || 'postgrad';
-    return page(item ? '编辑服务商品' : '发布服务商品', '请描述真实的保研规划、竞赛备赛或材料反馈服务。', `<form class="tl-demand-form" onsubmit="tlSaveSku(event)"><input name="id" type="hidden" value="${E(item?.id || '')}">
+    return page(item ? '编辑服务商品' : '发布服务商品', '', `<form class="tl-demand-form" onsubmit="tlSaveSku(event)"><input name="id" type="hidden" value="${E(item?.id || '')}">
       <div class="tl-demand-field-grid">${field('title', '商品标题')}
       ${TL13.selector(item)}
       <label><span>学科分类</span><select name="discipline">${store.disciplines.map(x => `<option ${x === (item?.discipline || '通用学科') ? 'selected' : ''}>${E(x)}</option>`).join('')}</select></label>
@@ -989,8 +989,8 @@
           <button type="button" class="v8-proof-remove" id="tl-sku-cover-clear" style="display:${safeMedia(item?.coverImage) ? 'inline-flex' : 'none'}" onclick="tlClearSkuCover()">移除</button>
         </div>
       </div>
-      <label class="tl-demand-textarea-wrap"><span>服务介绍（必填）</span><small>自主描述你的服务卖点、适合人群及服务范围，支持换行；请勿填写录取或获奖保证。</small><textarea name="subtitle" rows="5" minlength="8" maxlength="500" required>${E(item?.subtitle || '')}</textarea></label>
-      <label class="tl-demand-textarea-wrap"><span>交付内容（必填）</span><small>写清学生购买后能获得哪些内容，例如文档批注、沟通安排或复盘清单。</small><textarea name="deliveryContent" required rows="4" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
+      <label class="tl-demand-textarea-wrap"><span>服务介绍（必填）</span><small>服务范围与适用人群</small><textarea name="subtitle" rows="5" minlength="8" maxlength="500" required>${E(item?.subtitle || '')}</textarea></label>
+      <label class="tl-demand-textarea-wrap"><span>交付内容（必填）</span><small>如批注稿、复盘清单</small><textarea name="deliveryContent" required rows="4" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
       ${TL13.editor(item?.milestonesTemplate)}
       <button class="v9-primary tl-market-wide" type="submit">保存商品</button></form>`);
   };

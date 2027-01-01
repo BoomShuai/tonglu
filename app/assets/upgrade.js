@@ -38,7 +38,13 @@
   }
   const submitBtn = text => `<button class="u-btn primary" type="submit">${text}</button>`;
   const input = (name,label,value='',attrs='') => `<label>${label}<input name="${name}" value="${E(value)}" ${attrs} required></label>`;
-  const fee = () => btn('!','fee');
+  const fee = () => '<button type="button" class="u-btn" aria-label="查看佣金比例" data-u="fee">i</button>';
+  function topic(text){
+    if(/复试|考研|调剂/.test(text))return '考研复试';
+    if(/竞赛|备赛|建模|大赛/.test(text))return '竞赛经验';
+    if(/求助|请问|[?？]/.test(text))return '求助问答';
+    return '保研经验';
+  }
   function options(line,chosen,multi){
     return M.categories.filter(x=>x.kind===kinds[line]).map(x=>multi?
       `<label><input name="categories" type="checkbox" value="${E(x.label)}" ${chosen.includes(x.label)?'checked':''}><span>${E(x.label)}</span></label>`:
@@ -67,7 +73,7 @@
     const names=(selected.length?selected:item?.categories||[]).map(x=>x==='保研辅导'?'保研规划辅导':x);
     const kind=M.categories.find(c=>c.id===item?.category||names.includes(c.label))?.kind;
     const line=item?.entryLine || (Object.hasOwn(labels,item?.businessLine)?item.businessLine:
-      kind==='provider'||item?.businessLine==='research'?'senior':'special');
+      kind==='competition'?'competition':kind==='provider'||item?.businessLine==='research'?'senior':'special');
     const head=`<label class="u-select"><span>业务线</span><select name="businessLine" data-line>${Object.entries(labels).map(([id,v])=>`<option value="${id}" ${id===line?'selected':''}>${v}</option>`).join('')}</select></label>`;
     return head+(multi?`<div class="tl-demand-cat-wrap"><b>服务分类 · 可多选</b><div class="u-chips tl-demand-category-grid" data-options>${options(line,names,true)}</div></div>`:
       `<label><span>服务分类</span><select name="category" data-options>${options(line,[item?.category],false)}</select></label>`);
@@ -105,18 +111,24 @@
   function contact(id){
     const order=owned().find(o=>o.id===id);
     if(!order)return toast('订单不可用');
-    const peer=T.consults().find(c=>order.chatId?c.id===order.chatId:c.orderId===id)||
-      T.consults().find(c=>c.providerId===order.providerId&&c.skuId===order.skuId);
-    if(peer)openTongluConversation(peer.id);
-    else if(mentor())go('#/messages');
-    else tlConsultOrderProvider(id);
+    const chats=T.consults();
+    let peer=chats.find(c=>c.providerId===order.providerId&&(c.id===order.chatId||c.orderId===id));
+    if(!peer){
+      peer={id:'chat-'+uid(),providerId:order.providerId,providerName:order.providerName,
+        studentName:order.studentName,orderId:id,skuId:order.skuId,updatedAt:now(),
+        entries:[{who:'system',text:'订单咨询 · '+order.title,at:now()}]};
+      chats.unshift(peer);
+      if(!TLChatBridge.persistChats()){chats.shift();return toast('无法保存会话');}
+    }
+    openTongluConversation(peer.id);
   }
   const trail=new Map();
   window.addEventListener('hashchange',e=>{
-    const from=new URL(e.oldURL).hash,to=location.hash;
+    const from=new URL(e.oldURL).hash,to=new URL(e.newURL).hash;
     if(trail.get(from)===to){trail.delete(from);return;}
-    if(/^#\/(providerDetail|sku|orderPay|orderDetail)\//.test(to)&&
-       /^#\/(conversation|providers|mentorOrders|studentOrders|orderDetail|providerDetail|sku|competition)(\/|$)/.test(from)){
+    if(/^#\/(providerDetail|sku|orderPay|orderDetail|conversation|studentOrders|mentorOrders|rights|studentDemandList)(\/|$)/.test(to)&&
+       /^#\/(conversation|providers|mentorOrders|studentOrders|orderDetail|providerDetail|sku|competition|mentorDemands|studentDemandList|me|mentorMe|messageNotice|workbench)(\/|$)/.test(from)){
+      if(trail.has(to))trail.clear();
       trail.set(to,from);
     }else trail.clear();
   });
@@ -125,9 +137,11 @@
     if(!prev)return false;
     go(prev);return true;
   }
-  const listing=o=>`<p>${E(entry(o))} · ${E(o.deliveryContent||o.subtitle)}</p>`;
-  const snapshot=o=>`<section class="u-box"><b>${o.sourceType==='quote'?'聊天报价 · 第 '+Number(o.planVersion)+' 版':'商品购买'} · 成交快照</b>${listing(o)}
-    <strong>${E(o.title)} · ¥${E(o.price)}</strong><p>${E(o.studentName)} 与 ${E(o.providerName)}</p>
+  const listing=o=>`<p>${E(entry(o))} · ${E(o.categoryLabel||'服务')}</p>
+    ${o.subtitle&&o.subtitle!==o.deliveryContent?`<small>服务介绍</small><p>${E(o.subtitle)}</p>`:''}
+    <small>交付内容</small><p>${E(o.deliveryContent||o.subtitle||o.title)}</p>`;
+  const snapshot=o=>`<section class="u-box u-snapshot"><small>${o.sourceType==='quote'?'聊天报价 · V'+Number(o.planVersion):'商品购买'}</small>
+    <div class="u-line"><b>${E(o.title)}</b><strong>¥${E(o.price)}</strong></div><p>${E(o.studentName)} 与 ${E(o.providerName)}</p>${listing(o)}
     ${o.chatId?btn('回到会话','chat',o.chatId):''}</section>`;
   const count=id=>read('follows').filter(x=>x.provider===id).length;
   const followed=id=>read('follows').some(x=>x.provider===id&&x.student===studentId());
@@ -149,7 +163,7 @@
     const rows=read('follows').filter(x=>mentor()?x.provider===me():x.student===me());
     panel((mentor()?'关注我的人':'我的关注')+' · '+rows.length,`<section data-follow-list>${rows.reverse().map(x=>
       `<div class="u-box">${mentor()?`<b>${E(x.name)}</b>`:btn(providers().find(p=>p.id===x.provider)?.name||'查看服务者','profile',x.provider)+follow(x.provider)}
-      <small>${E(x.at.slice(0,10))} 关注</small></div>`).join('')||'暂无关注记录'}</section><small>仅记录当前浏览器里的关注关系，商品收藏独立保留。</small>`);
+      <small>${E(x.at.slice(0,10))} 关注</small></div>`).join('')||'暂无关注记录'}</section><small>仅展示本机记录</small>`);
   }
   function image(){
     const el=document.querySelector('#tl-chat-file-input');
@@ -159,6 +173,8 @@
   const quotes=c=>(c.entries||[]).filter(e=>e.quote&&!e.hiddenByAdmin).map(e=>e.quote);
   const sold=(id)=>M.skuOrders().find(o=>o.quoteId===id);
   const newest=c=>quotes(c).at(-1);
+  const chatOrder=(chat,rows=owned())=>rows.find(o=>o.providerId===chat.providerId&&
+    (o.id===chat.orderId||o.chatId===chat.id));
   function quoteCard(e,c){
     if(!e.quote)return '';
     const q=e.quote, order=sold(q.id);
@@ -176,18 +192,20 @@
       if(!d||d.status!=='published'||d.acceptedBy&&d.acceptedBy.mentorId!==me()||M.skuOrders().some(o=>o.demandId===d.id&&o.status!=='refunded'))return toast('需求已成交或已失效');
     }
     const last=newest(c), sku=M.skus().find(x=>x.id===c.skuSnapshot?.id&&x.providerId===me());
-    const q=last&&!sold(last.id)?last:c.demandSnapshot||sku||c.skuSnapshot;
+    const revising=last&&!sold(last.id);
+    const q=revising?last:c.demandSnapshot||sku||c.skuSnapshot;
     panel('发送订单方案',input('title','服务标题',q?.title||q?.categories?.join(' · '),'maxlength="60"')+selector(q)+
+      `<label>服务介绍（选填）<textarea name="subtitle" maxlength="500">${E(revising?q.subtitle:'')}</textarea></label>`+
       input('price','总价（元）',q?.price,'type="number" min="0.01" max="100000" step="0.01"')+
       `<label>交付内容<textarea name="deliveryContent" maxlength="800" required>${E(q?.deliveryContent||q?.description||q?.subtitle)}</textarea></label>`+
-      editor(q?.milestones||q?.milestonesTemplate)+submitBtn('发送方案 · 旧报价同步失效'),(form,fd)=>{
+      editor(q?.milestones||q?.milestonesTemplate)+submitBtn(revising?'更新报价并替换旧版':'发送方案'),(form,fd)=>{
       const data=Object.fromEntries(fd),plan=skuPlan(form,fd);
       if(restricted(c)||!data.title.trim()||current()?.id!==c.id||me()!==c.providerId)throw Error('请确认标题和会话');
       const fresh=JSON.parse(localStorage.getItem('tonglu-v4-local-consultations')||'[]').find(x=>x.id===c.id);
       if(newest(fresh||{})?.id!==last?.id)throw Error('此会话已在其他页面更新，请刷新后重新发送');
       const entry={id:uid(),version:(last?.version||0)+1,title:data.title.trim(),price:+data.price,
         entryLine:plan.entryLine,category:data.category,categoryLabel:M.categories.find(x=>x.id===data.category).label,
-        deliveryContent:data.deliveryContent.trim(),deliveryCycle:plan.deliveryCycle,milestones:M.buildMilestones(data.price,plan.milestonesTemplate)};
+        subtitle:data.subtitle.trim(),deliveryContent:data.deliveryContent.trim(),deliveryCycle:plan.deliveryCycle,milestones:M.buildMilestones(data.price,plan.milestonesTemplate)};
       c.entries=c.entries||[];
       c.entries.push({who:'mentor',at:now(),quote:entry,text:'服务方案 · '+entry.title+' ¥'+entry.price});
       c.updatedAt=now();
@@ -209,6 +227,7 @@
           const d=M.demands().find(x=>x.id===c.demandId);
           if(!d||d.status!=='published'||d.acceptStatus==='completed'||d.acceptedBy&&d.acceptedBy.mentorId!==c.providerId)throw Error('需求已失效或已由其他服务者承接');
           const prior=M.skuOrders().find(o=>o.demandId===c.demandId&&o.status!=='refunded');
+          if(prior&&prior.quoteId!==id)throw Error('这条需求已成交');
           if(prior)return prior;
         }
         if(mentor()||current()?.id!==c.id||newest(fresh||{})?.id!==id)throw Error('报价已变更，请刷新后核对');
@@ -221,7 +240,7 @@
         localStorage.setItem(M.KEYS.skuOrders,JSON.stringify([o,...M.skuOrders()]));
         return o;
       };
-      const order=navigator.locks?await navigator.locks.request('tl-quote-'+id,buy):buy();
+      const order=navigator.locks?await navigator.locks.request('tl-quote-'+(c.demandId||id),buy):buy();
       close();go('#/orderDetail/'+order.id);
     });
   }
@@ -229,7 +248,7 @@
   function consent(){
     if(mentor())return;
     const existing=read('pool').find(x=>x.id===me());
-    panel('推荐与联系设置',`<p>选择愿意让服务者看到的档案字段，保存后加入推荐列表。服务者可发送站内招呼。关闭后停止推荐。</p>
+    panel('推荐与联系设置',`<p>勾选资料后可收到站内招呼，随时可撤回。</p>
       ${Object.entries(fields).map(([k,label])=>`<label class="u-check"><input type="checkbox" name="visible" value="${k}" ${existing?.visible[k]?'checked':''} ${T.bg?.[k]?'':'disabled'}>${label} · ${E(T.bg?.[k]||'未填写')}</label>`).join('')}
       <label>需求摘要（选填）<textarea name="summary" maxlength="160">${E(existing?.summary)}</textarea></label>
       ${submitBtn('同意推荐并保存')} ${existing?btn('撤回授权','revoke'):''}`,(_,fd)=>{
@@ -240,17 +259,25 @@
       close();toast('已保存推荐授权');
     });
   }
-  const eligible=()=>read('pool').filter(x=>!read('blocked').includes(x.id+'|'+me()));
+  const eligible=()=>{const blocked=read('blocked');return read('pool').filter(x=>!blocked.includes(x.id+'|'+me()));};
   const day=t=>new Date(t+28800000).toISOString().slice(0,10);
   const today=()=>new Set(read('hello').filter(x=>x.by===me()&&day(x.t)===day(Date.now())).map(x=>x.to));
   const replied=c=>c?.entries.some(e=>e.who==='me'||e.who==='student');
   function recommend(){
     if(!mentor())return;
     const p=M.profile();
-    const score=x=>Object.values(x.visible).reduce((sum,v)=>sum+Number([p.school,p.destination,p.major,p.specialty,p.services].some(y=>y&&(y.includes(v)||v.includes(y)))),0);
-    panel('推荐学生',`<p>今日已联系 ${today().size} / ${config.dailyGreetings} 人 · 按专业和院校匹配</p>${eligible().sort((a,b)=>score(b)-score(a)).map(x=>`<article class="u-box"><b>匿名学生 · ${score(x)?'背景匹配':'已授权'}</b>
+    const match=(a,b)=>a&&b&&(String(a).includes(b)||String(b).includes(a));
+    const services=[p.specialty,p.services,p.capabilities,...M.skus().filter(s=>s.providerId===me()).map(s=>s.title+' '+s.categoryLabel)].join(' ');
+    const score=x=>{
+      const {major,targetMajor,targetSchool,school}=x.visible;
+      const terms=String(x.summary||'').match(/复试|竞赛|面试|简历|保研|科研|建模|答辩|文书/g)||[];
+      return (match(p.major,targetMajor)||match(p.major,major)?4:0)
+        +(match(p.destination,targetSchool)||match(p.school,targetSchool)?3:0)
+        +(match(p.school,school)?1:0)+(terms.some(term=>services.includes(term))?2:0);
+    };
+    panel('推荐学生',`<p>今日已联系 ${today().size} / ${config.dailyGreetings} 人 · 按专业、院校和需求匹配</p><small>未回复时，24 小时内限一次招呼</small>${eligible().sort((a,b)=>score(b)-score(a)).map(x=>`<article class="u-box"><b>匿名学生 · ${score(x)?'背景匹配':'已授权'}</b>
       ${Object.entries(x.visible).map(([k,v])=>`<p>${fields[k]} · ${E(v)}</p>`).join('')}
-      <p>${E(x.summary)}</p>${btn('打声招呼','hello',x.id)}</article>`).join('')||'暂时没有授权推荐的学生。'}`);
+      <p>${E(x.summary)}</p>${btn(replied(T.consults().find(c=>c.recommended===x.id&&c.providerId===me()))?'继续沟通':'打声招呼','hello',x.id,'primary')}</article>`).join('')||'暂时没有授权推荐的学生。'}`);
   }
   function hello(id){
     if(!mentor()||!eligible().some(x=>x.id===id))return;
@@ -274,7 +301,7 @@
   function restricted(c){
     return c?.recommended&&mentor()&&(!replied(c)||!eligible().some(s=>s.id===c.recommended));
   }
-  const owned=()=>M.skuOrders().filter(o=>mentor()?o.providerId===me():o.studentId?o.studentId===me():o.studentName===T.bg?.name);
+  const owned=()=>M.skuOrders().filter(o=>mentor()?o.providerId===me():o.studentId?o.studentId===me():o.studentName===(T.bg?.name||'同路同学'));
   // Codes and referrals belong to this preview only. No raw personal data is included.
   function registerCode(code){
     if(!me()||!code)return;
@@ -314,27 +341,39 @@
     registerCode(sum.inviteCode);
     link(sum.referral);
     const {links,rows}=rewards();
-    return `<div class="u-box"><b>邀请记录 · 仅限本机体验</b>
-      <p>学生 ${links.filter(x=>x.role==='student').length} 人 · 服务者 ${links.filter(x=>x.role==='mentor').length} 人 · 关联订单 ${rows.length} 笔</p>
-      <small>使用同一浏览器另一角色生成的邀请码体验。现金奖励梯度待定，暂不发放。</small>
-      ${rows.map(x=>`<p>${E(x.title)} · ${E(x.state)} · ${E(x.version)} · ¥${(x.amount/100).toFixed(2)}</p>`).join('')}</div>`;
+    const successful=new Set(links.filter(r=>M.skuOrders().some(o=>o.status==='completed'&&o.createdAt>=r.at&&
+      (r.role==='mentor'?o.providerId:o.studentId)===r.to)).map(x=>x.to));
+    return `<section class="u-box u-invite">
+      <small>我的邀请码</small><div class="u-line"><b data-my-invite-code>${E(sum.inviteCode)}</b>
+      <button type="button" class="u-btn" onclick="tlCopyInviteCode(this.parentElement.querySelector('b').textContent)">复制</button></div>
+      <div class="u-kpis">${metrics([['累计邀请',links.length],['学生',links.filter(x=>x.role==='student').length],['服务者',links.filter(x=>x.role==='mentor').length],['已完单',successful.size]])}</div>
+      <details><summary>关联订单 ${rows.length} 笔</summary>
+      ${rows.map(x=>`<p>${E(x.title)} · ${E(x.state)} · ¥${(x.amount/100).toFixed(2)}</p>`).join('')||'<p>暂无关联记录</p>'}</details>
+      <small>仅本机模拟。已完单按受邀者去重，奖励规则待定。</small></section>`;
   }
+  const yuan=fen=>'¥'+(fen/100).toFixed(2);
   function balance(){
     const entries=mentor()?owned().flatMap(o=>(o.milestones||[]).map(m=>{
-      const amount=Math.round(m.amount*100*(1-(o.commissionRate??config.commissionRate)));
-      const cleared=m.status==='confirmed'&&!['refunded','disputed'].includes(o.status);
-      return {title:o.title+' · '+m.title,amount,cleared,status:cleared?'模拟结算':o.status==='refunded'?'已退款':o.status==='disputed'?'争议冻结':'待验收'};
+      const gross=Math.round(m.amount*100);
+      const fee=Math.round(gross*(o.commissionRate??config.commissionRate));
+      const status=m.status==='refunded'||o.status==='refunded'?'已退款':m.status==='confirmed'?'已结算':
+        o.status==='disputed'?'争议冻结':m.status==='delivered'?'待验收':'待交付';
+      return {id:o.id,title:o.title+' · '+m.title,amount:status==='已退款'?0:gross-fee,fee,gross,status};
     })):[];
-    for(const r of rewards().rows)entries.push({title:'邀请 · '+r.title,status:r.state,cleared:r.state==='模拟入账',amount:r.amount});
-    return {entries,total:(entries.reduce((s,x)=>s+(x.cleared?x.amount:0),0)/100).toFixed(2)};
+    const sum=test=>entries.reduce((s,x)=>s+(test(x)?x.amount:0),0);
+    return {entries,total:yuan(sum(x=>x.status==='已结算')),pending:yuan(sum(x=>['待交付','待验收'].includes(x.status)))};
   }
   function wallet(){
-    const {entries,total}=balance();
-    panel('我的钱包',`<section class="u-box"><small>可提现余额</small><h2>¥0.00</h2>
-      <p>${mentor()?'模拟累计结算':'模拟邀请收益'} ¥${total}</p><button type="button" class="u-btn" disabled>提现暂未开放</button></section>
-      <p>仅本地演示。未接入真实支付、银行卡或提现。优惠券和 AI 额度单独计算。</p>${btn('权益与邀请','rights')}
-      <h3>${mentor()?'阶段明细 · 模拟扣除佣金后':'奖励明细'}</h3>
-      ${entries.map(x=>`<div class="u-box"><b>${E(x.title)}</b><p>${x.status} · ¥${(x.amount/100).toFixed(2)}</p></div>`).join('')||'暂无现金流水'}`);
+    const {entries,total,pending}=balance();
+    const bonus=rewards().rows.reduce((s,x)=>s+x.amount,0);
+    panel('我的钱包',`<section class="u-money"><small>可提现余额</small><div class="u-line"><b>¥0.00</b><button type="button" class="u-btn" disabled>暂不可提现</button></div>
+      ${mentor()?`<div class="u-line">累计收益 ${total}<span>待结算 ${pending}</span></div>`:''}
+      <p>邀请奖励 ${yuan(bonus)}</p></section>
+      <small>本机模拟 · 金额按阶段扣除佣金</small>
+      <div class="u-line"><b>收支明细</b>${btn('邀请与权益','rights')}</div>
+      ${entries.map(x=>`<button type="button" data-u="order" data-id="${E(x.id)}" class="u-ledger">
+        <span>${E(x.title)}<small>${yuan(x.gross)} · ${x.status==='已退款'?'已退回':'佣金 '+yuan(x.fee)}</small></span>
+        <span>${yuan(x.amount)}<small>${x.status}</small></span></button>`).join('')||'<p>暂无订单流水</p>'}`);
   }
   function profile(){
     if(!mentor())return;
@@ -346,22 +385,41 @@
     });
   }
   const bio=id=>read('bio-'+id,'');
+  const metrics=pairs=>pairs.map(([label,n])=>`<span><strong>${Number(n)||0}</strong>${label}</span>`).join('');
+  const paths={
+    people:'M16 20v-1a6 6 0 00-12 0v1 M10 11a4 4 0 100-8 4 4 0 000 8 M17 5a3 3 0 010 6 M18 14q4 1 4 6',
+    wallet:'M20 9V6H5a2 2 0 010-4h12v4 M3 4v14a2 2 0 002 2h15v-4 M21 10h-5a3 3 0 000 6h5z',
+    help:'M3 14v-3a9 9 0 0118 0v5q0 5-8 5 M3 11h4v6H5q-2 0-2-2z M21 11h-4v6h4',
+    rights:'M12 7C0 7 6-4 12 7C18-4 24 7 12 7V21 M3 7H21V12H3Z M5 12V21H19V12',
+    consent:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5Z M8 11l3 3 5-5',
+    profileEdit:'M4 21v-4L17 4l4 4-13 13z M14 7l4 4',
+    recommend:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',
+    demands:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h3',
+    goods:'M3 10l2-7h14l2 7q-3 4-6 0-3 4-6 0-3 4-6 0 M5 12v9h14v-9'
+  };
   function hub(){
-    const rows=mentor()?owned():[], ops=mentor()?TongluV12.getMentorMetrics(me()):{};
-    return `<section class="u-box u-hub">${mentor()?`<b>经营概览 · 本机</b>
-      <div class="u-kpis">${[['主页访问',ops.profileViews],['新增咨询',ops.newConsults],['订单',rows.length],['已完成',rows.filter(o=>o.status==='completed').length]].map(([k,n])=>`<span><strong>${Number(n)||0}</strong>${k}</span>`).join('')}</div>
-      <p>累计模拟结算 ¥${balance().total}</p>`:''}
-      <div class="u-tools">${btn(mentor()?'关注我的人 '+count(me()):'我的关注','people')}${btn(mentor()?'个人主页':'推荐授权',mentor()?'profileEdit':'consent')}
-      ${btn('我的钱包','wallet')}${btn('客服与提醒','help')}${mentor()?btn('权益与邀请','rights')+btn('推荐学生','recommend'):''}</div></section>`;
+    const rows=owned(), m=mentor(),money=m?balance():null;
+    const ops=m&&location.hash==='#/workbench'?TongluV12.getMentorMetrics(me()):null;
+    const tools=m?[['goods','我的商品'],['people','关注我的人'],['profileEdit','个人主页'],['wallet','我的钱包'],['rights','邀请好友'],['help','联系客服']]:
+      [['demands','我的需求'],['people','我的关注'],['consent','推荐授权'],['wallet','我的钱包'],['help','联系客服']];
+    return `<section class="u-box u-hub">${m?`<div class="u-line"><b>经营概览</b>${btn('推荐学生','recommend')}</div>
+      <div class="u-kpis">${metrics([['累计订单',rows.length],['服务中',rows.filter(o=>o.status==='paid_escrow').length],['已完成',rows.filter(o=>o.status==='completed').length],['关注我的人',count(me())]])}</div>
+      ${ops?`<div class="u-line u-traffic"><span>主页访问 <b>${Number(ops.profileViews)||0}</b></span><span>新增咨询 <b>${Number(ops.newConsults)||0}</b></span></div>`:''}
+      <button type="button" class="u-money" data-u="wallet"><span>累计收益 · 模拟<b>${money.total}</b></span><span>待结算<b>${money.pending}</b></span></button>`:''}
+      <div class="u-tools">${tools.map(([act,title])=>`<button type="button" data-u="${act}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[act]}"/></svg>${title}</button>`).join('')}</div></section>`;
   }
   function help(){
     const key='help-'+me();
-    panel('客服与提醒',`<p>常见问题</p><details><summary>如何调整报价？</summary>请在聊天中与服务者协商，重新发送后仅最新报价有效。</details>
-      <details><summary>怎么反馈订单问题？</summary>进入订单管理，选择对应的订单并提交异议。</details>
-      <label class="u-check"><input type="checkbox" name="remind" ${read('remind-'+me(),false)?'checked':''}>开启站内未回复提醒</label>
-      <label>客服留言（仅本机记录）<textarea name="note" maxlength="300"></textarea></label>${submitBtn('保存')}
-      ${read(key).map(x=>`<p>${E(x.at.slice(0,10))} · ${E(x.note)}</p>`).join('')}<small>暂未接入在线客服和微信通知。</small>`,(_,fd)=>{
-      write('remind-'+me(),fd.has('remind'));if(fd.get('note').trim())write(key,[{at:now(),note:fd.get('note')},...read(key)]);
+    panel('联系客服',`<small>本机记录 · 暂未连接在线客服</small>
+      <label>问题类型<select name="kind">${['使用咨询','对方未回复','交付异常','订单争议','退款售后','投诉举报'].map(v=>'<option>'+v+'</option>').join('')}</select></label>
+      <label>关联订单<select name="order"><option value="">不关联</option>${owned().map(o=>`<option value="${E(o.orderNo||o.id)}">${E(o.title)} · ${E(o.orderNo||o.id)}</option>`).join('')}</select></label>
+      <label>问题描述<textarea name="note" maxlength="300" placeholder="请勿提供密码或联系方式"></textarea></label>
+      <label class="u-check"><input type="checkbox" name="remind" ${read('remind-'+me(),false)?'checked':''}>站内提醒我回复超过 24 小时的消息</label>
+      ${submitBtn('保存到本机')}
+      <details><summary>服务与交易安全</summary><p>如遇私下转账要求，请在聊天页举报。交付争议请进入订单申请售后。</p></details>
+      ${read(key).map(x=>`<div class="u-box"><b>${E(x.kind||'咨询')} · ${E(x.at.slice(0,10))}</b><small>${E(x.order)}</small><p>${E(x.note)}</p></div>`).join('')}`,(_,fd)=>{
+      write('remind-'+me(),fd.has('remind'));
+      if(fd.get('note').trim())write(key,[{at:now(),kind:fd.get('kind'),order:fd.get('order'),note:fd.get('note').trim()},...read(key)]);
       close();toast('已保存到本机');
     });
   }
@@ -413,9 +471,11 @@
     profile(id){close();document.getElementById('tl-fav-drawer-modal')?.remove();go('#/providerDetail/'+encodeURIComponent(id));},
     revoke(){write('pool',read('pool').filter(x=>x.id!==me()));write('revoked-'+me(),now());close();toast('已撤回推荐授权');},
     block(){const c=current();if(!mentor()&&c?.recommended){write('blocked',[...read('blocked'),c.recommended+'|'+c.providerId]);toast('已拒收此服务者的主动联系');}},
+    demands(){go('#/studentDemandList');},
+    goods(){go('#/mentorMarket');},
     rights(){close();go('#/rights');},
     chat(id){close();openTongluConversation(id);},
-    order(id){go('#/orderDetail/'+encodeURIComponent(id));}
+    order(id){close();go('#/orderDetail/'+encodeURIComponent(id));}
   };
   document.addEventListener('keydown',e=>{
     if(e.target.matches('[data-profile]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();}
@@ -434,5 +494,5 @@
   },true);
   window.addEventListener('hashchange',close);
   const canConfirm=o=>T.role==='student'&&o?.status==='paid_escrow'&&(o.studentId?o.studentId===studentId():o.studentName===(T.bg?.name||'同路同学'));
-  window.TL13={demandLine,refreshDisclosure,canConfirm,invitations,referral,link,contact,returnToSource,entry,pickImage,attachment,labels,selector,follow,count,editor,skuPlan,due,snapshot,quoteCard,image,quote,fee,studentId,config,hub,bio,restricted,reminders};
+  window.TL13={owned,chatOrder,topic,demandLine,refreshDisclosure,canConfirm,invitations,referral,link,contact,returnToSource,entry,pickImage,attachment,labels,selector,follow,count,editor,skuPlan,due,snapshot,quoteCard,image,quote,fee,studentId,config,hub,bio,restricted,reminders};
 })();

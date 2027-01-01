@@ -101,8 +101,9 @@
     return { id: 'consult', label: '咨询', isComp: false };
   }
   function chatOrderBadge(chat) {
-    const skuOrder = chat.orderId ? (store.skuOrders ? store.skuOrders().find(o => o.id === chat.orderId) : null) : null;
+    const skuOrder = TL13.chatOrder(chat);
     if (skuOrder) {
+      if (skuOrder.status === 'refunded') return { label: '已退款', cls: 'is-done' };
       if (skuOrder.status === 'completed') return { label: '已完成', cls: 'is-done' };
       if (skuOrder.status === 'disputed') return { label: '异议中', cls: 'is-pending' };
       return { label: '进行中', cls: 'is-active' };
@@ -143,7 +144,18 @@
         note: mentor() ? '请根据实际约定处理服务与交付。' : `${order.providerName || '服务者'} · ${order.status === 'completed' ? '可到个人订单查看记录' : '可到个人订单查看服务进度'}`,
         action: mentor() ? 'mentorOrders' : 'studentOrders'
       }))
-      .sort((a, b) => stamp(b.at) - stamp(a.at));
+      .concat(TL13.owned().flatMap(o=>{
+        const status={disputed:'订单有异议',completed:'订单已完成',refunded:'已退款'};
+        const event=(tag,title,at,note)=>({id:'trade:'+o.id+':'+tag,title,body:o.title,at,note,
+          order:o.id});
+        const rows=[event('created',o.quoteId?'报价已确认':'订单已创建',o.createdAt,'模拟订单 · ¥'+o.price)];
+        (o.milestones||[]).forEach((m,i)=>{
+          if(m.deliveredAt)rows.push(event('delivery'+i,'已提交交付',m.deliveredAt,m.title));
+          if(m.confirmedAt)rows.push(event('confirmed'+i,'阶段已验收',m.confirmedAt,m.title));
+        });
+        if(status[o.status])rows.push(event(o.status,status[o.status],o.updatedAt,'模拟订单 · ¥'+o.price));
+        return rows;
+      })).sort((a,b)=>stamp(b.at)-stamp(a.at));
   }
   function readNotices(group) {
     if (group === 'platform') {
@@ -295,7 +307,7 @@
     const group = routeGroup();
     if (!['platform', 'service'].includes(group)) return '<div class="page"><p>没有找到这类通知。</p><button onclick="go(\'#/messages\')">返回消息中心</button></div>';
     const list = notices(group); readNotices(group);
-    return `<div class="page tl-notice-page"><h1>${group === 'platform' ? '系统消息' : '服务通知'}</h1>${list.map(item => `<article class="tl-message-notice"><div><h2>${E(item.title)}</h2>${item.at ? `<time>${E(time(item.at))}</time>` : ''}</div><p>${E(item.body)}</p>${item.note ? `<small>${E(item.note)}</small>` : ''}${item.action ? `<button type="button" onclick="go('#/${item.action}')">查看个人订单 ›</button>` : ''}</article>`).join('') || '<div class="tl-message-empty"><b>还没有服务通知</b><p>需求被承接或服务进度更新后，会在这里查看。</p></div>'}<button type="button" class="tl-message-back" onclick="go('#/messages')">返回消息中心</button></div>`;
+    return `<div class="page tl-notice-page"><h1>${group === 'platform' ? '系统消息' : '服务通知'}</h1>${list.map(item => `<article class="tl-message-notice"><div><h2>${E(item.title)}</h2>${item.at ? `<time>${E(time(item.at))}</time>` : ''}</div><p>${E(item.body)}</p>${item.note ? `<small>${E(item.note)}</small>` : ''}${item.order?`<button type="button" data-u="order" data-id="${E(item.order)}">查看订单 ›</button>`:item.action ? `<button type="button" onclick="go('#/${item.action}')">查看个人订单 ›</button>` : ''}</article>`).join('') || '<div class="tl-message-empty"><b>还没有服务通知</b><p>需求被承接或服务进度更新后，会在这里查看。</p></div>'}<button type="button" class="tl-message-back" onclick="go('#/messages')">返回消息中心</button></div>`;
   };
   PAGES.studentOrders = function () {
     const skuList = (store.skuOrders ? store.skuOrders() : []).slice().sort((a, b) => stamp(b.updatedAt || b.createdAt) - stamp(a.updatedAt || a.createdAt));
@@ -308,6 +320,7 @@
   NAV.studentOrders = { title: '订单管理' };
   const previousBack = back;
   back = function () {
+    if(window.TL13?.returnToSource())return;
     if (key() === 'messageNotice' || key() === 'studentDemandList') return go('#/messages');
     if (key() === 'studentDemand') return go('#/studentDemandList');
     if (key() === 'studentOrders') return go('#/me');

@@ -450,28 +450,23 @@
     const editId = pathId();
     const existing = editId ? V12.posts({ includeHidden: true }).find(p => p.id === editId && p.authorId === actorId()) : null;
     const preset = (!existing && window.__TL_COMPOSE_PRESET) ? window.__TL_COMPOSE_PRESET : {};
-    const curCat = existing?.category || preset.category || (T.role === 'mentor' ? '保研经验' : '保研经验');
-    const curComp = existing?.linkedCompetitionId || preset.linkedCompetitionId || '';
-    const comps = window.TL_COMPETITIONS?.ITEMS || [];
-    const cats = T.role === 'mentor' ? ['保研经验', '竞赛经验', '考研复试', '求助问答'] : V12.COMMUNITY_CATEGORIES;
+    const curCat = existing?.category || preset.category || '';
     return `<div class="page v9-page tl-market-page">
-      <h1>${existing ? '编辑帖子' : '发布社区帖子'}</h1>
-      <p class="v9-market-lead">分享保研经验、竞赛备赛心得或求助讨论。如需一对一辅导请前往「发布我的需求」，公开帖子不等同于服务需求。</p>
+      <p class="v9-market-lead">分享保研经验、考研复试或竞赛心得</p>
       <form class="tl-demand-form" onsubmit="tlSubmitCommunityPost(event)">
         <input type="hidden" name="postId" value="${E(existing?.id || '')}">
         <div class="tl-demand-field-grid">
-          <label class="tl-demand-span-full"><span>帖子标题 *</span><input name="title" required minlength="4" maxlength="80" value="${E(existing?.title || '')}" placeholder="例如：从普通本科到目标院校：我的夏令营与面试复盘"></label>
-          <label><span>内容分类</span><select name="category">${cats.map(c => `<option value="${E(c)}" ${curCat === c ? 'selected' : ''}>${E(c)}</option>`).join('')}</select></label>
+          <label class="tl-demand-span-full"><span>帖子标题 *</span><input name="title" required minlength="4" maxlength="80" value="${E(existing?.title || '')}" placeholder="用一句话概括主题"></label>
+          <input type="hidden" name="category" value="${E(curCat)}">
           <label class="tl-demand-span-full"><span>标签（用空格或逗号分隔）</span><input name="tags" maxlength="80" value="${E((existing?.tags || []).join(' '))}" placeholder="例如：夏令营 面试复盘 数学建模"></label>
         </div>
-        <label class="tl-demand-textarea-wrap"><span>正文内容 *</span><textarea name="body" rows="6" required minlength="10" maxlength="3000" placeholder="分享真实经历、备赛经验、项目复盘或具体求助问题（10—3000 字）">${E(existing?.body || '')}</textarea></label>
-        <div class="v8-field" style="margin:10px 0">
-          <span>＋ 添加图片（选填，单张 ≤ 500 KB）</span>
-          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传帖子配图" onchange="TL13.pickImage(this)"><div data-image></div>
-          ${composeImageData || existing?.image ? `<img class="tl-post-img" style="margin-top:8px" src="${E(composeImageData || existing?.image)}" alt="已选配图预览">` : ''}
-        </div>
-        <label>＋ 学习附件 · 本机预览（PDF / TXT，500 KB 内）<input name="attachment" type="file" accept=".pdf,.txt"></label>
-        ${T.role === 'student' && !existing ? `<label class="tl-privacy-check"><input type="checkbox" name="anonymous" value="1"><span><b>匿名发布</b><small>前台展示为「匿名同学」，不展示真实姓名；平台后台仍保留安全审核与举报核查留痕。</small></span></label>` : ''}
+        <label class="tl-demand-textarea-wrap"><span>正文内容 *</span><textarea name="body" rows="6" required minlength="10" maxlength="3000" placeholder="正文 10–3000 字">${E(existing?.body || '')}</textarea></label>
+        <div class="u-media">
+          <label><span>＋ 添加图片</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传帖子配图" onchange="TL13.pickImage(this)">
+          <span data-image>${existing?.image?`<img class="tl-post-img" src="${E(existing.image)}" alt="原配图">`:''}</span></label>
+          <label><span>＋ 学习附件</span><input name="attachment" type="file" accept=".pdf,.txt" onchange="this.nextElementSibling.textContent=this.files[0]?.name||'PDF / TXT'"><small>${existing?.attachment?'已添加附件':'PDF / TXT'}</small></label>
+        </div><small>图片、附件各限 500 KB · 本机保存</small>
+        ${T.role === 'student' && !existing ? `<label class="tl-privacy-check"><input type="checkbox" name="anonymous" value="1"><span><b>匿名发布</b><small>仅显示「匿名同学」</small></span></label>` : ''}
         <button type="submit" class="v9-primary tl-market-wide">${existing ? '保存修改' : '预览并发布'}</button>
       </form>
     </div>`;
@@ -554,7 +549,7 @@
       const payload = {
         title: String(fd.get('title') || ''),
         body: String(fd.get('body') || ''),
-        category: String(fd.get('category') || '保研经验'),
+        category: fd.get('category') || TL13.topic(fd.get('title')+' '+fd.get('tags')),
         tags: String(fd.get('tags') || ''),
         anonymous: !!fd.get('anonymous'),
         image: event.target.dataset.picture || "",
@@ -613,7 +608,7 @@
     const templates = (cfg.couponTemplates || []).filter(t => t.active !== false);
     return `<div class="page v9-page tl-market-page" data-rights-page>
       <h1>权益与邀请</h1>
-      <p class="v9-market-lead">查看当前配置的 AI 问答/深度定位额度、邀请码、优惠券与历史流水（规则版本 v${cfg.version}）。</p>
+
       ${TL13.invitations(sum)}
       <div class="tl-rights-quota-grid">
         <article class="tl-rights-card">
@@ -629,16 +624,13 @@
       </div>
 
       <section class="v9-provider">
-        <h2>邀请码与客带客奖励</h2>
-        <div class="tl-provider-kv"><span>我的专属邀请码</span><b data-my-invite-code>${E(sum.inviteCode)}</b></div>
-        <p style="margin:6px 0 10px;font-size:12px;color:var(--ink-2)">当前后台规则：好友填写邀请码可获得 <b>${cfg.inviteReward.inviteeAiBonus} 次</b>深度定位额度及 <b>¥${cfg.inviteReward.couponAmount}</b> 优惠券（满 ¥${cfg.inviteReward.couponThreshold} 可用，有效期 ${cfg.inviteReward.validDays} 天）。</p>
-        <div class="v9-provider-actions" style="margin-bottom:10px">
-          <button type="button" onclick="tlCopyInviteCode('${E(sum.inviteCode)}')">复制我的邀请码</button>
-        </div>
+        <h2>兑换好友邀请码</h2>
+        <p style="margin:6px 0 10px;font-size:12px;color:var(--ink-2)">输入好友邀请码可获 <b>${cfg.inviteReward.inviteeAiBonus} 次</b>深度定位额度及 <b>¥${cfg.inviteReward.couponAmount}</b> 优惠券（满 ¥${cfg.inviteReward.couponThreshold} 可用，有效期 ${cfg.inviteReward.validDays} 天）。</p>
+
         ${sum.redeemedByCode
           ? `<p class="v9-market-footnote" style="margin:0;color:#16794c">✓ 你已使用邀请码 <b>${E(sum.redeemedByCode)}</b> 领取奖励。</p>`
           : `<form class="v9-search" style="margin:0" onsubmit="tlRedeemInvite(event)"><input name="code" maxlength="24" placeholder="输入好友邀请码（例如 TLFRIEND88）" aria-label="输入邀请码" required><button type="submit">兑换奖励</button></form>`}
-        <p class="v9-market-footnote">平台不强制要求转发朋友圈作为默认获取方式；具体活动额度、优惠与有效期由后台统一配置。</p>
+
       </section>
 
       <section class="v9-provider">

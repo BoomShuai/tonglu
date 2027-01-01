@@ -419,7 +419,7 @@
     const displayName=String(studentBG.name||'').trim()||'同路学生';
     const metaLine=[studentBG.school,studentBG.major,studentBG.grade].filter(Boolean).join(' · ')||[studentBG.grade,...goals].filter(Boolean).join(' · ');
     const demands=(window.TongluMarket?.demands?.()||[]).filter(item=>item.status==='published'&&item.acceptStatus!=='completed').length;
-    const totalOrders=(window.TongluMarket?.studentOrders?.().length||0)+(window.TongluMarket?.skuOrders?.().length||0);
+    const totalOrders=window.TL13?.owned().length||0;
     return `<div class="page tl-v2-page tl-my-page tl-student-me-clean" data-my-role="student">
       <header class="tl-my-identity">
         <div class="tl-my-identity-main">
@@ -434,7 +434,7 @@
       </header>
       ${window.TL13?.hub()||''}
       <section class="tl-my-group">
-        <div class="tl-my-section-title"><h2>我的保研</h2><span>申请与收藏</span></div>
+        <div class="tl-my-section-title"><h2>我的申请</h2><span>记录与收藏</span></div>
         <button type="button" class="tl-my-row" onclick="go('#/school/records')"><span class="tl-my-row-icon">${myIcon('record')}</span><span class="tl-my-row-copy"><b>投递记录本</b><small>管理已投递院校与申请进度</small></span><span class="tl-my-row-count">${TL.applications.length}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="go('#/school/saved')"><span class="tl-my-row-icon">${myIcon('school')}</span><span class="tl-my-row-copy"><b>院校收藏</b><small>已收藏的招生通知与关注院校</small></span><span class="tl-my-row-count">${savedSchools}</span><span class="tl-my-row-arrow">›</span></button>
         <button type="button" class="tl-my-row" onclick="tlOpenSavedProviders()"><span class="tl-my-row-icon">${myIcon('heart')}</span><span class="tl-my-row-copy"><b>服务者收藏</b><small>查看已收藏的同路前辈与教练</small></span><span class="tl-my-row-count">${savedMentors}</span><span class="tl-my-row-arrow">›</span></button>
@@ -442,8 +442,8 @@
 
       <section class="tl-my-group">
         <div class="tl-my-section-title"><h2>订单与权益</h2><span>服务进度</span></div>
-        <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看已购服务商品、分阶段进度与真实评价</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
-        <button type="button" class="tl-my-row" onclick="go('#/rights')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>权益与邀请</b><small>AI 问答/定位额度、邀请码、优惠券与流水</small></span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/studentOrders')"><span class="tl-my-row-icon">${myIcon('work')}</span><span class="tl-my-row-copy"><b>订单管理</b><small>查看交付与验收进度</small></span><span class="tl-my-row-count">${totalOrders}</span><span class="tl-my-row-arrow">›</span></button>
+        <button type="button" class="tl-my-row" onclick="go('#/rights')"><span class="tl-my-row-icon">${myIcon('sparkle')}</span><span class="tl-my-row-copy"><b>邀请好友</b><small>邀请码、优惠券与权益</small></span><span class="tl-my-row-arrow">›</span></button>
       </section>
 
       <section class="tl-my-group">
