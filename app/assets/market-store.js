@@ -223,6 +223,16 @@
     });
   }
 
+  function setSkuStatus(skuId, status) {
+    const mentor = requireMentor(true), items = skus();
+    const item = items.find(x => x.id === skuId && !x.example && x.providerId === mentor.mentorId);
+    if (!item || !['on_shelf','off_shelf'].includes(status)) throw new Error('无法更改这项服务的状态');
+    if (status === 'on_shelf' && item.adminOffShelfReason) throw new Error('请先联系平台确认下架原因');
+    item.status = status;
+    item.updatedAt = now();
+    write(KEYS.skus, items);
+  }
+
   function upsertSku(input) {
     const a = requireMentor(true), items = skus(), current = input.id ? items.find(x => x.id === input.id) : null;
     if (input.id && (!current || current.providerId !== a.mentorId)) throw new Error('只能管理自己发布的商品');
@@ -291,7 +301,8 @@
       tags: [cat.label, input.discipline],
       price: roundFen(price),
       capacityLeft,
-      status: input.status,
+      ...(current?.adminOffShelfReason ? { adminOffShelfReason: current.adminOffShelfReason } : {}),
+      status: current?.status || input.status,
       deliveryCycle,
       serviceMode,
       complianceNote,
@@ -808,6 +819,7 @@
     skus,
     providers,
     upsertSku,
+    setSkuStatus,
     demands,
     orders,
     studentOrders,

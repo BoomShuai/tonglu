@@ -14,7 +14,7 @@
   let lastTrackedProfile = '', lastTrackedSku = '';
   let reviewDraft = { rating: 5, content: '' };
 
-  window.tlPublicationTabs = active => `<nav class="tl-publication-tabs" aria-label="发布内容"><button class="${active === 'market' ? 'active' : ''}" aria-current="${active === 'market' ? 'page' : 'false'}" onclick="go('#/mentorMarket')">同路集市</button><button class="${active === 'demands' ? 'active' : ''}" aria-current="${active === 'demands' ? 'page' : 'false'}" onclick="go('#/mentorDemands')">学生需求</button></nav>`;
+  window.tlPublicationTabs = active => `<nav class="tl-publication-tabs" aria-label="发布内容"><button class="${active === 'market' ? 'active' : ''}" aria-current="${active === 'market' ? 'page' : 'false'}" onclick="go('#/mentorMarket')">我的服务</button><button class="${active === 'demands' ? 'active' : ''}" aria-current="${active === 'demands' ? 'page' : 'false'}" onclick="go('#/mentorDemands')">学生需求</button></nav>`;
   const pathId = () => decodeURIComponent(location.hash.split('/')[2] || '');
   const money = value => '¥' + Number(value || 0).toFixed(2).replace(/\.00$/, '');
   const empty = (text, action = '', handler = '') => `<div class="v9-empty"><b>${E(text)}</b>${action ? `<p><button type="button" onclick="${handler}">${E(action)}</button></p>` : ''}</div>`;
@@ -232,8 +232,7 @@
       : store.goodsCategoryIds;
 
   // 服务者端管理卡片（保持与管理端隔离）
-  function card(item, owner) {
-    const offNote = owner && item.adminOffShelfReason ? `<p class="v9-market-footnote" style="color:var(--danger,#d93f3f)">平台下架说明：${E(item.adminOffShelfReason)}</p>` : '';
+  function card(item) {
     const lineTag = item.businessLine === 'competition'
       ? '<span class="tl-badge-line is-comp">竞赛辅导</span>'
       : `<span class="tl-badge-line">${E(TL13.entry(item))}</span>`;
@@ -247,9 +246,9 @@
       <div class="tl-sku-delivery">${lineTag} ${E(item.deliveryCycle)} · ${E(item.serviceMode)}</div>
       <div class="tl-sku-provider">${E(item.providerName)} · ${E(item.providerType)} ${verifiedTag(item.providerId)}</div>
       ${TL13.follow(item.providerId)}
-      ${offNote}
-      <div class="tl-sku-footer"><b>${money(item.price)}</b><small>${owner ? (item.status === 'on_shelf' ? '已上架' : item.adminOffShelfReason ? '平台下架' : '已下架') : !store.providerAccepting(item.providerId) ? '暂停接单' : item.capacityLeft > 0 ? '剩余 ' + item.capacityLeft + ' 个名额' : '暂满'}</small></div>
-      <div class="v9-provider-actions">${owner ? `<button onclick="go('#/mentorSku/${E(item.id)}')">编辑商品</button><button onclick="go('#/sku/${E(item.id)}')">查看学生端展示</button><button class="v9-primary" onclick="tlToggleSku('${E(item.id)}')">${item.status === 'on_shelf' ? '下架' : '上架'}</button>` : `<button class="v9-primary" onclick="go('#/sku/${E(item.id)}')">查看服务详情 ›</button>`}</div>
+
+      <div class="tl-sku-footer"><b>${money(item.price)}</b><small>${!store.providerAccepting(item.providerId) ? '暂停接单' : item.capacityLeft > 0 ? '剩余 ' + item.capacityLeft + ' 个名额' : '暂满'}</small></div>
+
     </article>`;
   }
 
@@ -709,7 +708,7 @@
     }
     const own = mentor && item.providerId === ownId, saved = mentor ? store.peerFavorites().includes(item.providerId) : isMentorSaved(item.providerId);
     const favorite = own ? '' : `<button type="button" class="v9-fav-btn ${saved ? 'is-saved' : ''}" aria-pressed="${saved}" onclick="${mentor ? 'tlTogglePeerFavorite' : 'toggleMentorFavorite'}('${E(item.providerId)}')">${saved ? '♥ 已收藏' : '♡ 收藏' + (mentor ? '同行' : '服务者')}</button>`;
-    if (!mentor) {
+    if (!mentor || own) {
       const p = profileFor(item.providerId);
       const lineBadge = item.businessLine === 'competition' ? '<small>竞赛辅导</small>' : '';
       const servedCount = Number(item.salesCount) || 0;
@@ -719,7 +718,7 @@
         item.deliveryCycle ? `周期：${item.deliveryCycle}` : ''
       ].filter(Boolean);
       const customCover = safeMedia(item.coverImage) || publicMedia('coverUrl', item.id);
-      return studentPage('服务详情', `<div class="tl-ui2-service-detail">
+      return studentPage('服务详情', `<div class="tl-ui2-service-detail">${own?`<button class="mp-return" type="button" onclick="go('#/mentorMarket')">‹ 返回我的服务 · ${item.status==='on_shelf'?'预览':'已下架'}</button>`:''}
         <article class="v9-provider tl-ui2-goods tl-ui2-service-hero">
           ${customCover ? `<img class="tl-ui2-hero-cover" src="${E(customCover)}" alt="服务封面图" data-market-media>` : ''}
           <div class="tl-sku-meta"><span>${E(item.categoryLabel)}</span><small>${E(item.discipline)}</small>${lineBadge}</div>
@@ -736,7 +735,7 @@
               <small>${E(p?.competitiveness || credentials(p) || item.providerBrief)}</small>
               ${window.TL13?.follow(item.providerId)||''}
             </div>
-            <button type="button" class="tl-ui2-profile-link" onclick="go('#/providerDetail/${encodeURIComponent(item.providerId)}')">查看主页 ›</button>
+            ${own?'':`<button type="button" class="tl-ui2-profile-link" onclick="go('#/providerDetail/${encodeURIComponent(item.providerId)}')">查看主页 ›</button>`}
           </div>
           <div class="tl-ui2-detail-favorite">${favorite}</div>
         </section>
@@ -745,7 +744,7 @@
       </div>`);
     }
     const previewMs = typeof store.buildMilestones === 'function' ? store.buildMilestones(item.price, item.milestonesTemplate) : [];
-    return page('服务详情', item.categoryLabel, `${card(item, false).replace(/<div class="v9-provider-actions">[\s\S]*?<\/div>/, '')}
+    return page('服务详情', item.categoryLabel, `${card(item)}
       <section class="v9-provider">
         <h2>结算方式（统一订单模型）</h2>
         <p>按服务者设置的 ${previewMs.length} 个阶段模拟交付与验收。</p>
@@ -947,10 +946,60 @@
   };
 
   /* ==================== 辅导者端商品管理与编辑（支持交付内容与购买须知） ==================== */
+  const scopes = { all: '全部', on_shelf: '已上架', off_shelf: '已下架' };
+  let shelf = 'all', publisher = '';
+  function serviceItem(item) {
+    const live = item.status === 'on_shelf', locked = !live && !!item.adminOffShelfReason;
+    const slots = Number(item.capacityLeft) || 0;
+    const stages = item.milestonesTemplate?.length || 1;
+    return `<article class="mp-item" data-sku-id="${E(item.id)}">
+      <div class="mp-meta">
+        <span>${E(item.categoryLabel)}<i></i>${E(item.discipline)}</span>
+        <span class="mp-status ${live?'live':''}">${live?'已上架':locked?'平台下架':'已下架'}</span>
+      </div>
+      <div class="mp-product">
+        ${productCover(item)}
+        <div class="mp-info">
+          <h2>${E(item.title)}</h2>
+          <div class="mp-terms">${stages===1?'单阶段':stages+' 个阶段'} · ${E(item.deliveryCycle)}</div>
+          <div class="mp-price"><strong>${money(item.price)}</strong><span>${slots?'剩余 '+slots+' 个名额':'名额已满'}</span></div>
+        </div>
+      </div>
+      ${locked?`<p>下架原因 · ${E(item.adminOffShelfReason)}</p>`:''}
+      <footer>
+        ${locked?'<button type="button" data-u="help">联系客服</button>':`<button type="button" data-mp="status">${live?'下架':'重新上架'}</button>`}
+        <button type="button" data-mp="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>预览</button>
+        <button type="button" data-mp="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13H4Zm10-10 4 4"/></svg>编辑</button>
+      </footer>
+    </article>`;
+  }
   PAGES.mentorMarket = function () {
     const a = store.requireMentor(true), items = store.skus().filter(x => !x.example && x.providerId === a.mentorId);
-    return page('同路集市', '发布你能提供的专项服务、竞赛辅导或同路前辈服务，内容、价格、阶段与名额会同步展示给学生。', `${tlPublicationTabs('market')}<button class="v9-primary tl-market-wide" onclick="go('#/mentorSku')">＋ 发布服务商品</button>${!store.workbench().accepting ? '<p class="tl-work-status">当前已暂停接单，学生仍可浏览服务。<button onclick="go(\'#/workbench\')">前往恢复接单 ›</button></p>' : ''}${items.map(x => card(x, true)).join('') || empty('还没有发布服务，点击上方按钮，介绍你能提供的帮助')}`);
+    if (publisher !== a.mentorId) { publisher = a.mentorId; shelf = 'all'; }
+    const list = key => key === 'all' ? items : items.filter(x => x.status === key);
+    return `<div class="page mp-manage">
+      ${tlPublicationTabs('market')}
+      <div class="mp-bar">
+        <div role="group" aria-label="按上架状态筛选">${Object.entries(scopes).map(([key,label])=>`<button type="button" data-shelf="${key}" aria-pressed="${key===shelf}">${label} <b>${list(key).length}</b></button>`).join('')}</div>
+        <button type="button" class="mp-add" onclick="go('#/mentorSku')">＋ 发布服务</button>
+      </div>
+      ${store.workbench().accepting?'':`<div class="mp-paused">已暂停接单<button type="button" onclick="go('#/mentorMe')">前往个人中心恢复 ›</button></div>`}
+      ${list(shelf).map(serviceItem).join('') || `<div class="mp-blank">${icon('goods')}${items.length?'暂无'+scopes[shelf]+'的服务':'还没有发布服务'}</div>`}
+    </div>`;
   };
+  document.addEventListener('click', event => {
+    const button = event.target.closest('.mp-manage [data-shelf],.mp-manage [data-mp]');
+    if (!button) return;
+    if (button.dataset.shelf) {
+      shelf = button.dataset.shelf;
+      render();
+      document.querySelector('.mp-manage [aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
+    const id = button.closest('[data-sku-id]').dataset.skuId;
+    if (button.dataset.mp === 'status') return tlToggleSku(id);
+    go('#/' + (button.dataset.mp === 'preview' ? 'sku' : 'mentorSku') + '/' + encodeURIComponent(id));
+  });
 
   window.tlPeerFavoritesPage = function () {
     const a = store.requireMentor(true), saved = store.peerFavorites();
@@ -970,8 +1019,9 @@
     const comps = window.TL_COMPETITIONS?.ITEMS || [];
     const selectedComps = Array.isArray(item?.competitionIds) ? item.competitionIds : [];
     const curLine = item?.businessLine || 'postgrad';
-    return page(item ? '编辑服务商品' : '发布服务商品', '', `<form class="tl-demand-form" onsubmit="tlSaveSku(event)"><input name="id" type="hidden" value="${E(item?.id || '')}">
-      <div class="tl-demand-field-grid">${field('title', '商品标题')}
+    return `<div class="page mp-editor"><form class="tl-demand-form" onsubmit="tlSaveSku(event)"><input name="id" type="hidden" value="${E(item?.id || '')}">
+      <section class="mp-part"><h2>${item?'编辑服务':'发布服务'}</h2>
+      <div class="tl-demand-field-grid">${field('title', '服务标题')}
       ${TL13.selector(item)}
       <label><span>学科分类</span><select name="discipline">${store.disciplines.map(x => `<option ${x === (item?.discipline || '通用学科') ? 'selected' : ''}>${E(x)}</option>`).join('')}</select></label>
       ${field('price', '服务价格（元） '+TL13.fee(), 'number')}${field('capacityLeft', '可承接名额', 'number', 1)}
@@ -981,18 +1031,21 @@
         <div class="tl-comp-check-grid">${comps.map(c => `<label class="tl-comp-check-item ${selectedComps.includes(c.id) ? 'is-checked' : ''}"><input type="checkbox" name="competitionIds" value="${E(c.id)}" ${selectedComps.includes(c.id) ? 'checked' : ''} onchange="this.closest('label').classList.toggle('is-checked',this.checked)"><span>${E(c.shortName)}</span></label>`).join('')}</div>
       </div>
       <div class="tl-sku-cover-upload-box">
-        <span class="tl-demand-field-label">服务封面图 / 展示配图（选填）</span>
+        <span class="tl-demand-field-label">服务封面（选填）</span>
         <input type="hidden" name="coverImage" id="tl-sku-cover-input" value="${E(item?.coverImage || '')}">
         <div class="tl-avatar-upload-row">
-          <span class="tl-sku-cover-thumb" id="tl-sku-cover-preview">${safeMedia(item?.coverImage) ? `<img src="${E(item.coverImage)}" alt="服务封面预览" />` : '<span>默认分类图</span>'}</span>
-          <label class="v8-proof-upload compact" style="flex:1"><span class="v8-proof-icon" aria-hidden="true">🖼</span><span><b>上传服务封面图</b><small>支持 JPG / PNG / WEBP · 自动压缩</small></span><input type="file" aria-label="上传服务封面图片" accept="image/png,image/jpeg,image/webp" onchange="tlUploadSkuCover(event)" /></label>
+          <span class="tl-sku-cover-thumb" id="tl-sku-cover-preview">${safeMedia(item?.coverImage) ? `<img src="${E(item.coverImage)}" alt="服务封面预览" />` : '<span>默认封面</span>'}</span>
+          <label class="v8-proof-upload compact" style="flex:1"><span><b>上传服务封面图</b><small>JPG、PNG 或 WebP</small></span><input type="file" aria-label="上传服务封面图片" accept="image/png,image/jpeg,image/webp" onchange="tlUploadSkuCover(event)" /></label>
           <button type="button" class="v8-proof-remove" id="tl-sku-cover-clear" style="display:${safeMedia(item?.coverImage) ? 'inline-flex' : 'none'}" onclick="tlClearSkuCover()">移除</button>
         </div>
       </div>
-      <label class="tl-demand-textarea-wrap"><span>服务介绍（必填）</span><small>服务范围与适用人群</small><textarea name="subtitle" rows="5" minlength="8" maxlength="500" required>${E(item?.subtitle || '')}</textarea></label>
-      <label class="tl-demand-textarea-wrap"><span>交付内容（必填）</span><small>如批注稿、复盘清单</small><textarea name="deliveryContent" required rows="4" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
-      ${TL13.editor(item?.milestonesTemplate)}
-      <button class="v9-primary tl-market-wide" type="submit">保存商品</button></form>`);
+      </section>
+      <section class="mp-part"><h2>服务内容</h2>
+      <label class="tl-demand-textarea-wrap"><span>服务介绍</span><textarea name="subtitle" rows="3" placeholder="介绍适用人群和服务范围" minlength="8" maxlength="500" required>${E(item?.subtitle || '')}</textarea></label>
+      <label class="tl-demand-textarea-wrap"><span>交付内容</span><textarea name="deliveryContent" placeholder="例如：简历批注稿、复盘清单" required rows="3" maxlength="1000">${E(item?.deliveryContent || '')}</textarea></label>
+      </section>
+      ${TL13.editor(item ? store.buildMilestones(item.price, item.milestonesTemplate) : null)}
+      <button class="v9-primary tl-market-wide" type="submit">${item?'保存修改':'发布服务'}</button></form></div>`;
   };
 
   /* ==================== 全局交互处理函数 ==================== */
@@ -1105,11 +1158,38 @@
       const data = Object.fromEntries(fd);
       Object.assign(data, TL13.skuPlan(event.target,fd));
       store.upsertSku(data);
+      if (!data.id) shelf = 'all';
       go('#/mentorMarket');
       toast('商品已保存');
     } catch (error) { toast(error.message); }
   };
-  window.tlToggleSku = function (skuId) { try { const item = store.skus().find(x => x.id === skuId); store.upsertSku({ ...item, status: item.status === 'on_shelf' ? 'off_shelf' : 'on_shelf' }); render(); } catch (error) { toast(error.message); } };
+  window.tlToggleSku = function (skuId) {
+    const item = store.skus().find(x => x.id === skuId && x.providerId === store.auth()?.mentorId);
+    if (!item || document.querySelector('.mp-confirm')) return;
+    const remove = item.status === 'on_shelf', label = remove ? '下架' : '重新上架';
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mp-confirm';
+    dialog.setAttribute('aria-labelledby', 'mp-question');
+    dialog.innerHTML = `<form method="dialog"><strong id="mp-question">确认${label}这项服务？</strong>
+      <p>${E(item.title)}</p><small>${remove?'学生将无法再购买，已有订单不受影响。':'上架后，学生可在集市看到这项服务。'}</small>
+      <div><button value="cancel" autofocus>取消</button><button value="yes" class="${remove?'remove':''}">确认${label}</button></div></form>`;
+    document.body.append(dialog);
+    const dismiss = () => dialog.close('cancel');
+    window.addEventListener('hashchange', dismiss);
+    dialog.addEventListener('close', () => {
+      window.removeEventListener('hashchange', dismiss);
+      dialog.remove();
+      if (dialog.returnValue !== 'yes') return;
+      try {
+        const app = document.getElementById('app'), top = app.scrollTop;
+        store.setSkuStatus(skuId, remove ? 'off_shelf' : 'on_shelf');
+        render();
+        app.scrollTop = top;
+        toast('服务已' + label);
+      } catch (error) { toast(error.message); }
+    }, {once:true});
+    dialog.showModal();
+  };
   window.tlConsultSku = function (skuId) {
     if (window.__TL?.role !== 'student') return;
     const item = store.skus().find(x => x.id === skuId && x.status === 'on_shelf' && x.capacityLeft > 0 && store.providerAccepting(x.providerId));
@@ -1262,7 +1342,7 @@
         if (hidden) hidden.value = dataUrl;
         if (preview) preview.innerHTML = `<img src="${E(dataUrl)}" alt="服务封面预览" />`;
         if (clearBtn) clearBtn.style.display = 'inline-flex';
-        toast('封面图已加载，点击保存商品后生效');
+        toast('封面图已加载，提交后生效');
       };
       img.onerror = function () { toast('无法解析该图片文件'); };
       img.src = raw;
@@ -1274,7 +1354,7 @@
     const preview = document.getElementById('tl-sku-cover-preview');
     const clearBtn = document.getElementById('tl-sku-cover-clear');
     if (hidden) hidden.value = '';
-    if (preview) preview.innerHTML = '<span>默认分类图</span>';
+    if (preview) preview.innerHTML = '<span>默认封面</span>';
     if (clearBtn) clearBtn.style.display = 'none';
     toast('已恢复默认分类封面');
   };
@@ -1380,8 +1460,8 @@
   NAV.providerDetail = { title: '同路前辈主页' };
   NAV.orderPay = { title: '确认服务方案' };
   NAV.orderDetail = { title: '订单详情' };
-  NAV.mentorMarket = { title: '同路集市' };
-  NAV.mentorSku = { title: '服务商品' };
+  NAV.mentorMarket = { title: '发布中心' };
+  NAV.mentorSku = { title: '服务设置' };
 
   try {
     store.skus().forEach(item => { if (!M.providers.some(p => p.id === item.providerId)) M.providers.push({ id: item.providerId, name: item.providerName, brief: item.providerBrief, tags: [], services: [{ name: item.title, desc: item.subtitle, price: item.price }], capacity: { u: item.capacityLeft, l: 0, h: 0 } }); });
