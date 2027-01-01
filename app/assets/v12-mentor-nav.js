@@ -1,4 +1,4 @@
-/* 服务者账号入口、四栏导航和个人中心。账号与服务数据当前均保存在本机。 */
+/* 服务者账号入口、五栏导航和个人中心。账号与服务数据当前均保存在本机。 */
 (function () {
   'use strict';
   const store=window.TongluMarket,T=window.__TL,E=value=>escapeTL(String(value??''));
@@ -48,12 +48,21 @@
   const icons = {
     messages: '<path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/>',
     publish: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+    discover:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+    shop:'<path d="M3 10l2-7h14l2 7q-3 4-6 0-3 4-6 0-3 4-6 0M5 12v8h14v-8M10 20v-5h4v5"/>',
+    demand:'<rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 2h6v4H9zM8 11h8M8 15h5"/>',
+    card:'<rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16a3.5 3.5 0 017 0M15 10h3m-3 4h2"/>',
+    bookmark:'<path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4.5L5 21ZM9.5 8h5"/>',
+    gift:'<path d="M12 7C0 7 6-4 12 7C18-4 24 7 12 7V21M3 7H21V12H3ZM5 12V21H19V12"/>',
+    help:'<path d="M3 14v-3a9 9 0 0118 0v5q0 5-8 5M3 11h4v6H5q-2 0-2-2zM21 11h-4v6h4"/>',
+    arrow:'<path d="m9 6 6 6-6 6"/>',
+    edit:'<path d="M4 20h4L21 7l-4-4L4 16ZM14 6l4 4"/>',
     personal: '<circle cx="12" cy="8" r="3.3"/><path d="M4.5 20c.6-3.5 3.2-5.3 7.5-5.3s6.9 1.8 7.5 5.3"/>',
     training: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5v-17Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 6h8M8 9.5h8"/>'
   };
 
   const tabIcon=key=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
-  const tabs=[['消息','messages',tabIcon('messages')],['发布','mentorMarket',tabIcon('publish')],['推荐学生','recommend',tabIcon('personal')],['个人','mentorMe',tabIcon('personal')],['培训','experience',tabIcon('training')]];
+  const tabs=[['消息','messages',tabIcon('messages')],['发布','mentorMarket',tabIcon('publish')],['推荐学生','recommend',tabIcon('discover')],['个人','mentorMe',tabIcon('personal')],['培训','experience',tabIcon('training')]];
   function renderMentorTabs(){
     if(!mentorRole())return;
     const key=routeKey(),bar=document.getElementById('tabbar');
@@ -85,21 +94,61 @@
     </div>`;
   };
 
+  function portrait(p){
+    const src=String(p.avatarUrl||'');
+    if(/^assets\/(avatars|market)\/[\w-]+\.(webp|png|jpe?g)$|^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/i.test(src))
+      return `<img src="${E(src)}" alt="">`;
+    return E(Array.from(p.name||'服')[0]);
+  }
+  const ribbon=`<svg class="mc-ribbon" aria-hidden="true" viewBox="0 0 360 124" preserveAspectRatio="none" fill="none">
+    <path d="M95 135Q194 138 259 70T404 53V140Z" fill="#fff" opacity=".06"/>
+    ${Array.from({length:17},(_,i)=>`<path d="M${70+i*6} 146 C240 ${155-i*4} 225 ${-30+i*8} 380 ${46+i*2}" stroke="currentColor" opacity="${.09+i*.009}" stroke-width=".8"/>`).join('')}
+  </svg>`;
   PAGES.mentorMe=function(){
-    const p=store.profile(),summary=store.workbenchSummary(),saved=store.peerFavorites().length;
-    const modules=[['服务者信息','mentorProfile','查看与编辑教育背景、服务经历',icons.personal],['服务工作台','workbench','经营概览与接单状态','<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v3h4v-3"/>'],['同行收藏','mentorPeers',`已收藏 ${saved} 位同行`,'<path d="M20.5 5.5a5 5 0 0 0-7.1 0L12 7l-1.4-1.5a5 5 0 0 0-7.1 7.1L12 21l8.5-8.4a5 5 0 0 0 0-7.1Z"/>'],['订单管理','mentorOrders',`${summary.active} 项服务中 · ${summary.completed} 项已完成`,'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3ZM8 7h8M8 11h8M8 15h5"/>']];
-    return `<div class="page v9-page tl-mentor-personal"><header class="tl-mentor-identity"><span class="tl-mentor-avatar">${E((p.name||'服').slice(0,1))}</span><div><h1>${E(p.name||'服务者')}</h1><p>${E([p.school,p.major].filter(Boolean).join(' · ')||'管理你的服务与个人资料')}</p></div><span class="tl-mentor-role">服务者</span></header>${TL13.hub()}<div class="tl-mentor-core">${modules.map(([title,path,note,icon])=>`<button type="button" onclick="go('#/${path}')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></i><b>${title}</b><small>${E(note)}</small><span aria-hidden="true">›</span></button>`).join('')}</div></div>`;
+    if(!mentorRole())return PAGES.me();
+    const p=store.profile(),a=store.auth();
+    if(!a||!p.registered)return PAGES.mentorProfile();
+    const active=store.workbench().accepting, ops=TongluV12.getMentorMetrics(a.mentorId);
+    const rows=TL13.owned(), money=TL13.balance(), saved=store.peerFavorites().length;
+    const tools=[['shop','我的商品','mentorMarket'],['demand','学生需求','mentorDemands'],
+      ['card','服务者资料','mentorProfile'],['bookmark','同行收藏','mentorPeers']];
+    const name=E(p.name||'服务者'), info=E([p.school,p.major].filter(Boolean).join(' · '));
+    return `<div class="page mc-center">
+      <header class="mc-account">
+        <button type="button" data-u="profileEdit" aria-label="编辑个人主页" class="mc-id">
+          <span class="mc-photo">${portrait(p)}</span>
+          <span class="mc-bio"><strong>${name} ${tabIcon('edit')}</strong><small>${info||'编辑个人主页'}</small></span>
+        </button>
+        <button type="button" class="mc-switch" role="switch" aria-label="接收新订单" aria-checked="${active}" onclick="tlSetAccepting(${!active})">${active?'接单中':'已暂停'}<i></i></button>
+      </header>
+      <div class="mc-stats">
+        <span><b>${Number(ops.profileViews)||0}</b>主页访问</span>
+        <span><b>${Number(ops.newConsults)||0}</b>新增咨询</span>
+        <button type="button" data-u="people"><b>${TL13.count(a.mentorId)}</b>关注我的人 ${tabIcon('arrow')}</button>
+      </div>
+      <button type="button" class="mc-earn" data-u="wallet">
+        ${ribbon}<span class="mc-wallet">我的钱包 ${tabIcon('arrow')}</span>
+        <span>累计收益 · 模拟</span>
+        <strong><small>¥</small>${money.total.slice(1)}</strong>
+        <span>待结算 <b>${money.pending}</b></span>
+      </button>
+      <section class="mc-panel">
+        <div class="mc-heading"><strong>订单管理</strong><button type="button" onclick="go('#/mentorOrders')">全部订单 ${rows.length} ${tabIcon('arrow')}</button></div>
+        <div class="mc-orders">${Object.entries(TL13.orderGroups).map(([key,label])=>{
+          const n=rows.filter(o=>TL13.orderGroup(o)===key).length;
+          return `<button type="button" onclick="go('#/mentorOrders/${key}')"><b class="${n&&key==='pending'?'mc-action':''}">${n}</b>${label}</button>`;
+        }).join('')}</div>
+      </section>
+      <section class="mc-panel">
+        <div class="mc-heading"><strong>常用功能</strong></div>
+        <div class="mc-links">${tools.map(([icon,label,path])=>`<button type="button" onclick="go('#/${path}')"><i>${tabIcon(icon)}</i>${label}${path==='mentorPeers'&&saved?`<sup>${saved}</sup>`:''}</button>`).join('')}</div>
+        <div class="mc-support"><button type="button" data-u="rights">${tabIcon('gift')}邀请好友${tabIcon('arrow')}</button>
+          <button type="button" data-u="help">${tabIcon('help')}联系客服${tabIcon('arrow')}</button></div>
+      </section>
+    </div>`;
   };
   const originalWorkbench=PAGES.workbench;
-  const yuan=value=>'¥'+Number(value).toFixed(2);
-  PAGES.workbench=function(){
-    if(!mentorRole())return originalWorkbench();
-    const a=store.requireMentor(true),settings=store.workbench(),summary=store.workbenchSummary(),pending=store.orders().filter(x=>x.status==='in_progress');
-    const ops=window.TongluV12?.getMentorMetrics?.(a.mentorId)||{profileViews:0,skuViews:0,newConsults:0,newOrders:0,inProgressOrders:summary.pending,settledIncome:summary.income,contentInteractions:0,postCount:0};
-    return `<div class="page v9-page tl-workbench"><h1>服务工作台</h1><section class="v9-provider tl-work-status"><div><b>${settings.accepting?'正在接单':'已暂停接单'}</b><p>${settings.accepting?'学生可以浏览并咨询你的在售服务。':'暂停期间不接收新咨询与需求，已有订单可继续处理。'}</p></div><button class="v9-primary" aria-pressed="${!settings.accepting}" onclick="tlSetAccepting(${!settings.accepting})">${settings.accepting?'暂停接单':'恢复接单'}</button></section>
-      ${TL13.hub()}
-      <div class="v9-provider-actions"><button class="v9-primary" onclick="go('#/mentorMarket')">管理同路集市服务</button><button onclick="go('#/mentorDemands')">查看学生需求</button></div></div>`;
-  };
+  PAGES.workbench=()=>mentorRole()?PAGES.mentorMe():originalWorkbench();
   window.tlSetAccepting=function(value){try{store.setAccepting(value);render();toast(value?'已恢复接单':'已暂停接单');}catch(error){toast(error.message);}};
   window.tlSaveSlot=function(event){event.preventDefault();const f=event.currentTarget.elements;try{store.addSlot({date:f.slotDate.value,start:f.slotStart.value,end:f.slotEnd.value,note:f.slotNote.value});render();toast('排班已保存');}catch(error){toast(error.message);}};
   window.tlRemoveSlot=function(slotId){try{store.removeSlot(slotId);render();toast('排班已删除');}catch(error){toast(error.message);}};
@@ -114,16 +163,19 @@
   NAV.mentorAuth={title:'个人简历'};NAV.mentorDemands={title:'学生需求'};NAV.mentorMe={title:'个人中心'};NAV.mentorPeers={title:'同行收藏'};NAV.mentorOrders={title:'订单管理'};
   actionbar=function(name){if(mentorRole())return '';return originalActionbar(name);};
   render=function(){
-    if(mentorRole())hydrateProfile();
+    if(mentorRole()){
+      if(routeKey()==='workbench')history.replaceState(history.state,'','#/mentorMe');
+      hydrateProfile();
+    }
     if(T.role==='student')NAV.profile={title:location.hash.split('/')[2]==='upload'?'个人简历':'学生资料'};
     NAV.experience=mentorRole()?{title:'培训中心'}:{...studentExperienceNav};
     NAV.conversation=mentorRole()?{title:'消息详情'}:{...studentConversationNav};
-    NAV.workbench=mentorRole()?{title:'服务工作台'}:{...studentWorkbenchNav};
+    NAV.workbench=mentorRole()?NAV.mentorMe:{...studentWorkbenchNav};
     originalRender();renderMentorTabs();
   };
   go=function(hash){
     if(mentorRole()){
-      if(hash==='#/mentorHome')hash='#/mentorMe';
+      if(hash==='#/mentorHome'||hash==='#/workbench')hash='#/mentorMe';
       if(hash==='#/providers')hash=S.providerView==='saved'?'#/mentorPeers':'#/mentorMarket';
       if(['#/admin','#/dataCenter'].includes(hash))hash='#/mentorPeers';
     }
@@ -139,7 +191,7 @@
       if(key==='provider')return go('#/mentorPeers');
       if(key==='sku')return go('#/mentorMarket');
       if(key==='orderDetail')return go('#/mentorOrders');
-      if(['communityCompose','communityPost'].includes(key))return go('#/workbench');
+      if(['communityCompose','communityPost'].includes(key))return go('#/mentorMe');
       if(['providers','mentorProfile','workbench','mentorPeers','mentorOrders'].includes(key))return go('#/mentorMe');
       return go('#/messages');
     }

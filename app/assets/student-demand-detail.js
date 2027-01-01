@@ -158,7 +158,7 @@
         </button>
 
       </div>
-      ${accepting ? '' : '<p class="tl-demand-detail-paused" role="status">你已暂停接单，请先在服务工作台恢复后再联系。</p>'}`;
+      ${accepting ? '' : '<p class="tl-demand-detail-paused" role="status">你已暂停接单，请先在个人中心恢复后再联系。</p>'}`;
     } else {
       const statusText = item.acceptStatus === 'accepted' ? '该需求已被承接' :
         item.acceptStatus === 'completed' ? '该需求已完成' :

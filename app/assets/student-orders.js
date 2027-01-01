@@ -96,7 +96,14 @@
   function ordersPage(mentor) {
     if (window.__TL?.role !== (mentor ? 'mentor' : 'student')) return '';
     const rows = mentor ? market.skuOrders(market.requireMentor(false).mentorId) : currentStudentOrders();
+    const filter = mentor && location.hash.split('/')[2];
+    const group = Object.hasOwn(TL13.orderGroups, filter) ? TL13.orderGroups[filter] : '';
+    const visible = group ? rows.filter(order => TL13.orderGroup(order) === filter) : rows;
     const demands = mentor ? market.orders() : market.studentOrders();
+    const tabs = mentor ? `<nav class="mc-filters" aria-label="筛选服务订单">
+      ${Object.entries({all:'全部',...TL13.orderGroups}).map(([key,label])=>
+        `<button type="button" aria-pressed="${group ? filter===key : key==='all'}" onclick="go('#/mentorOrders${key==='all'?'':'/'+key}')">${label}</button>`
+      ).join('')}</nav>` : '';
     function section(title, items, card, empty) {
       items.sort((a,b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       return `<section class="tl-student-orders-section">
@@ -104,15 +111,15 @@
         ${items.length ? `<div class="tl-student-orders-list">${items.map(item => card(item, mentor)).join('')}</div>` : empty}
       </section>`;
     }
-    const empty = mentor ? '暂时还没有学生购买服务商品' : '暂时还没有已购服务商品';
+    const empty = mentor ? (group ? '暂无'+group+'订单' : '暂无服务订单') : '暂时还没有已购服务商品';
     const suggestion = mentor ? '' : `<button type="button" onclick="go('#/providers')">浏览服务商品</button>`;
     const skuEmpty = `<div class="tl-student-orders-empty"><b>${empty}</b>${suggestion}</div>`;
     const demandEmpty = `<div class="tl-student-orders-empty"><b>暂时还没有已承接的需求</b>
       <button type="button" onclick="go('#/${mentor ? 'mentorDemands' : 'studentDemandList'}')">${mentor ? '浏览学生需求' : '我的发布需求'}</button></div>`;
     return `<div class="page tl-student-orders-page">
       <p class="tl-student-orders-lead">模拟订单 · 未实际扣款</p>
-      ${section('服务订单', rows, orderCard, skuEmpty)}
-      ${demands.length ? `<details><summary>需求承接记录 · ${demands.length}（不计入成交）</summary>${section('历史承接记录', demands, demandCard, demandEmpty)}</details>` : ''}
+      ${tabs}${section(group || '服务订单', visible, orderCard, skuEmpty)}
+      ${!group && demands.length ? `<details><summary>需求承接记录 · ${demands.length}（不计入成交）</summary>${section('历史承接记录', demands, demandCard, demandEmpty)}</details>` : ''}
     </div>`;
   }
 

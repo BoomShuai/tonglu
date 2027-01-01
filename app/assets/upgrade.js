@@ -125,6 +125,13 @@
   const trail=new Map();
   window.addEventListener('hashchange',e=>{
     const from=new URL(e.oldURL).hash,to=new URL(e.newURL).hash;
+    // 切换订单筛选时，保留进入订单列表前的页面。
+    if([from,to].every(hash=>/^#\/mentorOrders(\/|$)/.test(hash))){
+      const parent=trail.get(from);
+      trail.delete(from);
+      if(parent)trail.set(to,parent);
+      return;
+    }
     if(trail.get(from)===to){trail.delete(from);return;}
     if(/^#\/(providerDetail|sku|orderPay|orderDetail|conversation|studentOrders|mentorOrders|rights|studentDemandList)(\/|$)/.test(to)&&
        /^#\/(conversation|providers|mentorOrders|studentOrders|orderDetail|providerDetail|sku|competition|mentorDemands|studentDemandList|me|mentorMe|messageNotice|workbench)(\/|$)/.test(from)){
@@ -397,15 +404,17 @@
     demands:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h3',
     goods:'M3 10l2-7h14l2 7q-3 4-6 0-3 4-6 0-3 4-6 0 M5 12v9h14v-9'
   };
+  const orderGroups={pending:'待交付',review:'待验收',done:'已完成',support:'售后'};
+  function orderGroup(order){
+    if(order.status==='completed')return 'done';
+    if(['refunded','disputed'].includes(order.status)||order.paymentStatus==='refunded')return 'support';
+    if(order.status!=='paid_escrow')return '';
+    const stage=order.milestones?.find(m=>!['confirmed','refunded'].includes(m.status));
+    return stage?.status==='delivered'?'review':'pending';
+  }
   function hub(){
-    const rows=owned(), m=mentor(),money=m?balance():null;
-    const ops=m&&location.hash==='#/workbench'?TongluV12.getMentorMetrics(me()):null;
-    const tools=m?[['goods','我的商品'],['people','关注我的人'],['profileEdit','个人主页'],['wallet','我的钱包'],['rights','邀请好友'],['help','联系客服']]:
-      [['demands','我的需求'],['people','我的关注'],['consent','推荐授权'],['wallet','我的钱包'],['help','联系客服']];
-    return `<section class="u-box u-hub">${m?`<div class="u-line"><b>经营概览</b>${btn('推荐学生','recommend')}</div>
-      <div class="u-kpis">${metrics([['累计订单',rows.length],['服务中',rows.filter(o=>o.status==='paid_escrow').length],['已完成',rows.filter(o=>o.status==='completed').length],['关注我的人',count(me())]])}</div>
-      ${ops?`<div class="u-line u-traffic"><span>主页访问 <b>${Number(ops.profileViews)||0}</b></span><span>新增咨询 <b>${Number(ops.newConsults)||0}</b></span></div>`:''}
-      <button type="button" class="u-money" data-u="wallet"><span>累计收益 · 模拟<b>${money.total}</b></span><span>待结算<b>${money.pending}</b></span></button>`:''}
+    const tools=[['demands','我的需求'],['people','我的关注'],['consent','推荐授权'],['wallet','我的钱包'],['help','联系客服']];
+    return `<section class="u-box u-hub">
       <div class="u-tools">${tools.map(([act,title])=>`<button type="button" data-u="${act}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[act]}"/></svg>${title}</button>`).join('')}</div></section>`;
   }
   function help(){
@@ -494,5 +503,5 @@
   },true);
   window.addEventListener('hashchange',close);
   const canConfirm=o=>T.role==='student'&&o?.status==='paid_escrow'&&(o.studentId?o.studentId===studentId():o.studentName===(T.bg?.name||'同路同学'));
-  window.TL13={owned,chatOrder,topic,demandLine,refreshDisclosure,canConfirm,invitations,referral,link,contact,returnToSource,entry,pickImage,attachment,labels,selector,follow,count,editor,skuPlan,due,snapshot,quoteCard,image,quote,fee,studentId,config,hub,bio,restricted,reminders};
+  window.TL13={balance,orderGroups,orderGroup,owned,chatOrder,topic,demandLine,refreshDisclosure,canConfirm,invitations,referral,link,contact,returnToSource,entry,pickImage,attachment,labels,selector,follow,count,editor,skuPlan,due,snapshot,quoteCard,image,quote,fee,studentId,config,hub,bio,restricted,reminders};
 })();

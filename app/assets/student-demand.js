@@ -529,7 +529,7 @@
     const myMentorId = market.auth()?.mentorId || '';
     const acceptedByMe = item.acceptStatus === 'accepted' && item.acceptedBy?.mentorId === myMentorId;
     if (item.acceptStatus !== 'open' && !acceptedByMe) { toast('该需求已被其他服务者承接或已完成'); render(); return; }
-    if (item.acceptStatus === 'open' && !market.workbench().accepting) { toast('当前已暂停接单，请先在工作台恢复接单'); return; }
+    if (item.acceptStatus === 'open' && !market.workbench().accepting) { toast('当前已暂停接单，请先在个人中心恢复接单'); return; }
     window.closeStudentDemandDetail();
     if (typeof window.startTongluDemandChat === 'function') {
       window.startTongluDemandChat(item);
@@ -583,7 +583,7 @@
   PAGES.mentorDemands = function () {
     market.requireMentor(true);
     const accepting = market.workbench().accepting;
-    return `<div class="page tl-demand-page tl-published-demands tl-demand-provider-page">${tlPublicationTabs('demands')}${!accepting ? '<p class="tl-work-status">当前已暂停接单。<button type="button" onclick="go(\'#/workbench\')">前往工作台恢复 ›</button></p>' : ''}${dynamicProviderDemandSection()}</div>`;
+    return `<div class="page tl-demand-page tl-published-demands tl-demand-provider-page">${tlPublicationTabs('demands')}${!accepting ? '<p class="tl-work-status">当前已暂停接单。<button type="button" onclick="go(\'#/mentorMe\')">前往个人中心恢复 ›</button></p>' : ''}${dynamicProviderDemandSection()}</div>`;
   };
 
   // The initial route may render before the demand module registers its pages.

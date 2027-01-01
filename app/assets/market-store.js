@@ -382,7 +382,7 @@
   }
   function acceptDemand(demandId) {
     const a = requireMentor(true), items = demands(), row = items.find(x => x.id === demandId), allOrders = list(KEYS.orders);
-    if (!workbench().accepting) throw new Error('你已暂停接单，请在服务工作台恢复后再承接新需求');
+    if (!workbench().accepting) throw new Error('你已暂停接单，请在个人中心恢复后再承接新需求');
     if (!row || row.status !== 'published' || row.acceptStatus !== 'open' || allOrders.some(x => x.sourceType === 'demand' && x.sourceId === demandId)) throw new Error('该需求已被承接或已撤回，请刷新列表');
     row.acceptStatus = 'accepted'; row.updatedAt = now(); row.acceptedBy = { mentorId: a.mentorId, mentorName: profile().name || a.account, acceptedAt: row.updatedAt };
     const publicTitle = String(row.description || '').replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '[手机号已隐藏]').replace(/(?<!\d)\d{17}[\dXx](?!\d)/g, '[证件号已隐藏]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[邮箱已隐藏]');
